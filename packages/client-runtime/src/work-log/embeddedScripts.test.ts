@@ -98,6 +98,8 @@ describe("embeddedScripts", () => {
     [`bash -c -- -e`, "shellscript", "-e"],
     [`sh --rcfile /dev/null -c 'echo SCRIPT'`, "shellscript", "echo SCRIPT"],
     [`fish -c -e "python3 -c 'print(1)'"`, "fish", "-e"],
+    [`fish -lc 'echo hi'`, "fish", "echo hi"],
+    [`fish -iNc'echo hi'`, "fish", "echo hi"],
     [`python3 -c 'print(1)'`, "python", "print(1)"],
     [`py -3 -c 'print(1)'`, "python", "print(1)"],
     [`"C:\\Program Files\\Python312\\python.exe" -c 'print(1)'`, "python", "print(1)"],
@@ -156,6 +158,8 @@ describe("embeddedScripts", () => {
     [`node --eval="process.exit(0)"`, "javascript", "process.exit(0)"],
     [`psql --command='select 1'`, "sql", "select 1"],
     [`mysql -c -e 'select 1'`, "sql", "select 1"],
+    [`psql -Atc 'select 1'`, "sql", "select 1"],
+    [`mysql -Ne 'select 1'`, "sql", "select 1"],
     [`psql app <<'EOF'\nselect 1;\nEOF`, "sql", "select 1;\n"],
     [`echo "$(node -e 'console.log(1)')"`, "javascript", "console.log(1)"],
     [`python3 <<< 'print(1)'`, "python", "print(1)"],
@@ -197,6 +201,11 @@ describe("embeddedScripts", () => {
     ["the file `tee` writes", `tee -a config.json <<EOF\n{}\nEOF`, "json"],
     ["its delimiter", `kubectl apply -f - <<'YAML'\nkind: Pod\nYAML`, "yaml"],
     ["the shell reading it", `bash <<'EOF'\necho hi\nEOF`, "shellscript"],
+    [
+      "a shell reading stdin with -s and operands",
+      `bash -euxs -- prod <<'EOF'\necho "$1"\nEOF`,
+      "shellscript",
+    ],
   ])("takes a heredoc's language from %s", (_source, command, language) => {
     expect(scriptsOf(command).map(([lang]) => lang)).toEqual([language]);
   });
@@ -234,6 +243,9 @@ describe("embeddedScripts", () => {
     ["an empty separate python -c before a heredoc", `python3 -c '' <<'EOF'\nprint(2)\nEOF`],
     ["a bare python -c before a heredoc", `python3 -c <<'EOF'\nprint(2)\nEOF`],
     ["a bare psql -c before a heredoc", `psql -c <<'EOF'\nselect 1;\nEOF`],
+    ["a psql -d database named c", `psql -dc 'select 1'`],
+    ["a bundled psql -f script file", `psql -Atf query.sql <<'EOF'\nselect 1;\nEOF`],
+    ["a fish -C init command named c", `fish -Cc 'echo hi'`],
     ["a shell whose -c has no script, before a heredoc", `sh -c -- <<'EOF'\necho hi\nEOF`],
     [
       "a shell whose -c has only trailing options before a heredoc",
@@ -247,6 +259,9 @@ describe("embeddedScripts", () => {
       "a shell with a GNU long option after -c",
       `bash -c --rcfile /dev/null "python3 -c 'print(1)'"`,
     ],
+    ["a shell with a GNU long option after -s", `bash -s --norc prod <<'EOF'\necho hi\nEOF`],
+    ["a zsh -o option name containing s", `zsh -oshwordsplit run.sh <<'EOF'\necho hi\nEOF`],
+    ["a shell clearing -s with +s", `dash -s +s run.sh <<'EOF'\necho hi\nEOF`],
     ["a heredoc `cat` sends to stdout while stderr goes to a file", `cat 2>log.ts <<'EOF'\nx\nEOF`],
   ])("finds nothing for %s", (_case, command) => {
     expect(scriptsOf(command)).toEqual([]);
