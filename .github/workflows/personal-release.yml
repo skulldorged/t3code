@@ -90,7 +90,7 @@ jobs:
       - uses: voidzero-dev/setup-vp@v1
         with:
           node-version-file: package.json
-          cache: true
+          cache: ${{ runner.environment == 'github-hosted' }}
           run-install: true
       - name: Stamp version
         run: node scripts/update-release-package-versions.ts "${{ needs.metadata.outputs.version }}"
@@ -143,7 +143,7 @@ jobs:
       - uses: voidzero-dev/setup-vp@v1
         with:
           node-version-file: package.json
-          cache: true
+          cache: ${{ runner.environment == 'github-hosted' }}
           run-install: false
       - name: Install bundle dependencies
         run: vp install --filter=t3... --filter=@t3tools/web... --filter=@t3tools/desktop... --filter=@t3tools/scripts...
@@ -530,7 +530,7 @@ jobs:
       - uses: voidzero-dev/setup-vp@v1
         with:
           node-version-file: package.json
-          cache: true
+          cache: ${{ runner.environment == 'github-hosted' }}
           run-install: true
       - uses: actions/setup-java@v5
         with:
@@ -543,7 +543,10 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install --yes ccache
+      # argo's runner keeps ~/.cache/ccache between builds, so the restore only
+      # adds a download that can crawl when GitHub's cache storage is slow.
       - name: Restore Android compiler cache
+        if: runner.environment == 'github-hosted'
         uses: actions/cache@v6
         with:
           path: ~/.cache/ccache
