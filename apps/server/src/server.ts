@@ -106,6 +106,9 @@ import * as FileTransfer from "./commands/FileTransfer.ts";
 import * as PeerClientPairing from "./peer/PeerClientPairing.ts";
 import * as PeerClientPairingHttp from "./peer/http.ts";
 import * as PeerLinkRequests from "./peer/PeerLinkRequests.ts";
+import * as HandoffGit from "./peer/handoff/HandoffGit.ts";
+import * as HandoffImport from "./peer/handoff/HandoffImport.ts";
+import * as ThreadHandoff from "./peer/handoff/ThreadHandoff.ts";
 import * as PeerLinks from "./peer/PeerLinks.ts";
 import * as PeerMcpClient from "./peer/PeerMcpClient.ts";
 import * as PeerThreadRelay from "./peer/PeerThreadRelay.ts";
@@ -970,9 +973,15 @@ const layerMakeRoutes = Layer.mergeAll(
   Layer.effectDiscard(
     RemoteDelegation.RemoteDelegation.pipe(Effect.flatMap((remote) => remote.start())),
   ),
-  // Fork: wakes threads whose t3_run jobs end, including after a restart.
-  Layer.effectDiscard(
-    CommandFollows.CommandFollows.pipe(Effect.flatMap((follows) => follows.start())),
+  Layer.mergeAll(
+    // Fork: wakes threads whose t3_run jobs end, including after a restart.
+    Layer.effectDiscard(
+      CommandFollows.CommandFollows.pipe(Effect.flatMap((follows) => follows.start())),
+    ),
+    // Runs moves that waited for a turn to end, and settles any a restart cut short.
+    Layer.effectDiscard(
+      ThreadHandoff.ThreadHandoff.pipe(Effect.flatMap((handoff) => handoff.start_())),
+    ),
   ),
   TailnetPeerLinker.layer,
 ).pipe(
@@ -982,15 +991,23 @@ const layerMakeRoutes = Layer.mergeAll(
   ),
   // delegate_task to a linked environment, from /mcp and the follower above.
   Layer.provide(RemoteDelegation.layer.pipe(Layer.provide(ProjectionStoreV2.layer))),
-  // Fork: t3_run and t3_copy, from /mcp, the routes and the follower above.
-  Layer.provide(
-    Layer.merge(
-      CommandFollows.layer.pipe(Layer.provideMerge(CommandJobs.layer)),
-      FileTransfer.layer,
-    ),
-  ),
   // Links agents ask for: shown in a thread from /mcp, answered over WebSocket.
   Layer.provide(PeerLinkRequests.layer),
+  Layer.provide(
+    Layer.mergeAll(
+      // Fork: t3_run and t3_copy, from /mcp, the routes and the follower above.
+      Layer.merge(
+        CommandFollows.layer.pipe(Layer.provideMerge(CommandJobs.layer)),
+        FileTransfer.layer,
+      ),
+      // Moving a thread to a linked environment, from Settings, menus and agents,
+      // and applying one moved here (t3_thread_import).
+      Layer.merge(
+        ThreadHandoff.layer.pipe(Layer.provide(ProjectionStoreV2.layer)),
+        HandoffImport.layer,
+      ).pipe(Layer.provideMerge(HandoffGit.layer)),
+    ),
+  ),
   // Share the service so HTTP/WS clients single-flight reads and invalidate each other's cached patches.
   Layer.provide(layerPullRequestService),
   Layer.provide(layerThreadIssueService),
