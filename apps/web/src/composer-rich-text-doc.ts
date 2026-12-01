@@ -11,11 +11,7 @@ import {
   type Node as ProseMirrorNode,
   type ResolvedPos,
 } from "@tiptap/pm/model";
-import {
-  Bold,
-  starInputRegex as boldStarInputRegex,
-  underscoreInputRegex as boldUnderscoreInputRegex,
-} from "@tiptap/extension-bold";
+import { Bold, starInputRegex as boldStarInputRegex } from "@tiptap/extension-bold";
 import { Code } from "@tiptap/extension-code";
 import { Blockquote } from "@tiptap/extension-blockquote";
 import { CodeBlock } from "@tiptap/extension-code-block";
@@ -291,12 +287,8 @@ function touchesMarkdownSource(state: EditorState, from: number, to: number): bo
 }
 
 // Code permits nested emphasis, so Tiptap's exclusion check cannot protect literal delimiters.
-function markInputRuleOutsideCode(
-  find: RegExp,
-  type: MarkType,
-  attributes?: Record<string, unknown>,
-) {
-  const rule = markInputRule({ find, type, ...(attributes ? { getAttributes: attributes } : {}) });
+function markInputRuleOutsideCode(find: RegExp, type: MarkType) {
+  const rule = markInputRule({ find, type });
   return new InputRule({
     find,
     handler: (props) => {
@@ -358,9 +350,9 @@ export function surroundSelectionWithMark(
 }
 
 /**
- * Tiptap's `_text_` rules fire on the `_` in names like `node_modules` and
- * italicize back to an earlier `_build`, even one inside a code span, so the
- * composer keeps only the `*` shortcuts.
+ * The composer writes italic and bold as `*text*` and `**text**`, so it keeps
+ * only the `*` shortcuts. Tiptap's `_` rules fire on identifiers like
+ * `node_modules` or `__init__` and format back to an earlier underscore.
  */
 export const ComposerItalicExtension = Italic.extend({
   addAttributes() {
@@ -377,19 +369,12 @@ export const ComposerStrikeExtension = Strike.extend({
   },
 });
 
-/**
- * A typed `__text__` keeps its underscores. Its rule needs a leading space, so
- * it cannot fire inside `node__modules`.
- */
 export const ComposerBoldExtension = Bold.extend({
   addAttributes() {
     return { ...this.parent?.(), ...delimiterAttribute };
   },
   addInputRules() {
-    return [
-      markInputRuleOutsideCode(boldStarInputRegex, this.type),
-      markInputRuleOutsideCode(boldUnderscoreInputRegex, this.type, { delimiter: "__" }),
-    ];
+    return [markInputRuleOutsideCode(boldStarInputRegex, this.type)];
   },
 });
 
