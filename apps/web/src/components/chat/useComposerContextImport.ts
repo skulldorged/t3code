@@ -103,7 +103,9 @@ export function useComposerContextImport(input: {
   readonly composerContextRecords: ComposerDraftContextRecords;
   readonly composerImages: ReadonlyArray<ComposerImageAttachment>;
   readonly pendingThreadImportsRef: RefObject<Map<string, number>>;
-  readonly addComposerFilesToDraft: (files: ComposerFileAttachment[]) => string[];
+  readonly addComposerFilesToDraft: (files: ComposerFileAttachment[]) => {
+    readonly committedIds: ReadonlyArray<string>;
+  };
   readonly removedQueuedAttachments?: ReadonlyArray<QueuedAttachmentContextBinding> | undefined;
   readonly onRestoreQueuedAttachment?: ((attachment: ChatAttachment) => void) | undefined;
 }) {
@@ -292,7 +294,7 @@ export function useComposerContextImport(input: {
         .getState()
         .appendPersistedAttachments(attachmentDraftTarget, [image], serialized);
     } else {
-      const accepted = addComposerFilesToDraft([
+      const { committedIds } = addComposerFilesToDraft([
         {
           type: "file",
           id: localId,
@@ -302,7 +304,7 @@ export function useComposerContextImport(input: {
           file,
         },
       ]);
-      if (!accepted.includes(localId))
+      if (!committedIds.includes(localId))
         fail(m(msg("The draft rejected this attachment (duplicate or attachment limit reached).")));
     }
   };
