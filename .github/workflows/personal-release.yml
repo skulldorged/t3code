@@ -184,10 +184,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # argo's downloads from GitHub's Actions storage are throttled to tens of
+          # KB/s, and this job pulls a 1.4 GB cache and the JS bundle from it.
           - label: Linux x64
             platform: linux
             arch: x64
-            runner: ${{ github.repository == 'skulldorged/t3code' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && 'argo-t3-build' || 'ubuntu-24.04' }}
+            runner: ubuntu-24.04
             rust_target: x86_64-unknown-linux-gnu
             resource_key: linux-x64
             cli_archive: true
