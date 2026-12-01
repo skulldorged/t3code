@@ -1364,7 +1364,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
     if (addSurfaceMenuBlocked()) return;
     event.preventDefault();
     event.stopPropagation();
-    if (!event.repeat) {
+    if (!event.repeat && !addSurfaceMenuOpen) {
       addSurfaceTriggerRef.current?.focus();
       setAddSurfaceMenuOpen(true);
     }
@@ -1768,7 +1768,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
                       onClick={() => props.onOpenAgentDesktop?.(desktop.id, desktop.title)}
                     >
                       <Monitor />
-                      Desktop: {desktop.title}
+                      {gt("Desktop: {title}", { title: desktop.title })}
                     </MenuItem>
                   ))}
                 </MenuPopup>
