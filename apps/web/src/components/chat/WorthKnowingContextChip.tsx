@@ -46,7 +46,7 @@ export function WorthKnowingComposerChip({
           <ContextChip
             kind="worth-knowing"
             tabIndex={0}
-            aria-label={gt("Worth knowing, {title}", { title: record.title })}
+            aria-label={gt`Worth knowing, ${{ title: record.title }}`}
           />
         }
       >
@@ -89,14 +89,14 @@ export function WorthKnowingMessageCard({
             <button
               type="button"
               data-thread-find-ignore
-              aria-label={gt("Worth knowing, {title}", { title: record.title })}
+              aria-label={gt`Worth knowing, ${{ title: record.title }}`}
               className="block w-full min-w-0 cursor-pointer rounded-lg bg-black/10 px-2.5 py-1.5 text-start text-sm text-muted-foreground wrap-break-word hover:bg-black/14 focus-visible:outline-2 focus-visible:outline-ring dark:bg-black/35 dark:hover:bg-black/50"
             />
           }
         >
           <ContextChip kind="worth-knowing" className="text-xs">
             <LightbulbIcon aria-hidden />
-            <ContextChipLabel>{gt("Worth knowing")}</ContextChipLabel>
+            <ContextChipLabel>{gt`Worth knowing`}</ContextChipLabel>
           </ContextChip>
           <span className="line-clamp-2" dir="auto">
             {record.title}

@@ -12,7 +12,7 @@ import type {
   WorthKnowingFindingAction,
   WorthKnowingFindingId,
 } from "@t3tools/contracts";
-import { useGT } from "gt-react-native";
+import { part, plural, useGT } from "gt-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { type ColorValue, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -114,7 +114,7 @@ export function WorthKnowingFindingDetails(props: {
       </Text>
       {finding.body.length > 0 ? (
         <View className="gap-1 border-t border-border pt-2.5">
-          <Text className="text-xs text-foreground-tertiary">{gt("Why")}</Text>
+          <Text className="text-xs text-foreground-tertiary">{gt`Why`}</Text>
           <Text selectable className="text-sm leading-relaxed text-foreground-secondary">
             {plainText(finding.body)}
           </Text>
@@ -122,7 +122,7 @@ export function WorthKnowingFindingDetails(props: {
       ) : null}
       {finding.evidence === null ? null : (
         <View className="gap-1 border-t border-border pt-2.5">
-          <Text className="text-xs text-foreground-tertiary">{gt("Source")}</Text>
+          <Text className="text-xs text-foreground-tertiary">{gt`Source`}</Text>
           <View className="rounded-md bg-subtle px-2.5 py-2">
             <Text selectable className="font-mono text-xs text-foreground-secondary">
               {finding.evidence.quote}
@@ -182,8 +182,8 @@ function OpenFinding(props: {
       </View>
       <WorthKnowingFindingDetails finding={finding} />
       <View className="flex-row flex-wrap items-center gap-x-4 gap-y-2 pt-0.5">
-        {props.canAsk ? <TextAction label={gt("Ask agent")} onPress={props.onAsk} /> : null}
-        <TextAction muted label={gt("Dismiss")} onPress={props.onDismiss} />
+        {props.canAsk ? <TextAction label={gt`Ask agent`} onPress={props.onAsk} /> : null}
+        <TextAction muted label={gt`Dismiss`} onPress={props.onDismiss} />
       </View>
     </View>
   );
@@ -199,7 +199,7 @@ function ClosedFinding(props: {
       <Text numberOfLines={1} className="flex-1 text-xs text-foreground-tertiary">
         {props.finding.title} · {worthKnowingClosedLabel(props.finding.status)}
       </Text>
-      <TextAction muted label={gt("Restore")} onPress={props.onRestore} />
+      <TextAction muted label={gt`Restore`} onPress={props.onRestore} />
     </View>
   );
 }
@@ -229,7 +229,7 @@ export function WorthKnowingSheet(props: {
   const closed = shown.filter((finding) => finding.status !== "open");
   const canAsk = askHandlers.has(props.threadId);
   return (
-    <Sheet title={gt("Worth knowing")} onClose={props.onClose}>
+    <Sheet title={gt`Worth knowing`} onClose={props.onClose}>
       <ScrollView
         contentInsetAdjustmentBehavior={Platform.OS === "ios" ? "automatic" : "never"}
         contentContainerStyle={{
@@ -300,13 +300,14 @@ export function WorthKnowingReplyButton(props: {
         accessibilityRole="button"
         accessibilityLabel={
           openCount === 0
-            ? gt("Worth knowing")
-            : gt(
-                "{count, plural, one {{count} thing worth knowing} other {{count} things worth knowing}}",
+            ? gt`Worth knowing`
+            : gt`${plural(
+                { count: openCount },
                 {
-                  count: openCount,
+                  one: part`${{ count: openCount }} thing worth knowing`,
+                  other: part`${{ count: openCount }} things worth knowing`,
                 },
-              )
+              )}`
         }
         hitSlop={8}
         onPress={() => {
@@ -367,7 +368,7 @@ export function WorthKnowingListMarker(props: {
     <SymbolView
       name="lightbulb"
       size={11}
-      accessibilityLabel={gt("Worth knowing")}
+      accessibilityLabel={gt`Worth knowing`}
       tintColorClassName="accent-icon-muted"
       type="monochrome"
     />

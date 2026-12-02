@@ -95,7 +95,7 @@ function SelfHostedAvatar() {
   return (
     <button
       type="button"
-      aria-label={gt("T3 Connect account")}
+      aria-label={gt`T3 Connect account`}
       onClick={() => openSelfHostedAccount()}
     >
       <T>Account</T>

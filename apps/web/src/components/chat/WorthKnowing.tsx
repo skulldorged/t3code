@@ -13,7 +13,7 @@ import type {
   WorthKnowingFindingAction,
 } from "@t3tools/contracts";
 import { LightbulbIcon } from "lucide-react";
-import { T, useGT } from "gt-react";
+import { plural, part, T, useGT } from "gt-react";
 
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { useEnvironmentQuery } from "~/state/query";
@@ -237,13 +237,14 @@ export function WorthKnowingReplyButton({
   const context = { environmentId, threadRef, cwd };
   const label =
     openFindings.length === 0
-      ? gt("Worth knowing")
-      : gt(
-          "{count, plural, one {{count} thing worth knowing} other {{count} things worth knowing}}",
+      ? gt`Worth knowing`
+      : gt`${plural(
+          { count: openFindings.length },
           {
-            count: openFindings.length,
+            one: part`${{ count: openFindings.length }} thing worth knowing`,
+            other: part`${{ count: openFindings.length }} things worth knowing`,
           },
-        );
+        )}`;
 
   return (
     <Popover
