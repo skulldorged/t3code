@@ -10,7 +10,9 @@ import {
   collectComposerContextReferences,
   replaceComposerContextReferences,
 } from "@t3tools/shared/composerContextReferences";
+import { restoreTrailingTokenSpace } from "@t3tools/shared/composerInlineTokens";
 import { Schema } from "effect";
+import { collectComposerPromptInlineTokens } from "../../composer-editor-mentions";
 import { PLAN_IMPLEMENTATION_PROMPT_PREFIX } from "../../proposedPlan";
 
 const CLAUDE_ULTRATHINK_PREFIX = "Ultrathink:\n";
@@ -169,17 +171,20 @@ export function recallComposerMessage(
   const threadRecords = records.filter(isThreadContextRecord);
   const environmentRecords = records.filter(isEnvironmentContextRecord);
   const worthKnowingRecords = records.filter(isWorthKnowingContextRecord);
-  const prompt = replaceComposerContextReferences(
-    recallableComposerPrompt(
-      message.text,
-      new Set([
-        ...[...threadRecords, ...environmentRecords, ...worthKnowingRecords].map(
-          (record) => record.contextId,
-        ),
-        ...attachmentChips.keys(),
-      ]),
+  const prompt = restoreTrailingTokenSpace(
+    replaceComposerContextReferences(
+      recallableComposerPrompt(
+        message.text,
+        new Set([
+          ...[...threadRecords, ...environmentRecords, ...worthKnowingRecords].map(
+            (record) => record.contextId,
+          ),
+          ...attachmentChips.keys(),
+        ]),
+      ),
+      (occurrence) => attachmentChips.get(occurrence.contextId) ?? occurrence.source,
     ),
-    (occurrence) => attachmentChips.get(occurrence.contextId) ?? occurrence.source,
+    collectComposerPromptInlineTokens,
   );
   // A record whose chip is gone from the text would put the chip back when written to the draft.
   const referenced = new Set<string>(
