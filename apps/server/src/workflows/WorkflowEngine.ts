@@ -82,7 +82,6 @@ import {
   Workflows,
 } from "./Workflows.ts";
 import * as WorkflowStore from "./WorkflowStore.ts";
-import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
 import { routineSpan, withoutRoutineSpans } from "@t3tools/shared/observability";
 
 const SWEEP_EVERY = Duration.seconds(15);
@@ -96,34 +95,6 @@ const DEFAULT_SIGNAL_TTL = Duration.days(7);
 const RESUME_LOOK_EVERY = Duration.millis(25);
 const RESUME_LOOKS = 80;
 const WATCH_SETTLE = Duration.millis(100);
-// A list shows a run's result as one line, so a larger one is sent as that line alone.
-const LISTED_RESULT_BYTES = 2_000;
-const LISTED_LINE_KEPT = 300;
-const listedLine = (text: string, kept = LISTED_LINE_KEPT) => {
-  const line = text
-    .trim()
-    .split(/\r\n|\r|\n/, 1)[0]!
-    .trim();
-  if (line.length <= kept) return line;
-  // One short of `kept`, so the ellipsis keeps it within.
-  const end = splitsSurrogatePair(line, kept - 1) ? kept - 2 : kept - 1;
-  return `${line.slice(0, end)}…`;
-};
-const listedResult = (result: Schema.Json, json: string | null): Schema.Json => {
-  if (json === null || Buffer.byteLength(json) <= LISTED_RESULT_BYTES) return result;
-  if (typeof result === "string") return listedLine(result);
-  if (Array.isArray(result)) return listedLine(JSON.stringify(result));
-  if (result === null || typeof result !== "object") return result;
-  const first = Object.entries(result)[0];
-  if (first === undefined) return result;
-  const [label, value] = first;
-  const text = typeof value === "string" ? value : JSON.stringify(value);
-  // A list reads it as `label: value`; a label too long for that line is sent as the line alone.
-  const room = LISTED_LINE_KEPT - label.length - 2;
-  return /[\r\n]/.test(label) || room <= 0
-    ? listedLine(`${label}: ${text}`)
-    : { [label]: listedLine(text, room) };
-};
 // What a watcher was last sent, as text to compare against, by run and by question.
 interface Sent {
   readonly runs: Map<string, string>;
@@ -247,10 +218,6 @@ const make = Effect.fn("WorkflowEngine.make")(function* (
     updatedAt: row.updated_at,
     endedAt: row.ended_at,
   });
-  const toListedRun = (row: WorkflowStore.RunSummaryRow) => {
-    const run = toRun(row);
-    return { ...run, result: listedResult(run.result, row.result_json) };
-  };
   const requireRun = Effect.fn("WorkflowEngine.requireRun")(function* (runId: string) {
     const row = yield* store.run(runId);
     if (row === undefined) return yield* new WorkflowRunNotFoundError({ runId });
@@ -945,7 +912,15 @@ const make = Effect.fn("WorkflowEngine.make")(function* (
         if (DateTime.isLessThan(at, due)) continue;
       }
       if (!cancelling.has(row.run_id) && !link.inFlight.busy(row.run_id)) {
-        yield* endCancelled(row);
+        // Forked: a cleanup can wait minutes, and the sweep delivers every other run's timeouts.
+        yield* Effect.forkIn(
+          endCancelled(row).pipe(
+            Effect.catchCause((cause) =>
+              Effect.logWarning("Could not clean up a cancelled workflow run", cause),
+            ),
+          ),
+          scope,
+        );
       }
     }
     for (const row of yield* store.everyRun("running")) yield* reconcile(row);
@@ -1025,7 +1000,7 @@ const make = Effect.fn("WorkflowEngine.make")(function* (
         const sent = [...progressByRun.keys()];
         for (const runId of dirtyRuns) progressByRun.delete(runId);
         dirtyRuns.clear();
-        const newest = yield* store.runs(undefined);
+        const newest = yield* store.runs(undefined, "preview");
         const listed = new Set(newest.map((row) => row.run_id));
         // A run sent stays while it waits on a person, though newer ones push it past the limit:
         // leaving the list would tell its open questions as closed. Past the limit again, the
@@ -1039,7 +1014,7 @@ const make = Effect.fn("WorkflowEngine.make")(function* (
         const fetched = missing.length > 0 ? yield* store.progress(missing) : undefined;
         const next = new Map<string, WorkflowRunProgress | undefined>();
         const runs = rows.map((row) => {
-          const run = toListedRun(row);
+          const run = toRun(row);
           const progress = progressByRun.get(row.run_id) ?? fetched?.get(row.run_id);
           next.set(row.run_id, progress);
           return progress === undefined ? run : { ...run, progress };
@@ -1491,7 +1466,17 @@ const make = Effect.fn("WorkflowEngine.make")(function* (
         run: toRun(row),
         references: yield* store.references(runId),
         questions: yield* questionsOf(yield* store.requestsOf([runId])),
-        ...(children.length === 0 ? {} : { children: children.map(toListedRun) }),
+        ...(children.length === 0
+          ? {}
+          : {
+              children: children.map((child) =>
+                toRun({
+                  ...child,
+                  result_json:
+                    WorkflowStore.resultPreviewJson(child.result_json) ?? child.result_json,
+                }),
+              ),
+            }),
         steps: steps.map((step) => ({
           name: step.name,
           kind: step.kind,
