@@ -1,6 +1,10 @@
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { effectiveSnoozed, hasUnseenRunFailure } from "@t3tools/client-runtime/state/thread-settled";
+import {
+  hasUnseenCompletion,
+  resolveThreadListStatus,
+} from "@t3tools/client-runtime/state/thread-status";
 import { isShownUnderParent } from "@t3tools/client-runtime/state/threads";
 import {
   isProviderNativeSubagentThread,
@@ -9,11 +13,7 @@ import {
   type EnvironmentId,
 } from "@t3tools/contracts";
 
-import {
-  hasUnseenCompletion,
-  resolveSidebarThreadStatus,
-  resolveThreadLastVisitedAt,
-} from "./Sidebar.logic";
+import { resolveThreadLastVisitedAt } from "./Sidebar.logic";
 
 export interface ShellThreadsInput {
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
@@ -97,7 +97,7 @@ export function collectShellThreads(input: ShellThreadsInput): DesktopShellThrea
   };
 
   const describe = (thread: EnvironmentThreadShell): DesktopShellThread => {
-    const resolved = resolveSidebarThreadStatus(thread);
+    const resolved = resolveThreadListStatus(thread);
     // The desktop shell has no separate "preparing" or connection states; the sidebar groups
     // preparing with working, and a connection state only applies to a thread whose run is active.
     let status =
