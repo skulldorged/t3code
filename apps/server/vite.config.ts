@@ -119,11 +119,16 @@ export default mergeConfig(
           : ["src/bin.ts", "src/claude-history-worker.ts"],
       outDir: packBootstrap ? "dist-exe" : packExecutable ? cliAssetDir : "dist",
       sourcemap: !packExecutable,
+      // V8 keeps every loaded module's source resident.
+      minify: true,
       clean: true,
-      // The bundle scan reads module comments, which minification strips.
-      minify: false,
-      // The SEA main can only resolve built-ins; bin.ts serves the CLI's chunks from SEA assets.
-      ...(packBootstrap ? { outputOptions: { codeSplitting: false } } : {}),
+      outputOptions: {
+        // One non-ASCII character makes V8 store a chunk's whole source as UTF-16.
+        charset: "ascii",
+        keepNames: true,
+        // The SEA main can only resolve built-ins; bin.ts serves the CLI's chunks from SEA assets.
+        ...(packBootstrap ? { codeSplitting: false } : {}),
+      },
       ...(packMode === "1"
         ? {
             exe: {
@@ -156,9 +161,6 @@ export default mergeConfig(
         __T3CODE_BUILD_CHANNEL__: JSON.stringify(cliBuildChannel),
         __T3CODE_TELEMETRY_CHANNEL__: JSON.stringify(telemetryChannel),
         __T3CODE_BUILD_RELAY_URL__: JSON.stringify(repoEnv.T3CODE_RELAY_URL?.trim() ?? ""),
-        __T3CODE_BUILD_CONNECT_AUTH_MODE__: JSON.stringify(
-          repoEnv.T3CODE_CONNECT_AUTH_MODE?.trim() ?? "",
-        ),
         __T3CODE_BUILD_CLERK_PUBLISHABLE_KEY__: JSON.stringify(
           repoEnv.T3CODE_CLERK_PUBLISHABLE_KEY?.trim() ?? "",
         ),
