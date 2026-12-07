@@ -1,4 +1,5 @@
 import { contextMenuSourceOf } from "../contextMenuSource";
+import { preloadRightPanelSurface } from "./chat/rightPanelSurfacePreload";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { formatSubagentDisplayTitle } from "@t3tools/client-runtime/state/subagent-display";
 import { useQuietThreadShell } from "~/state/entities";
@@ -782,6 +783,8 @@ function RightPanelTab(
                     ? `${title}, ${threadTitle}`
                     : undefined
                 }
+                onPointerEnter={active ? undefined : () => preloadRightPanelSurface(surface.kind)}
+                onFocus={active ? undefined : () => preloadRightPanelSurface(surface.kind)}
                 onClick={(event) => onActivate(surface, event)}
               >
                 <span

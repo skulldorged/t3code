@@ -43,6 +43,10 @@ import {
   type ReactNode,
 } from "react";
 import { cn } from "../lib/utils";
+import {
+  preloadPullRequestDetailPanel,
+  preloadThreadPullRequestsPanel,
+} from "./chat/rightPanelSurfacePreload";
 import { Button } from "./ui/button";
 import { revealThreadTerminal } from "../lib/revealThreadTerminal";
 
@@ -623,11 +627,14 @@ function PullRequestBadge({
   ) : (
     <a href={url} target="_blank" rel="noopener noreferrer" draggable={false} />
   );
+  const preloadTarget = opensList ? preloadThreadPullRequestsPanel : preloadPullRequestDetailPanel;
   const control = useRender({
     render,
     props: {
       render: element,
       "aria-label": presentation.label,
+      onPointerEnter: preloadTarget,
+      onFocus: preloadTarget,
       onPointerDown: (event: PointerEvent<HTMLElement>) => {
         event.stopPropagation();
         onPress(event, opensList);
@@ -753,6 +760,8 @@ export function LinkedItemsOverflow({
       variant="ghost-muted"
       size="xs"
       className="mt-1 w-full justify-start"
+      onPointerEnter={preloadThreadPullRequestsPanel}
+      onFocus={preloadThreadPullRequestsPanel}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => {
         event.preventDefault();
@@ -959,6 +968,8 @@ export function ThreadPullRequestMiniListItem({
           draggable={onPressPullRequest ? false : undefined}
           aria-label={ariaLabel}
           className="flex min-w-0 items-center gap-2 rounded-sm px-1 py-1 hover:surface-ghost-hover focus-visible:surface-ghost-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+          onPointerEnter={preloadPullRequestDetailPanel}
+          onFocus={preloadPullRequestDetailPanel}
           onPointerDown={(event) => {
             event.stopPropagation();
             onPressPullRequest?.(event, url);
