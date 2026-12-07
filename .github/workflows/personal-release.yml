@@ -569,10 +569,17 @@ jobs:
         env:
           APP_VARIANT: preview
           EXPO_NO_GIT_STATUS: "1"
+          T3CODE_ANDROID_GOOGLE_SERVICES_JSON: ${{ secrets.T3CODE_ANDROID_GOOGLE_SERVICES_JSON }}
         run: |
           set -euo pipefail
           export T3CODE_MOBILE_VERSION="${{ needs.metadata.outputs.version }}"
           export T3CODE_ANDROID_VERSION_CODE="$GITHUB_RUN_NUMBER"
+          if [[ -n "${T3CODE_ANDROID_GOOGLE_SERVICES_JSON:-}" ]]; then
+            gs_file="$RUNNER_TEMP/google-services.json"
+            umask 077
+            printf '%s\n' "$T3CODE_ANDROID_GOOGLE_SERVICES_JSON" > "$gs_file"
+            export T3CODE_ANDROID_GOOGLE_SERVICES_FILE="$gs_file"
+          fi
           vp exec --filter @t3tools/mobile -- expo prebuild --clean --platform android
           ( cd apps/mobile/android && \
             ./gradlew --build-cache --parallel \
