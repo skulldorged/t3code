@@ -239,6 +239,7 @@ export function BackgroundWorkLine(props: {
             fontWeight="medium"
             color={statusDetail === undefined ? theme.muted : theme.secondary}
             numberOfLines={1}
+            iosRenderer="label"
             layout={{ flexShrink: statusDetail === undefined ? 1 : 0 }}
           >
             {statusTitle}

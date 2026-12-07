@@ -14035,5 +14035,9 @@
       }
     ]
   ],
-  "1cd09074fa10583c": "Nutzung für diese API-Verbindung nicht verfügbar"
+  "1cd09074fa10583c": "Nutzung für diese API-Verbindung nicht verfügbar",
+  "56ef974c72b05473": "Foto aufnehmen",
+  "b3e9819921187846": "Die Kamera konnte nicht geöffnet werden.",
+  "ee904ce2d9eb12e8": "Dieses Bild konnte nicht geladen werden.",
+  "3b4425712658dc07": "Erlaube T3 Code in den Einstellungen, Fotos hinzuzufügen."
 }

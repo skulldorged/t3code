@@ -13782,5 +13782,9 @@
       }
     ]
   ],
-  "1cd09074fa10583c": "Usage unavailable for this API connection"
+  "1cd09074fa10583c": "Usage unavailable for this API connection",
+  "56ef974c72b05473": "Take Photo",
+  "b3e9819921187846": "Could not open the camera.",
+  "ee904ce2d9eb12e8": "This image could not be loaded.",
+  "3b4425712658dc07": "Allow T3 Code to add photos in Settings."
 }

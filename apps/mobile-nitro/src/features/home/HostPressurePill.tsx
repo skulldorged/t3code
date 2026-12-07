@@ -191,7 +191,13 @@ export function HostPressurePill(props: {
               gap: 6,
             }}
           >
-            <Text fontSize={13} fontWeight="medium" color={theme.foreground} numberOfLines={1}>
+            <Text
+              fontSize={13}
+              fontWeight="medium"
+              color={theme.foreground}
+              numberOfLines={1}
+              iosRenderer="label"
+            >
               {compactLabel}
             </Text>
             {compactDetail !== null ? (
@@ -495,7 +501,7 @@ function HostPressureAgentRow(props: {
         }}
         layout={{ flex: 1, minWidth: 0 }}
       >
-        <Text fontSize={13} color={theme.foreground} numberOfLines={1}>
+        <Text fontSize={13} color={theme.foreground} numberOfLines={1} iosRenderer="label">
           {name}
         </Text>
       </Pressable>
