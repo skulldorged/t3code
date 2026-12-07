@@ -11,17 +11,17 @@ import * as Effect from "effect/Effect";
 import { turnItemText } from "../mcp/OrchestratorMcpService.ts";
 import type * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 
-/** About 80k tokens: room for a long session without paying for all of it. */
-const MAX_TRANSCRIPT_CHARS = 320_000;
+/** About 30k tokens: enough for the current run and recent turns without burning quota. */
+const MAX_TRANSCRIPT_CHARS = 120_000;
 /**
  * Once a thread outgrows the cap, it is cut back to this share of it and
  * keeps that start until it fills up again, so successive checks share a
  * prefix the provider can serve from its prompt cache.
  */
 const TRIMMED_SHARE = 0.75;
-const MAX_ITEM_CHARS = 8_000;
-const ITEM_HEAD_CHARS = 6_000;
-const ITEM_TAIL_CHARS = 1_500;
+const MAX_ITEM_CHARS = 4_000;
+const ITEM_HEAD_CHARS = 2_800;
+const ITEM_TAIL_CHARS = 900;
 const PAGE_SIZE = 200;
 const MAX_REMEMBERED_STARTS = 500;
 

@@ -45,17 +45,22 @@ import * as WorthKnowingStore from "./WorthKnowingStore.ts";
 import { makeTranscriptReader } from "./WorthKnowingTranscript.ts";
 
 /**
- * A working run is checked at every sixth step (model request), never at its
- * first, as the plugin does. There is no check after the final answer.
+ * Mid-run checks fire at every tenth step, and only once the run has actually
+ * performed mutating or external-effect work. Read-only research runs wait for
+ * the end-of-run check so the observer sees the agent's final reply instead of
+ * repeating rough intermediate tool output.
  */
-const STEPS_PER_CHECK = 6;
-/** How many recently offered topics the prompt lists, as the plugin keeps. */
-const TOPICS_IN_PROMPT = 50;
-/**
- * How many closed topics the prompt lists. Each is one short line, so this keeps
- * well past the plugin's 50 and a dismissed topic stays avoided for longer.
- */
-const AVOIDED_TOPICS_IN_PROMPT = 200;
+const STEPS_PER_CHECK = 10;
+/** Minimum steps a completed run needs before an end-of-run check runs. */
+const MIN_STEPS_FOR_END_OF_RUN_CHECK = 2;
+/** How many recently offered topics the prompt lists. */
+const TOPICS_IN_PROMPT = 40;
+/** How many dismissed/known topics the prompt lists as negative calibration. */
+const DISMISSED_TOPICS_IN_PROMPT = 50;
+/** How many closed topics JS exact-match dedup checks so dismissed topics stay blocked. */
+const AVOIDED_TOPICS_FOR_DEDUP = 200;
+/** How many accepted (discussed) topics the prompt lists as positive bar calibration. */
+const ACCEPTED_TOPICS_IN_PROMPT = 12;
 /** Checks running at once across all threads; each is a provider process or request. */
 const MAX_CONCURRENT_CHECKS = 2;
 /** A check that runs longer than this is abandoned. */
@@ -86,9 +91,10 @@ const FINISHED_ITEM_STATUSES: ReadonlySet<OrchestrationV2TurnItem["status"]> = n
   "interrupted",
 ]);
 
-/** Where a working run is: its current step, and the output that step began with. */
+/** Where a working run is: its current step, mutating-work flag, and latest output. */
 interface RunSteps {
   step: number;
+  hasMutatingWork: boolean;
   latest: { readonly id: string; readonly isTool: boolean; finished: boolean } | undefined;
   readonly seen: Set<string>;
 }
@@ -96,6 +102,90 @@ interface RunSteps {
 interface CheckRequest {
   readonly threadId: ThreadId;
   readonly runId: RunId;
+  readonly isMidRun: boolean;
+}
+
+const READ_ONLY_DYNAMIC_TOOLS: ReadonlySet<string> = new Set([
+  "read_file",
+  "view_file",
+  "view_file_outline",
+  "view_code_item",
+  "list_dir",
+  "list_resources",
+  "read_resource",
+  "search_web",
+  "grep_search",
+  "find_by_name",
+  "Read",
+  "Grep",
+  "Glob",
+  "LS",
+  "WebFetch",
+  "WebSearch",
+  "t3_thread_read",
+  "t3_environment_links",
+  "t3_run_list",
+  "t3_run_output",
+  "tool_search",
+  "html_preview",
+  "html_render",
+  "device_list",
+  "device_screenshot",
+  "preview_status",
+  "preview_snapshot",
+  "orchestrator_capabilities",
+  "task_status",
+  "manage_task",
+  "manage_subagents",
+  "update_steps",
+]);
+
+const READ_ONLY_SHELL_HEADS =
+  /^(?:ls|ll|cat|head|tail|rg|grep|egrep|fgrep|ag|fd|find|wc|stat|file|which|type|pwd|hostname|uname|date|df|du|free|uptime|ps|pgrep|ss|ip|id|whoami|env|printenv|echo|printf|sort|uniq|cut|tr|awk|diff|comm|jq|yq|bat|less|journalctl|git\s+(?:-C\s+\S+\s+)?(?:status|log|diff|show|branch|tag|rev-parse|ls-files|ls-remote|ls-tree|merge-base|cat-file|describe|remote\s+-v)|gh\s+(?:run\s+(?:list|view)|pr\s+(?:list|view|diff|checks)|issue\s+(?:list|view)|repo\s+view|workflow\s+list)|systemctl\s+(?:--user\s+)?(?:status|is-active|is-enabled|list-units|list-timers|cat))\b/;
+
+const MUTATING_SHELL_INDICATORS =
+  /(?:^|\s)(?:sudo|rm|mv|cp|mkdir|rmdir|chmod|chown|touch|tee|dd|mkfs|mount|umount|nixos-rebuild|nh\s+os|systemctl\s+(?:--user\s+)?(?:start|stop|restart|reload|enable|disable)|git\s+(?:-C\s+\S+\s+)?(?:commit|push|merge|rebase|reset|checkout|switch|cherry-pick|apply|am|rm|add)|npm|pnpm|yarn|bun\s+(?:install|add|remove)|pip\s+install|apt(?:-get)?|brew\s+(?:install|uninstall|upgrade)|docker|podman|kubectl|ssh|scp|rsync|curl\s+.*(?:-X\s*(?:POST|PUT|PATCH|DELETE)|--data|-d\b|-F\b)|gh\s+(?:pr\s+(?:create|merge|close|edit)|issue\s+(?:create|close|edit)|workflow\s+(?:run|disable|enable))|find\b[^|\n]*(?:-delete|-exec))\b|(?:^|[^0-9&])>(?!&)/;
+
+function normalizeToolName(toolName: string): string {
+  return toolName
+    .trim()
+    .replace(/^Run\s+/i, "")
+    .replace(/^(?:mcp_t3-code_|t3-code\.)/i, "");
+}
+
+/**
+ * Heuristic for whether a turn item likely mutated state or touched external systems.
+ * Used only to decide whether mid-run interruption is warranted; completed runs still
+ * get an end-of-run check regardless.
+ */
+export function isLikelyMutatingTurnItem(item: OrchestrationV2TurnItem): boolean {
+  switch (item.type) {
+    case "file_change":
+      return true;
+    case "file_search":
+    case "web_search":
+    case "reasoning":
+    case "assistant_message":
+      return false;
+    case "dynamic_tool":
+      return (
+        item.toolName === null || !READ_ONLY_DYNAMIC_TOOLS.has(normalizeToolName(item.toolName))
+      );
+    case "command_execution": {
+      const unwrapped = unwrapShellCommand(item.input).trim();
+      if (unwrapped.length === 0) return false;
+      if (MUTATING_SHELL_INDICATORS.test(unwrapped)) return true;
+      // Read-only SQLite / python inspection scripts (e.g. `?mode=ro`) do not mutate.
+      if (/^python3?\b/.test(unwrapped) && /mode=ro/.test(unwrapped)) return false;
+      const firstLine = (unwrapped.split("\n")[0]?.trim() ?? "").replace(
+        /^cd\s+[^&;]+\s*&&\s*/,
+        "",
+      );
+      return !READ_ONLY_SHELL_HEADS.test(firstLine);
+    }
+    default:
+      return false;
+  }
 }
 
 export class WorthKnowingService extends Context.Service<
@@ -264,14 +354,34 @@ const make = Effect.gen(function* () {
       (Option.isSome(project) ? project.value.workspaceRoot : null);
     if (cwd === null) return;
 
-    // Oldest first, as the plugin lists them. A closed topic is listed once, under known.
-    const avoided = yield* store.listKnown(AVOIDED_TOPICS_IN_PROMPT);
-    const avoidedIds = new Set(avoided.map((finding) => finding.id));
-    const seen = (yield* store.listRecent(TOPICS_IN_PROMPT))
-      .filter((finding) => !avoidedIds.has(finding.id))
+    // Oldest first. Keep dismissed/known separate from accepted so the prompt
+    // gets both negative noise calibration and positive high-bar examples, while
+    // exact JS dedup still remembers the last 200 closed findings.
+    const [dismissedRows, acceptedRows, recentRows] = yield* Effect.all([
+      store.listDismissed(AVOIDED_TOPICS_FOR_DEDUP),
+      store.listAccepted(AVOIDED_TOPICS_FOR_DEDUP),
+      store.listRecent(TOPICS_IN_PROMPT),
+    ]);
+    const closedIds = new Set([
+      ...dismissedRows.map((finding) => finding.id),
+      ...acceptedRows.map((finding) => finding.id),
+    ]);
+    const seen = recentRows
+      .filter((finding) => !closedIds.has(finding.id))
       .map((finding) => finding.learn)
       .toReversed();
-    const known = avoided.map((finding) => finding.learn).toReversed();
+    const dismissed = dismissedRows
+      .slice(0, DISMISSED_TOPICS_IN_PROMPT)
+      .map((finding) => finding.learn)
+      .toReversed();
+    const accepted = acceptedRows
+      .slice(0, ACCEPTED_TOPICS_IN_PROMPT)
+      .map((finding) => finding.learn)
+      .toReversed();
+    const allKnown = [
+      ...dismissedRows.map((finding) => finding.learn),
+      ...acceptedRows.map((finding) => finding.learn),
+    ];
 
     const modelSelection = ServerSettings.resolveWorthKnowingModelSelection(
       settings.value,
@@ -288,7 +398,13 @@ const make = Effect.gen(function* () {
       generate({
         cwd,
         modelSelection,
-        prompt: buildWorthKnowingPrompt({ transcript: transcript.text, seen, known }),
+        prompt: buildWorthKnowingPrompt({
+          transcript: transcript.text,
+          seen,
+          dismissed,
+          accepted,
+          isMidRun: request.isMidRun,
+        }),
       }),
     );
     const parsed = parseWorthKnowingReply(reply.text);
@@ -304,7 +420,7 @@ const make = Effect.gen(function* () {
     const outcome =
       raised === undefined
         ? "none"
-        : [...seen, ...known].some((line) => sameTopic(line, raised.learn))
+        : [...seen, ...allKnown].some((line) => sameTopic(line, raised.learn))
           ? "deduped"
           : "shown";
     if (raised !== undefined && outcome === "shown") {
@@ -331,7 +447,7 @@ const make = Effect.gen(function* () {
                 label: evidenceItem === undefined ? null : evidenceLabel(evidenceItem),
               },
         status: "open",
-        raisedMidRun: true,
+        raisedMidRun: request.isMidRun,
         resolvedByRunId: null,
         createdAt: now,
         updatedAt: now,
@@ -344,6 +460,7 @@ const make = Effect.gen(function* () {
       runId: request.runId,
       model: `${modelSelection.instanceId}/${modelSelection.model}`,
       transcriptChars: transcript.text.length,
+      raisedMidRun: request.isMidRun,
       outcome,
     });
   });
@@ -411,13 +528,16 @@ const make = Effect.gen(function* () {
               }
               let steps = runSteps.get(item.runId);
               if (steps === undefined) {
-                steps = { step: -1, latest: undefined, seen: new Set() };
+                steps = { step: -1, hasMutatingWork: false, latest: undefined, seen: new Set() };
                 runSteps.set(item.runId, steps);
                 // Runs that never report an end would otherwise stay here forever.
                 if (runSteps.size > MAX_REMEMBERED_RUNS) {
                   const oldest = runSteps.keys().next();
                   if (!oldest.done) runSteps.delete(oldest.value);
                 }
+              }
+              if (!steps.hasMutatingWork && isLikelyMutatingTurnItem(item)) {
+                steps.hasMutatingWork = true;
               }
               const finished = FINISHED_ITEM_STATUSES.has(item.status);
               if (steps.seen.has(item.id)) {
@@ -432,13 +552,31 @@ const make = Effect.gen(function* () {
               steps.latest = { id: item.id, isTool: TOOL_ITEM_TYPES.has(item.type), finished };
               if (!startsStep) return Effect.void;
               steps.step += 1;
-              return steps.step > 0 && steps.step % STEPS_PER_CHECK === 0
-                ? requestCheck(scope, { threadId: event.threadId, runId: item.runId })
+              return steps.step > 0 && steps.step % STEPS_PER_CHECK === 0 && steps.hasMutatingWork
+                ? requestCheck(scope, {
+                    threadId: event.threadId,
+                    runId: item.runId,
+                    isMidRun: true,
+                  })
                 : Effect.void;
             }
             case "run.updated": {
               if (ThreadManagementService.isTerminalRunStatus(event.payload.status)) {
+                const finishedSteps = runSteps.get(event.payload.id);
                 runSteps.delete(event.payload.id);
+                // Check completed multi-step runs once the final reply is in place,
+                // so the observer sees what the agent already told the user.
+                if (
+                  event.payload.status === "completed" &&
+                  finishedSteps !== undefined &&
+                  finishedSteps.step >= MIN_STEPS_FOR_END_OF_RUN_CHECK
+                ) {
+                  return requestCheck(scope, {
+                    threadId: event.threadId,
+                    runId: event.payload.id,
+                    isMidRun: false,
+                  });
+                }
               }
               return Effect.void;
             }
@@ -537,11 +675,26 @@ const make = Effect.gen(function* () {
         ...stored.finding,
         status,
         ...(input.action === "restore" ? { resolvedByRunId: null, restoredAt: now } : {}),
+        ...(input.action === "engaged" && !stored.finding.explainedAt ? { explainedAt: now } : {}),
         updatedAt: now,
       };
-      yield* store.update(finding, { engaged: true });
-      // Any answer shows the user is reading findings, so checks stop backing off.
-      yield* store.setBackoff({ ignoredStreak: 0, checksToSkip: 0 });
+      // Only mark engaged when the user actually reads, asks, or restores—not on
+      // sight-unseen dismiss—so telemetry distinguishes read-then-dismiss from instant dismiss.
+      const markEngaged =
+        input.action === "engaged" || input.action === "ask" || input.action === "restore";
+      yield* store.update(finding, markEngaged ? { engaged: true } : undefined);
+      if (input.action === "ask" || input.action === "restore") {
+        // An accepted finding shows the observer hit the bar, so reset backoff.
+        yield* store.setBackoff({ ignoredStreak: 0, checksToSkip: 0 });
+      } else if (input.action === "dismiss" || input.action === "known") {
+        // Dismissing noisy findings should back off checks instead of resetting them.
+        const backoff = yield* store.getBackoff;
+        const ignoredStreak = backoff.ignoredStreak + 1;
+        yield* store.setBackoff({
+          ignoredStreak,
+          checksToSkip: checksToSkipAfterIgnoring(ignoredStreak),
+        });
+      }
       yield* notifyChanged(finding.threadId);
       return { finding };
     },

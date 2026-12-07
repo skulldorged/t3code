@@ -1,20 +1,34 @@
 import type { WorthKnowingTag } from "@t3tools/contracts";
 
 /**
- * The thread's conversation, then Claude Code's "You should know" prompt word
- * for word apart from names and where the conversation comes from, so findings
- * clear the same bar. T3 adds `evidence:` and says the agent is still working.
+ * The thread's conversation, then a calibrated Worth knowing prompt tuned to
+ * surface high-consequence hazards (security/privacy exposure, data loss,
+ * silent scope mismatches, or claims contradicted by tool output) while
+ * suppressing noise, obvious caveats, and anything already covered in the reply.
  */
 export function buildWorthKnowingPrompt(input: {
   readonly transcript: string;
-  /** Learn lines of the findings offered most recently, in any thread. */
+  /** Learn lines of recently offered open/passed-over findings, in any thread. */
   readonly seen: ReadonlyArray<string>;
-  /** Learn lines of topics the user dismissed, knew already or took to the agent. */
-  readonly known: ReadonlyArray<string>;
+  /** Learn lines of topics the user dismissed or already knew (negative examples). */
+  readonly dismissed: ReadonlyArray<string>;
+  /** Learn lines of topics the user clicked Ask agent on (positive bar examples). */
+  readonly accepted: ReadonlyArray<string>;
+  /** True while the main agent is still working; false right after it replied. */
+  readonly isMidRun: boolean;
 }): string {
-  const question = CLAUDE_YOU_SHOULD_KNOW_PROMPT.replace("{{SEEN}}", () =>
-    bulletList(input.seen),
-  ).replace("{{KNOWN}}", () => bulletList(input.known));
+  const timingNote = input.isMidRun
+    ? `- The main agent is still working: the conversation stops mid-run before its final reply.
+- ONLY interrupt mid-run for urgent, high-consequence hazards that cannot wait until the final reply (irreversible/destructive actions, data loss, security/privacy/network leaks, wrong host/branch/target).
+- NEVER report work as unfinished or undelivered just because the run is still in progress, and NEVER flag rough intermediate tool output or caveats the agent is clearly about to report in its answer.`
+    : `- The main agent just finished its reply: the last <agent> message in <conversation> is what the user already sees.
+- Read that final <agent> message carefully. NEVER repeat anything the agent already told the user, or any tradeoff/caveat the user already asked for or acknowledged.
+- Only raise something genuinely consequential that the agent missed, glossed over, left half-done, or got wrong compared to the actual tool outputs.`;
+
+  const question = CLAUDE_YOU_SHOULD_KNOW_PROMPT.replace("{{TIMING_NOTE}}", () => timingNote)
+    .replace("{{SEEN}}", () => bulletList(input.seen))
+    .replace("{{DISMISSED}}", () => bulletList(input.dismissed))
+    .replace("{{ACCEPTED}}", () => bulletList(input.accepted));
   return `<conversation>\n${input.transcript}\n</conversation>\n\n${question}`;
 }
 
@@ -29,7 +43,7 @@ IMPORTANT CONTEXT:
 - The main agent is NOT interrupted - it continues working independently in the background
 - You see the conversation so far, as T3 Code recorded it, in <conversation> above, but are a completely separate instance
 - Do NOT reference being interrupted or what you were "previously doing" - that framing is incorrect
-- The main agent is still working: the conversation stops wherever it has got to, before its final reply. Never report work as unfinished, undelivered or abandoned just because the conversation stops there
+{{TIMING_NOTE}}
 CRITICAL CONSTRAINTS:
 - You have NO tools available - you cannot read files, run commands, search, or take any actions
 - This is a one-off response - there will be no follow-up turns
@@ -97,13 +111,26 @@ Length: 1-2 sentences, about 20 words. Always end with a period. If 1 sentence, 
 * **Avoid topics you are not confident about.** You may find a topic that seems consequential, but you don’t have complete information to confirm that it is true. Err on the side of not suggesting anything until you have confidence. If it’s truly consequential, make sure to note where you are uncertain or need more information.  
 * **Understand what is important to the user.** Consider the user’s goals and the context of their work. Avoid rabbit holes to docs or pages the agent fetched along the way! Focus on what could be important and have real consequences.  
 * **Interesting is not the same as important!** The consequence of not understanding should feel somewhat high: money, time, wasted work, a wrong result, or a decision they're in the middle of. If the best reason you can give is "your understanding would be more thorough," do not suggest anything.  
-* **Default to learn: none.** The bar for showing a suggestion is very high! When in doubt, default to suggesting nothing.
+* **Prioritize concrete hazards over conceptual teaching.** The user is an experienced technical operator who almost always dismisses general educational notes ("You should know") and obvious sysadmin/developer caveats (e.g., "a kernel update needs a reboot", "uncommitted code isn't built/tested yet", "an upstream PR is unfinished and may change", "hand-edits may be overwritten on update").
+* **What clears the bar ("Heads up"):**
+  1. **Security, privacy, or blast-radius exposure** — secrets/PII pushed publicly, unintended network/IP leaks, overly broad permissions, or running untrusted code/PRs on a sensitive host.
+  2. **Silent data loss or destructive footguns** — wipes, resets, temp-directory loss on reboot, failing disks, runaway logs, or steps missing an irreversible safeguard (e.g., flashing to the wrong slot).
+  3. **Silent scope gaps or contradictions** — the agent fixed only one host/file/case while claiming or implying it covered everything, silently skipped a critical step, or stated a conclusion contradicted by its own tool output.
+* **What does NOT clear the bar (always say learn: none):**
+  * Anything the main agent already told the user in its reply or is actively investigating to report.
+  * Soft workflow/style rule policing (e.g. "the agent ran a test despite your no-tests preference" or "committed with --no-verify after explaining why") unless it caused real damage or broke something.
+  * Routine caveats an experienced developer already knows (reboots, rebuilds, upstream PRs moving, temporary scratch files).
+  * General conceptual "You should know" explainers unless a non-obvious platform/system constraint directly invalidates the decision the user is making right now.
+* **Default to learn: none, except for concrete hazards.** Do raise a Heads up when you spot an unmentioned security/privacy exposure, data-loss/destructive risk, wrong target/host, or silent scope gap; when in doubt, return learn: none.
 
-These are the last suggestions offered to the user. You should skip them:
+Examples of past findings the user actually clicked **Ask agent** on (aim for this level of concrete consequence, without repeating these topics):
+{{ACCEPTED}}
+
+These are the last open/recent suggestions offered to the user. Skip them:
 {{SEEN}}
 
-The person dismissed these topics, already understood them, or took them to the agent, so make sure to avoid offering them:
-{{KNOWN}}
+The user dismissed or already knew these topics—avoid both these exact topics AND similar low-signal, obvious, or already-covered angles:
+{{DISMISSED}}
 
 #### Suggesting nothing
 

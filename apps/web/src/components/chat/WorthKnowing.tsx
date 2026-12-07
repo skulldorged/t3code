@@ -13,6 +13,7 @@ import type {
   WorthKnowingFindingAction,
 } from "@t3tools/contracts";
 import { LightbulbIcon } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { plural, part, T, useGT } from "gt-react";
 
 import { useComposerDraftStore } from "~/composerDraftStore";
@@ -27,6 +28,8 @@ import type { ThreadNowItem } from "./ThreadNow";
 
 const EMPTY_FINDINGS: ReadonlyArray<WorthKnowingFinding> = [];
 const engagedFindingIds = new Set<string>();
+/** Dwell time before hover-opening a finding counts as reading its explanation. */
+const ENGAGED_HOVER_DWELL_MS = 800;
 
 /** The thread's findings, newest first, kept live while the thread is open. */
 export function useThreadWorthKnowing(
@@ -180,6 +183,15 @@ export function useWorthKnowingNowItem(input: {
   const findings = useThreadWorthKnowing(input.environmentId, input.threadId);
   const actions = useWorthKnowingActions(input.environmentId, input.composerTarget);
   const finding = worthKnowingCurrentFinding(findings);
+  const dwellTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearDwellTimer = () => {
+    if (dwellTimerRef.current !== null) {
+      clearTimeout(dwellTimerRef.current);
+      dwellTimerRef.current = null;
+    }
+  };
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Cancel any pending hover-dwell engagement timer when the active finding changes or unmounts.
+  useEffect(() => clearDwellTimer, [finding?.id]);
   const { environmentId, composerTarget, cwd } = input;
   if (finding === undefined) return null;
   const context = { environmentId, threadRef: composerTarget, cwd };
@@ -189,7 +201,12 @@ export function useWorthKnowingNowItem(input: {
     title: (
       <Popover
         onOpenChange={(open) => {
-          if (open) actions.update(finding, "engaged");
+          clearDwellTimer();
+          if (!open) return;
+          dwellTimerRef.current = setTimeout(() => {
+            dwellTimerRef.current = null;
+            actions.update(finding, "engaged");
+          }, ENGAGED_HOVER_DWELL_MS);
         }}
       >
         <PopoverTrigger openOnHover render={<InlineButton />}>

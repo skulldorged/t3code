@@ -52,6 +52,14 @@ export class WorthKnowingStore extends Context.Service<
     readonly listKnown: (
       limit: number,
     ) => Effect.Effect<ReadonlyArray<WorthKnowingFinding>, WorthKnowingError>;
+    /** Topics the user dismissed or already knew, newest first (negative calibration). */
+    readonly listDismissed: (
+      limit: number,
+    ) => Effect.Effect<ReadonlyArray<WorthKnowingFinding>, WorthKnowingError>;
+    /** Topics the user took to the agent, newest first (positive bar calibration). */
+    readonly listAccepted: (
+      limit: number,
+    ) => Effect.Effect<ReadonlyArray<WorthKnowingFinding>, WorthKnowingError>;
     readonly listOpenSummaries: Effect.Effect<
       ReadonlyArray<WorthKnowingThreadSummary>,
       WorthKnowingError
@@ -179,6 +187,30 @@ const make = Effect.gen(function* () {
       Effect.flatMap(decodeRows),
       Effect.map((rows) => rows.map((row) => row.finding)),
       Effect.mapError(storeError("list known topics")),
+    );
+
+  const listDismissed: WorthKnowingStore["Service"]["listDismissed"] = (limit) =>
+    sql<FindingRow>`
+      SELECT payload_json, engaged FROM worth_knowing_findings
+      WHERE status IN ('dismissed', 'known')
+      ORDER BY created_at DESC
+      LIMIT ${limit}
+    `.pipe(
+      Effect.flatMap(decodeRows),
+      Effect.map((rows) => rows.map((row) => row.finding)),
+      Effect.mapError(storeError("list dismissed topics")),
+    );
+
+  const listAccepted: WorthKnowingStore["Service"]["listAccepted"] = (limit) =>
+    sql<FindingRow>`
+      SELECT payload_json, engaged FROM worth_knowing_findings
+      WHERE status = 'discussed'
+      ORDER BY created_at DESC
+      LIMIT ${limit}
+    `.pipe(
+      Effect.flatMap(decodeRows),
+      Effect.map((rows) => rows.map((row) => row.finding)),
+      Effect.mapError(storeError("list accepted topics")),
     );
 
   const listOpenSummaries: WorthKnowingStore["Service"]["listOpenSummaries"] = sql<{
@@ -334,6 +366,8 @@ const make = Effect.gen(function* () {
     listThread,
     listRecent,
     listKnown,
+    listDismissed,
+    listAccepted,
     listOpenSummaries,
     insert,
     update,

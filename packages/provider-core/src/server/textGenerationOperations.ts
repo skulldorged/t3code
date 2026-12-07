@@ -60,6 +60,8 @@ export const withoutInvestigation =
       ? Effect.fail(investigationUnsupported(request.operation, provider))
       : run(request);
 
+const WORTH_KNOWING_PLAIN_REPLY = /^\s*(?:```[a-z]*\s*\n)?[\s>*_"'“‘]*learn[\s*_"'”’]*:/im;
+
 export const decodeJsonReply = <S extends Schema.Top>(
   request: Pick<Request<S>, "operation" | "outputSchema">,
   provider: string,
@@ -67,14 +69,33 @@ export const decodeJsonReply = <S extends Schema.Top>(
 ) => {
   const decodeOutput = Schema.decodeEffect(Schema.fromJsonString(request.outputSchema));
   return decodeOutput(extractJsonObject(text)).pipe(
-    Effect.mapError(
-      (cause) =>
+    Effect.catch((cause) => {
+      // Providers without grammar-enforced JSON often answer the Worth knowing
+      // prompt directly in its labelled `learn:` format instead of wrapping it
+      // in `{"reply": "..."}`. Accept that directly when it matches.
+      if (
+        request.operation === "generateWorthKnowingReply" &&
+        WORTH_KNOWING_PLAIN_REPLY.test(text)
+      ) {
+        return Schema.decodeEffect(request.outputSchema)({ reply: text.trim() }).pipe(
+          Effect.mapError(
+            (fallbackCause) =>
+              new TextGenerationError({
+                operation: request.operation,
+                detail: `${provider} returned invalid structured output.`,
+                cause: fallbackCause,
+              }),
+          ),
+        );
+      }
+      return Effect.fail(
         new TextGenerationError({
           operation: request.operation,
           detail: `${provider} returned invalid structured output.`,
           cause,
         }),
-    ),
+      );
+    }),
   );
 };
 

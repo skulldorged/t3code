@@ -70,6 +70,8 @@ export const WorthKnowingFinding = Schema.Struct({
   resolvedByRunId: Schema.NullOr(RunId),
   /** When the user restored it; the observer then leaves it open until they close it. */
   restoredAt: Schema.optional(Schema.NullOr(IsoDateTime)),
+  /** When the user actually opened and dwelled on the explanation popover, separate from status. */
+  explainedAt: Schema.optional(Schema.NullOr(IsoDateTime)),
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
 });
