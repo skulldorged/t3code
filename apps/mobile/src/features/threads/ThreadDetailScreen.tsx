@@ -77,6 +77,7 @@ import {
   type BackgroundWorkStopRequest,
   isBackgroundWorkStopPending,
   limitRecoveryOwnsSnooze,
+  compactBackgroundWorkLabels,
   presentPendingBackgroundWork,
   presentProviderGoal,
   providerGoalControls,
@@ -802,7 +803,10 @@ function ThreadDetailBody(
           : gt({ context: "thread status" })`Running`
         : pendingBackgroundWork.title,
       detail: hasNamedSingleItem ? singleItem.label : undefined,
-      accessibilityLabel: `${pendingBackgroundWork.title}: ${pendingBackgroundWork.items
+      accessibilityLabel: `${pendingBackgroundWork.title}: ${compactBackgroundWorkLabels(
+        pendingBackgroundWork.items,
+        messages,
+      )
         .map((item) => item.label)
         .join(", ")}`,
       onOpen: () => {
