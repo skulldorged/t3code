@@ -2996,7 +2996,7 @@
   "951f03c1893551ea": "dostawca",
   "b11b50911cfd025d": "agenci",
   "517bce632fda3004": "subagenci",
-  "362e364a5e90281f": "spacer",
+  "362e364a5e90281f": "odstęp",
   "543dbea675886ae9": "ukryj",
   "4b115c9985529af1": "wysokość wiersza",
   "a767e7723bf50c59": "density",
@@ -14980,5 +14980,119 @@
     ]
   ],
   "aee6ee218f9a6d73": "Odznacza ten wątek.",
-  "7e2ae05570ad9a39": "Zaznacza ten wątek."
+  "7e2ae05570ad9a39": "Zaznacza ten wątek.",
+  "6f7afa24cd7fc7c1": "Aktywność wątku",
+  "7de5e681d2cb7dc4": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " komputery"],
+        "many": [["count"], " komputerów"],
+        "one": [["count"], " komputer"],
+        "other": [["count"], " komputera"]
+      }
+    ]
+  ],
+  "7d8b2932ec87f090": "Wysokie użycie pamięci",
+  "676ccd5d97f3bdfc": "Mało miejsca na dysku",
+  "7dc250688f771cd6": "Wysokie obciążenie",
+  "e9257be85e7c50a6": "Obciążenie systemu",
+  "eb9aaa1c6dc69dd7": [["label"], " (", ["count"], ")"],
+  "4511b9ef8154582f": "Etykieta",
+  "85ef3a0deeaf2ece": "Mój MacBook",
+  "0a1c9427cbd01f9d": "Krótkie pytanie o pasek boczny",
+  "7e4cf6538aa2cf20": "Podglądy",
+  "fa35e73ba929cbdd": "Otwórz przeglądarkę",
+  "5e87a2953ceaeb2f": "Pokaż urządzenie",
+  "5dc1983b124a8cc9": "Działa",
+  "969c6dfdfacd5f51": "Wymaga uwagi",
+  "335c96010fc1e5a6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " czat boczny"],
+        "few": [["count"], " czaty boczne"],
+        "many": [["count"], " czatów bocznych"],
+        "other": [["count"], " czatów bocznych"]
+      }
+    ]
+  ],
+  "2e10e674de7e474e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " podgląd"],
+        "few": [["count"], " podglądy"],
+        "many": [["count"], " podglądów"],
+        "other": [["count"], " podglądów"]
+      }
+    ]
+  ],
+  "989d64cad53e883b": "Aktywność wątku, wymaga uwagi",
+  "a5ac44b4401b2128": "Ostrzeżenie",
+  "388098f78c6ed7ea": "Ostrzeżenia",
+  "1ca13c28e1b22eec": ["Ostrzeżenie ×", ["count"]],
+  "7f9082282b6178fe": "Ostrzeżenie",
+  "5e7ec250242695cc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " ostrzeżenie"],
+        "few": [["count"], " ostrzeżenia"],
+        "many": [["count"], " ostrzeżeń"],
+        "other": [["count"], " ostrzeżenia"]
+      }
+    ]
+  ],
+  "74a8b74b9b313558": "Wybierz dostawcę transkrypcji w Ustawienia → Głos, aby dyktować na tym urządzeniu.",
+  "4afa6e15fb2984d8": "Transkrypcja w toku…",
+  "7448152d3d28bbdc": "Add a Bitbucket token below to enable Bitbucket pull requests and issues.",
+  "29bb51c0edcdcbf8": "Przekazanie kontekstu nie powiodło się",
+  "300ec1d00a839e77": "Zmiana modelu",
+  "915c92ecde05b381": "Oczekuje",
+  "8e87a705b94895b2": "W toku",
+  "81f9f7be71072e3d": ["Skopiowano link ", ["shortLabel"]],
+  "709c90f2c68e6d78": ["Nie udało się skopiować linku ", ["shortLabel"]],
+  "91944040850cf263": "Etykieta środowiska nie może być pusta.",
+  "29c315e16c5b92cc": "Środowisk T3 Connect nie można tutaj zmienić nazwy.",
+  "a3bf51268bc1a6eb": "Historia konwersacji",
+  "d05a0fd1d59cacea": ["od ", ["duration"]],
+  "2c33eb32e7783729": "Standardowy",
+  "19920805b657c0be": "Płaski",
+  "84db847b832b0931": "Miękki",
+  "b6256356b0d37964": "Połysk",
+  "49c1eadf9a6cd202": "Połysk akcentu",
+  "6da5d86f463c0bb9": "Kontur",
+  "904aef75ef50c49e": "Styl",
+  "32f558587244cfc1": "kończy się teraz",
+  "43132c012590f9e0": ["skończy się za około ", ["duration"]],
+  "11d80d67a8861a8c": "Beta",
+  "c3f26cc5aa08f000": "Pull requesty i wątki",
+  "d1bec9285da72cb4": "Brak pasujących pull requestów lub wątków.",
+  "de533f3b7a625f7b": "Model niedostępny",
+  "a7a253c5faa4cd0d": "Skonfiguruj tego dostawcę na webie lub desktopie albo wybierz inny model.",
+  "92482884b20a2264": "Anuluj ustawienia wątku",
+  "6981a79a41fb2188": "Zapisz",
+  "58ca2fa0558f5710": "Gotowe",
+  "9f51827352b625c7": "Monitorowanie",
+  "0f70597e6d37f416": "Scalono",
+  "785964287bb2bb17": ["Powtórzono ", ["count"], " razy"],
+  "e91fd20bac8e7f58": ["Pokaż ostrzeżenie: ", ["label"]],
+  "13a6fe4140021380": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Pokaż ", ["count"], " ostrzeżenie"],
+        "few": ["Pokaż ", ["count"], " ostrzeżenia"],
+        "many": ["Pokaż ", ["count"], " ostrzeżeń"],
+        "other": ["Pokaż ", ["count"], " ostrzeżenia"]
+      }
+    ]
+  ],
+  "1cd09074fa10583c": "Użycie niedostępne dla tego połączenia API"
 }

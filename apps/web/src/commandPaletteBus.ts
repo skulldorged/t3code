@@ -1,4 +1,6 @@
+import { openLayerMatches } from "./lib/openLayers";
 import type { EnvironmentId, PullRequestLinkedThreadsResult } from "@t3tools/contracts";
+import type { Project } from "./types";
 
 import type { DraftId } from "./composerDraftStore";
 import {
@@ -18,6 +20,7 @@ export interface CommandPaletteOpenDetail {
   readonly draftId?: DraftId | null;
   readonly query?: string;
   readonly linkedThreads?: CommandPaletteLinkedThreads;
+  readonly onSelectProject?: (project: Project) => void;
 }
 
 export function openCommandPalette(detail: CommandPaletteOpenDetail = {}): void {
@@ -25,7 +28,10 @@ export function openCommandPalette(detail: CommandPaletteOpenDetail = {}): void 
   // store, it would pop a stale palette once the app shell mounts.
   if (!isCommandPaletteMounted()) return;
   if (detail.open === "new-thread-in") {
-    dispatchCommandPalette({ _tag: "OpenNewThreadIn" });
+    dispatchCommandPalette({
+      _tag: "OpenNewThreadIn",
+      ...(detail.onSelectProject ? { onSelectProject: detail.onSelectProject } : {}),
+    });
   } else if (detail.open === "add-project") {
     dispatchCommandPalette({
       _tag: "OpenAddProject",
@@ -42,7 +48,11 @@ export function openCommandPalette(detail: CommandPaletteOpenDetail = {}): void 
   }
 }
 
-/** True while the palette popup is on screen, including its closing animation. */
+/** True while the palette popup is open. */
 export function isCommandPaletteOpen(): boolean {
-  return isCommandPalettePopupMounted();
+  // The mount counter spares plain keystrokes a document query; a palette
+  // playing its close animation is closed, so shortcuts work again.
+  return (
+    isCommandPalettePopupMounted() && openLayerMatches("[data-command-palette]:not([data-closed])")
+  );
 }

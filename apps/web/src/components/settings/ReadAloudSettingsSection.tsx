@@ -206,7 +206,7 @@ function LocalSpeechModel({
           {downloading ? (
             <Button
               size="icon-sm"
-              variant="outline"
+              variant="secondary"
               aria-label={gt`Cancel ${{ name: model.name }} download`}
               disabled={!canManage}
               onClick={() => void run("cancel")}
@@ -216,7 +216,7 @@ function LocalSpeechModel({
           ) : install.state === "downloadable" ? (
             <Button
               size="sm"
-              variant="outline"
+              variant="secondary"
               disabled={!canManage || requesting}
               onClick={() => void run("download")}
             >
@@ -229,7 +229,7 @@ function LocalSpeechModel({
               <T>Selected</T>
             </Button>
           ) : (
-            <Button size="sm" variant="outline" onClick={onSelect}>
+            <Button size="sm" variant="secondary" onClick={onSelect}>
               <T>Use model</T>
             </Button>
           )}
@@ -238,7 +238,7 @@ function LocalSpeechModel({
               render={
                 <Button
                   size="icon-sm"
-                  variant="outline"
+                  variant="secondary"
                   disabled={!canManage || requesting}
                   aria-label={removeLabel}
                   onClick={() => void run("remove")}
@@ -326,7 +326,7 @@ function WordTimingRow({
         downloading ? (
           <Button
             size="icon-sm"
-            variant="outline"
+            variant="secondary"
             aria-label={gt`Cancel word timing download`}
             disabled={!canManage}
             onClick={() => void run("cancel")}
@@ -338,7 +338,7 @@ function WordTimingRow({
             render={
               <Button
                 size="icon-sm"
-                variant="outline"
+                variant="secondary"
                 disabled={!canManage || requesting}
                 aria-label={gt`Delete the word timing model`}
                 onClick={() => void run("remove")}
@@ -351,7 +351,7 @@ function WordTimingRow({
         ) : (
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             disabled={!canManage || requesting}
             onClick={() => void run("download")}
           >
@@ -411,7 +411,7 @@ function LocalSpeechModelLink({
           </p>
         )}
       </div>
-      <Button type="submit" size="sm" variant="outline" disabled={linking || !path.trim()}>
+      <Button type="submit" size="sm" variant="secondary" disabled={linking || !path.trim()}>
         <T>Use existing</T>
       </Button>
     </form>
@@ -955,7 +955,7 @@ export function ReadAloudSettingsSection() {
             control={
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 onClick={() =>
                   state.id === "read-aloud-preview" && state.status !== "error"
                     ? readAloudController.stop()

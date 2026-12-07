@@ -122,7 +122,7 @@ export function OpenRouterSignIn({
             disabled={disabled}
             onChange={(event) => setCode(event.target.value)}
           />
-          <Button type="submit" variant="outline" disabled={disabled || !code.trim()}>
+          <Button type="submit" variant="secondary" disabled={disabled || !code.trim()}>
             {gt`Finish`}
           </Button>
         </div>
@@ -140,7 +140,7 @@ export function OpenRouterSignIn({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           disabled={disabled || phase.kind === "starting"}
           onClick={() => void start()}
         >

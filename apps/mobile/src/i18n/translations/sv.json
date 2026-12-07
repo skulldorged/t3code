@@ -2879,7 +2879,7 @@
   "951f03c1893551ea": "leverantör",
   "b11b50911cfd025d": "agenter",
   "517bce632fda3004": "subagenter",
-  "362e364a5e90281f": "spacer",
+  "362e364a5e90281f": "mellanrum",
   "543dbea675886ae9": "dölj",
   "4b115c9985529af1": "radhöjd",
   "a767e7723bf50c59": "density",
@@ -13743,5 +13743,109 @@
     ]
   ],
   "aee6ee218f9a6d73": "Avmarkerar denna tråd.",
-  "7e2ae05570ad9a39": "Markerar denna tråd."
+  "7e2ae05570ad9a39": "Markerar denna tråd.",
+  "6f7afa24cd7fc7c1": "Trådaktivitet",
+  "7de5e681d2cb7dc4": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " dator"],
+        "other": [["count"], " datorer"]
+      }
+    ]
+  ],
+  "7d8b2932ec87f090": "Hög minnesanvändning",
+  "676ccd5d97f3bdfc": "Lågt diskutrymme",
+  "7dc250688f771cd6": "Hög belastning",
+  "e9257be85e7c50a6": "Systembelastning",
+  "eb9aaa1c6dc69dd7": [["label"], " (", ["count"], ")"],
+  "4511b9ef8154582f": "Etikett",
+  "85ef3a0deeaf2ece": "Min MacBook",
+  "0a1c9427cbd01f9d": "Snabb fråga om sidofältet",
+  "7e4cf6538aa2cf20": "Förhandsvisningar",
+  "fa35e73ba929cbdd": "Visa webbläsare",
+  "5e87a2953ceaeb2f": "Visa enhet",
+  "5dc1983b124a8cc9": "Körs",
+  "969c6dfdfacd5f51": "Kräver uppmärksamhet",
+  "335c96010fc1e5a6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " sidochatt"],
+        "other": [["count"], " sidochattar"]
+      }
+    ]
+  ],
+  "2e10e674de7e474e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " förhandsvisning"],
+        "other": [["count"], " förhandsvisningar"]
+      }
+    ]
+  ],
+  "989d64cad53e883b": "Trådaktivitet, kräver uppmärksamhet",
+  "a5ac44b4401b2128": "Varning",
+  "388098f78c6ed7ea": "Varningar",
+  "1ca13c28e1b22eec": ["Varning ×", ["count"]],
+  "7f9082282b6178fe": "Varning",
+  "5e7ec250242695cc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " varning"],
+        "other": [["count"], " varningar"]
+      }
+    ]
+  ],
+  "74a8b74b9b313558": "Välj en transkriberingsleverantör under Inställningar → Röst för att diktera på den här enheten.",
+  "4afa6e15fb2984d8": "Transkriberar…",
+  "7448152d3d28bbdc": "Add a Bitbucket token below to enable Bitbucket pull requests and issues.",
+  "29bb51c0edcdcbf8": "Kontextöverföringen misslyckades",
+  "300ec1d00a839e77": "Modellbyte",
+  "915c92ecde05b381": "Väntar",
+  "8e87a705b94895b2": "Körs",
+  "81f9f7be71072e3d": ["Länk till ", ["shortLabel"], " kopierad"],
+  "709c90f2c68e6d78": ["Det gick inte att kopiera länken till ", ["shortLabel"]],
+  "91944040850cf263": "Miljöns etikett får inte vara tom.",
+  "29c315e16c5b92cc": "T3 Connect-miljöer kan inte byta namn här.",
+  "a3bf51268bc1a6eb": "Konversationshistorik",
+  "d05a0fd1d59cacea": ["i ", ["duration"]],
+  "2c33eb32e7783729": "Standard",
+  "19920805b657c0be": "Platt",
+  "84db847b832b0931": "Mjuk",
+  "b6256356b0d37964": "Glans",
+  "49c1eadf9a6cd202": "Accentglans",
+  "6da5d86f463c0bb9": "Kontur",
+  "904aef75ef50c49e": "Stil",
+  "32f558587244cfc1": "tar slut nu",
+  "43132c012590f9e0": ["tar slut om ungefär ", ["duration"]],
+  "11d80d67a8861a8c": "Beta",
+  "c3f26cc5aa08f000": "Pull requests och trådar",
+  "d1bec9285da72cb4": "Inga matchande pull requests eller trådar.",
+  "de533f3b7a625f7b": "Modellen är inte tillgänglig",
+  "a7a253c5faa4cd0d": "Konfigurera leverantören på webben eller skrivbordet, eller välj en annan modell.",
+  "92482884b20a2264": "Avbryt trådinställningar",
+  "6981a79a41fb2188": "Spara",
+  "58ca2fa0558f5710": "Klar",
+  "9f51827352b625c7": "Övervakar",
+  "0f70597e6d37f416": "Mergad",
+  "785964287bb2bb17": ["Upprepad ", ["count"], " gånger"],
+  "e91fd20bac8e7f58": ["Visa varning: ", ["label"]],
+  "13a6fe4140021380": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Visa ", ["count"], " varning"],
+        "other": ["Visa ", ["count"], " varningar"]
+      }
+    ]
+  ],
+  "1cd09074fa10583c": "Användning är inte tillgänglig för den här API-anslutningen"
 }

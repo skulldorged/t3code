@@ -1,6 +1,5 @@
 import {
-  CheckpointId,
-  CheckpointScopeId,
+  ContextHandoffId,
   MessageId,
   RuntimeRequestId,
   NodeId,
@@ -18,13 +17,10 @@ import {
 } from "@t3tools/contracts";
 import { summarizeToolGroup } from "./presentation.ts";
 import * as DateTime from "effect/DateTime";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   buildThreadFeed,
-  createWorkRowCopyCoordinator,
-  formatItemCopyText,
-  resolveWorkRowCopyText,
   workEntryRowLabel,
   threadFeedCompactionLabels,
   createThreadFeedCache,
@@ -54,8 +50,133 @@ it.each(["info", "warning", "error", undefined] as const)(
     )[0];
     expect(activity?.icon).toBe(level === "info" ? "zap" : "warning");
     expect(activity?.summary).toBe(item.message);
+    expect(activity?.prominent).toBe(false);
   },
 );
+
+it("folds non-actionable system notices, deduplicates repeats, and keeps MCP sign-in visible with cleaned server names", () => {
+  const warningA = {
+    ...base("warn-1", "2026-08-29T00:00:01.000Z", 1),
+    type: "system_notice" as const,
+    message: 'MCP server "plugin:figma:figma" is temporarily unreachable.',
+  };
+  const warningB = {
+    ...base("warn-2", "2026-08-29T00:00:02.000Z", 2),
+    type: "system_notice" as const,
+    message: 'MCP server "plugin:figma:figma" is temporarily unreachable.',
+  };
+  const signIn = {
+    ...base("signin-1", "2026-08-29T00:00:03.000Z", 3),
+    type: "system_notice" as const,
+    providerThreadId: ProviderThreadId.make("provider-thread-1"),
+    message: 'MCP server "plugin:figma:figma" requires authentication.',
+    mcpSignIn: { server: "plugin:figma:figma" },
+  };
+  const feed = buildThreadFeed([
+    projected(userMessage(), 0),
+    projected(warningA, 1),
+    projected(warningB, 2),
+    projected(signIn, 3),
+    projected(assistantMessage(), 4),
+  ]);
+
+  const collapsed = deriveThreadFeedPresentation(feed, null, new Set());
+  expect(collapsed.map((entry) => entry.type)).toEqual([
+    "message",
+    "run-fold",
+    "activity-group",
+    "message",
+  ]);
+  const visibleSignIn =
+    collapsed[2]?.type === "activity-group" ? collapsed[2].activities[0] : undefined;
+  expect(visibleSignIn?.summary).toBe('MCP server "figma" requires authentication.');
+  expect(visibleSignIn?.prominent).toBe(true);
+  expect(
+    visibleSignIn?.projectedItem.item.type === "system_notice"
+      ? visibleSignIn.projectedItem.item.mcpSignIn?.server
+      : undefined,
+  ).toBe("plugin:figma:figma");
+
+  const expanded = deriveThreadFeedPresentation(feed, null, new Set([runId]));
+  const expandedNotices = expanded.flatMap((entry) =>
+    entry.type === "activity-group"
+      ? entry.activities.filter((activity) => activity.projectedItem.item.type === "system_notice")
+      : [],
+  );
+  expect(expandedNotices).toHaveLength(2);
+  expect(expandedNotices[0]?.summary).toBe('MCP server "figma" is temporarily unreachable.');
+  expect(expandedNotices[0]?.repeatCount).toBe(2);
+});
+
+it("moves non-fatal warnings onto the live Working run-fold header while keeping actionable MCP sign-in and fatal errors inline", () => {
+  const branchWarning = {
+    ...base("branch-warn", "2026-08-29T00:00:01.000Z", 1),
+    type: "system_notice" as const,
+    title: "Branch not renamed",
+    message: "Could not rename the worktree branch, so it stays t3/tmp.",
+  };
+  const signIn = {
+    ...base("signin-live", "2026-08-29T00:00:02.000Z", 2),
+    type: "system_notice" as const,
+    providerThreadId: ProviderThreadId.make("provider-thread-1"),
+    message: 'MCP server "plugin:figma:figma" requires authentication.',
+    mcpSignIn: { server: "plugin:figma:figma" },
+  };
+  const fatalError = {
+    ...base("fatal-live", "2026-08-29T00:00:03.000Z", 3),
+    runId,
+    type: "error" as const,
+    status: "failed" as const,
+    failure: {
+      class: "provider_error" as const,
+      message: "The provider process exited unexpectedly.",
+      code: null,
+      retryable: false,
+    },
+  };
+  const feed = buildThreadFeed([
+    projected(userMessage(), 0),
+    projected(branchWarning, 1),
+    projected(signIn, 2),
+    projected(fatalError, 3),
+  ]);
+
+  const live = deriveThreadFeedPresentation(
+    feed,
+    {
+      runId,
+      status: "running",
+      startedAt: "2026-08-29T00:00:00.000Z",
+      completedAt: null,
+    },
+    new Set(),
+    new Set(),
+    "2026-08-29T00:00:00.000Z",
+  );
+
+  const liveFold = live.find((entry) => entry.type === "run-fold");
+  expect(liveFold?.type === "run-fold" ? liveFold.warnings : []).toEqual([
+    {
+      id: "local:thread-1:branch-warn",
+      title: "Branch not renamed",
+      message: "Could not rename the worktree branch, so it stays t3/tmp.",
+    },
+  ]);
+  const inlineNotices = live.flatMap((entry) =>
+    entry.type === "activity-group"
+      ? entry.activities.filter((activity) => activity.projectedItem.item.type === "system_notice")
+      : [],
+  );
+  expect(inlineNotices).toHaveLength(1);
+  expect(inlineNotices[0]?.id).toBe("local:thread-1:signin-live");
+  const inlineErrors = live.flatMap((entry) =>
+    entry.type === "activity-group"
+      ? entry.activities.filter((activity) => activity.projectedItem.item.type === "error")
+      : [],
+  );
+  expect(inlineErrors).toHaveLength(1);
+  expect(inlineErrors[0]?.id).toBe("local:thread-1:fatal-live");
+});
 
 it("shows a captured MCP app for a failed deferred write", () => {
   const mcpApp = {
@@ -145,6 +266,28 @@ it("keeps historical plan detail accessible from its paged turn item", () => {
   expect(messageFoldRunId(entries, item.id, presented)).toBe(runId);
 });
 
+it("attaches a run's handoff to its prompt without emitting standalone handoff rows", () => {
+  const handoff = {
+    ...base("handoff", "2026-06-20T00:00:01.000Z", 0),
+    type: "handoff",
+    contextHandoffId: ContextHandoffId.make("handoff"),
+    fromProviderThreadIds: [],
+    fromProviderInstanceIds: [ProviderInstanceId.make("codex")],
+    toProviderThreadId: ProviderThreadId.make("target"),
+    toProviderInstanceId: ProviderInstanceId.make("pi"),
+    strategy: "delta_since_target_last_seen",
+  } as const;
+  const prompt = projected(userMessage(), 1);
+  const switchRow = projected(handoff, 0);
+  const wake = projected({ ...handoff, id: TurnItemId.make("wake-handoff"), runId: null }, 2);
+  const cache = createThreadFeedCache();
+  expect(buildThreadFeed([prompt], { cache })).toMatchObject([{ type: "message" }]);
+  expect(buildThreadFeed([switchRow, prompt, wake], { cache })).toMatchObject([
+    { type: "message", switchHandoff: switchRow },
+  ]);
+  expect(buildThreadFeed([switchRow], { cache })).toEqual([]);
+});
+
 it("shows a compact command as one mobile divider before, during, and after compaction", () => {
   const startedAt = "2026-06-20T00:00:01.000Z";
   const prompt = projected({ ...userMessage(), text: "/compact", idleCompaction: "onReturn" }, 0);
@@ -223,20 +366,23 @@ it("shows a skipped compaction as one stopped row, without a separate interrupte
   ).toEqual(["compaction"]);
 });
 
-it("keeps the interrupted row for a compaction stopped before its provider started", () => {
-  const rows = deriveThreadFeedPresentation(
-    buildThreadFeed([
-      projected({ ...userMessage(), text: "/compact" }, 0),
-      projected(
-        {
-          ...base("interrupt-result", "2026-06-20T00:00:03.000Z", 1),
-          type: "run_interrupt_result",
-          status: "interrupted",
-          message: "Run interrupted before provider start",
-        },
-        1,
-      ),
-    ]),
+it("collapses a compaction stopped before its provider started into one stopped row without a fold or interrupt row", () => {
+  const nextRunId = RunId.make("run-2");
+  const compactPrompt = projected(
+    { ...userMessage(), text: "/compact", idleCompaction: "onReturn" },
+    0,
+  );
+  const interruptResult = projected(
+    {
+      ...base("interrupt-result", "2026-06-20T00:00:03.000Z", 1),
+      type: "run_interrupt_result",
+      status: "interrupted",
+      message: "Run interrupted before provider start",
+    },
+    1,
+  );
+  const settledRows = deriveThreadFeedPresentation(
+    buildThreadFeed([compactPrompt, interruptResult]),
     {
       runId,
       status: "interrupted",
@@ -246,13 +392,110 @@ it("keeps the interrupted row for a compaction stopped before its provider start
     new Set(),
   );
 
+  expect(settledRows.map((entry) => entry.type)).toEqual(["message"]);
+  expect(settledRows[0]?.type === "message" ? settledRows[0].message.compactionStopped : null).toBe(
+    true,
+  );
+
+  // Even after a newer run starts, no redundant run-fold appears for the stopped compaction.
+  const followUpRows = deriveThreadFeedPresentation(
+    buildThreadFeed([
+      compactPrompt,
+      interruptResult,
+      projected(
+        {
+          ...userMessage("2026-06-20T00:00:10.000Z"),
+          runId: nextRunId,
+          id: TurnItemId.make("item-user-2"),
+          messageId: MessageId.make("message-user-2"),
+          text: "continue",
+        },
+        2,
+      ),
+    ]),
+    {
+      runId: nextRunId,
+      status: "completed",
+      startedAt: "2026-06-20T00:00:10.000Z",
+      completedAt: "2026-06-20T00:00:12.000Z",
+    },
+    new Set(),
+  );
+  expect(followUpRows.map((entry) => entry.type)).toEqual(["message", "message"]);
   expect(
-    rows.flatMap((entry) =>
-      entry.type === "activity-group"
-        ? entry.activities.map((activity) => activity.projectedItem.item.type)
-        : [],
-    ),
-  ).toContain("run_interrupt_result");
+    followUpRows[0]?.type === "message" ? followUpRows[0].message.compactionStopped : null,
+  ).toBe(true);
+});
+
+it("marks an interrupted compaction with a still-running compaction item as stopped in one row", () => {
+  const prompt = projected({ ...userMessage(), text: "/compact", idleCompaction: "onReturn" }, 0);
+  const runningCompaction = projected(
+    {
+      ...base("compaction-running", "2026-06-20T00:00:02.000Z", 1),
+      type: "compaction",
+      driver: ProviderDriverKind.make("claude"),
+      status: "running",
+      beforeTokenCount: 100_000,
+    },
+    1,
+  );
+  const interrupted = projected(
+    {
+      ...base("interrupt-result", "2026-06-20T00:00:03.000Z", 2),
+      type: "run_interrupt_result",
+      status: "interrupted",
+      message: "Stopped by user",
+    },
+    2,
+  );
+  const rows = deriveThreadFeedPresentation(
+    buildThreadFeed([prompt, runningCompaction, interrupted]),
+    {
+      runId,
+      status: "interrupted",
+      startedAt: "2026-06-20T00:00:01.000Z",
+      completedAt: "2026-06-20T00:00:03.000Z",
+    },
+    new Set(),
+  );
+
+  expect(rows.map((entry) => entry.type)).toEqual(["activity-group"]);
+  expect(rows[0]?.type === "activity-group" ? rows[0].activities[0] : null).toMatchObject({
+    summary: "Context compaction stopped",
+    lifecycleStatus: "stopped",
+  });
+});
+
+it("keeps a failed compaction summary on its single compaction row", () => {
+  const summary =
+    "All credentials for model claude-fable-5-2 are cooling down (last error: rate_limit_error: rate limit exceeded).";
+  const prompt = projected({ ...userMessage(), text: "/compact", idleCompaction: "onReturn" }, 0);
+  const failedCompaction = projected(
+    {
+      ...base("compaction-failed", "2026-06-20T00:00:02.000Z", 1),
+      type: "compaction",
+      driver: ProviderDriverKind.make("claude"),
+      status: "failed",
+      summary,
+    },
+    1,
+  );
+  const rows = deriveThreadFeedPresentation(
+    buildThreadFeed([prompt, failedCompaction]),
+    {
+      runId,
+      status: "completed",
+      startedAt: "2026-06-20T00:00:01.000Z",
+      completedAt: "2026-06-20T00:00:02.000Z",
+    },
+    new Set(),
+  );
+
+  expect(rows.map((entry) => entry.type)).toEqual(["activity-group"]);
+  expect(rows[0]?.type === "activity-group" ? rows[0].activities[0] : null).toMatchObject({
+    summary: "Context compaction failed",
+    projectedItem: { item: { type: "compaction", status: "failed", summary } },
+  });
 });
 
 it("folds a stopped run once a newer run has finished after it", () => {
@@ -2092,16 +2335,12 @@ it("stops stranded thinking after a steer and follows the next thought or tool",
   expect(first.status).toBe("running");
 });
 
-it.each(
-  (["provider_error", "usage_limit"] as const).flatMap((failureClass) =>
-    (["completed", "running"] as const).map((toolStatus) => ({ failureClass, toolStatus })),
-  ),
-)(
-  "keeps a $failureClass failure visible while preceding $toolStatus work collapses and reopens cleanly",
-  ({ failureClass, toolStatus }) => {
-    const at = "2026-06-20T00:00:04.000Z";
+it.each(["provider_error", "usage_limit"] as const)(
+  "keeps a historical %s failure and preceding work visible without disclosures",
+  (failureClass) => {
+    const at = "2026-06-20T00:00:03.000Z";
     const error: OrchestrationV2TurnItem = {
-      ...base("failure", at, 3),
+      ...base("failure", at, 2),
       type: "error",
       status: "failed",
       failure: {
@@ -2111,30 +2350,19 @@ it.each(
         retryable: true,
       },
     };
-    const firstCommand: OrchestrationV2TurnItem = {
+    const command: OrchestrationV2TurnItem = {
       ...base("command", "2026-06-20T00:00:02.000Z", 1),
       type: "command_execution",
       input: "pwd",
       output: "",
       exitCode: 0,
     };
-    const secondCommand: OrchestrationV2TurnItem = {
-      ...base("command-2", "2026-06-20T00:00:03.000Z", 2),
-      type: "command_execution",
-      status: toolStatus,
-      completedAt:
-        toolStatus === "running" ? null : DateTime.makeUnsafe("2026-06-20T00:00:03.000Z"),
-      input: "ls",
-      output: "",
-      ...(toolStatus === "completed" ? { exitCode: 0 } : {}),
-    };
     const sourceFeed = buildThreadFeed([
       projected(userMessage(), 0),
-      projected(firstCommand, 1),
-      projected(secondCommand, 2),
-      projected(error, 3),
+      projected(command, 1),
+      projected(error, 2),
     ]);
-    const historicalFeed = deriveThreadFeedPresentation(
+    const feed = deriveThreadFeedPresentation(
       sourceFeed,
       { runId: RunId.make("newer-run"), status: "completed", startedAt: at, completedAt: at },
       new Set(),
@@ -2144,288 +2372,27 @@ it.each(
       { runId: RunId.make("newer-run"), status: "running", startedAt: at, completedAt: null },
       new Set(),
     );
-    for (const entry of historicalFeed) {
+    for (const entry of feed) {
       expect(whileWorking.find((row) => row.id === entry.id)).toBe(entry);
     }
-
-    const latestFailedRun = { runId, status: "failed" as const, startedAt: at, completedAt: at };
-    const latestFeed = deriveThreadFeedPresentation(sourceFeed, latestFailedRun, new Set());
-    for (const collapsedFeed of [historicalFeed, latestFeed]) {
-      expect(collapsedFeed.find((entry) => entry.type === "run-fold")).toMatchObject({
-        runId,
-        expanded: false,
-      });
-      expect(collapsedFeed.find((entry) => entry.type === "work-toggle")).toBeUndefined();
-      const activities = collapsedFeed.flatMap((entry) =>
-        entry.type === "activity-group" ? entry.activities : [],
-      );
-      expect(activities.map((activity) => activity.projectedItem.item.id)).toEqual(["failure"]);
-      expect(activities.at(-1)).toMatchObject({
-        detail: error.failure.message,
-        createdAt: at,
-        canExpand: false,
-        prominent: true,
-      });
-    }
-
-    const expanded = deriveThreadFeedPresentation(sourceFeed, latestFailedRun, new Set([runId]));
-    expect(expanded.find((entry) => entry.type === "run-fold")).toMatchObject({
-      runId,
-      expanded: true,
-    });
-    const workToggle = expanded.find((entry) => entry.type === "work-toggle");
-    expect(workToggle).toMatchObject({
-      hiddenCount: 2,
-      expanded: false,
-    });
-    expect(
-      expanded.flatMap((entry) =>
-        entry.type === "activity-group"
-          ? entry.activities.map((activity) => activity.projectedItem.item.id)
-          : [],
-      ),
-    ).toEqual(["failure"]);
-
-    const expandedTools = deriveThreadFeedPresentation(
-      sourceFeed,
-      latestFailedRun,
-      new Set([runId]),
-      new Set(workToggle ? [workToggle.groupId] : []),
+    expect(feed.some((entry) => entry.type === "run-fold" || entry.type === "work-toggle")).toBe(
+      false,
     );
-    expect(
-      expandedTools.flatMap((entry) =>
-        entry.type === "activity-group"
-          ? entry.activities.map((activity) => activity.projectedItem.item.id)
-          : [],
-      ),
-    ).toEqual(["command", "command-2", "failure"]);
-  },
-);
-
-it.each(
-  (
-    [
-      ["failed"],
-      ["running"],
-      ["running", "running"],
-      ["failed", "failed"],
-      ["failed", "running"],
-      ["completed", "failed"],
-      ["failed", "completed"],
-      ["completed", "running"],
-      ["running", "completed"],
-      ["completed", "completed"],
-      ["failed", "completed", "completed"],
-    ] as const
-  ).map((statuses) => ({ statuses })),
-)(
-  "keeps trailing $statuses tools after the final reply visible while preceding work collapses",
-  ({ statuses }) => {
-    const at = "2026-06-20T00:00:05.000Z";
-    const precedingCommand: OrchestrationV2TurnItem = {
-      ...base("command-before", "2026-06-20T00:00:02.000Z", 1),
-      type: "command_execution",
-      input: "pwd",
-      output: "",
-      exitCode: 0,
-    };
-    const reply = assistantMessage("2026-06-20T00:00:03.000Z");
-    const trailingFailedCommand: OrchestrationV2TurnItem = {
-      ...base("command-after-failed", "2026-06-20T00:00:04.000Z", 3),
-      type: "command_execution",
-      status: "failed",
-      input: "false",
-      output: "exit status 1",
-      exitCode: 1,
-    };
-    const error: OrchestrationV2TurnItem = {
-      ...base("failure", at, statuses.length + 3),
-      type: "error",
-      status: "failed",
-      failure: {
-        class: "provider_error",
-        message: "The provider stopped this turn.",
-        code: null,
-        retryable: true,
-      },
-    };
-    const trailingCommands = statuses.map((status, index): OrchestrationV2TurnItem => ({
-      ...trailingFailedCommand,
-      id: TurnItemId.make(`trailing-${index}`),
-      ordinal: index + 3,
-      status,
-      input: status === "failed" ? "false" : "pwd",
-      output: status === "failed" ? "exit status 1" : "",
-      exitCode: status === "running" ? undefined : status === "failed" ? 1 : 0,
-      completedAt: status === "running" ? null : trailingFailedCommand.completedAt,
-    }));
-    const sourceFeed = buildThreadFeed([
-      projected(userMessage(), 0),
-      projected(precedingCommand, 1),
-      projected(reply, 2),
-      ...trailingCommands.map((item, index) => projected(item, index + 3)),
-      projected(error, statuses.length + 3),
+    const activities = feed.flatMap((entry) =>
+      entry.type === "activity-group" ? entry.activities : [],
+    );
+    expect(activities.map((activity) => activity.projectedItem.item.id)).toEqual([
+      "command",
+      "failure",
     ]);
-    const hasCollapsibleCompletedPair = statuses.some(
-      (status, index) => status === "completed" && statuses[index + 1] === "completed",
-    );
-    const nonCompletedIds = trailingCommands
-      .filter((item) => item.status !== "completed")
-      .map((item) => item.id);
-    for (const latestRun of [
-      { runId, status: "failed" as const, startedAt: "2026-06-20T00:00:01.000Z", completedAt: at },
-      {
-        runId: RunId.make("newer-run"),
-        status: "completed" as const,
-        startedAt: at,
-        completedAt: at,
-      },
-    ]) {
-      const feed = deriveThreadFeedPresentation(sourceFeed, latestRun, new Set());
-      expect(feed.some((entry) => entry.type === "run-fold")).toBe(true);
-      expect(feed.some((entry) => entry.type === "work-toggle")).toBe(false);
-      const visibleGroups = (rows: ReadonlyArray<ThreadFeedEntry>) =>
-        rows.flatMap((entry) =>
-          entry.type === "activity-group"
-            ? [entry.activities.map((activity) => activity.projectedItem.item.id)]
-            : [],
-        );
-      const visibleIds = (rows: ReadonlyArray<ThreadFeedEntry>) => visibleGroups(rows).flat();
-      expect(visibleGroups(feed)).toEqual([...nonCompletedIds.map((id) => [id]), ["failure"]]);
-      const expanded = deriveThreadFeedPresentation(sourceFeed, latestRun, new Set([runId]));
-      const workToggle = expanded.find((entry) => entry.type === "work-toggle");
-      if (hasCollapsibleCompletedPair) {
-        expect(workToggle).toMatchObject({ hiddenCount: 2, expanded: false });
-        for (const id of nonCompletedIds) {
-          expect(visibleGroups(expanded)).toContainEqual([id]);
-        }
-      } else {
-        expect(workToggle).toBeUndefined();
-        expect(visibleGroups(expanded)).toEqual([
-          ["command-before"],
-          ...trailingCommands.map((item) => [item.id]),
-          ["failure"],
-        ]);
-      }
-      const expandedTools = deriveThreadFeedPresentation(
-        sourceFeed,
-        latestRun,
-        new Set([runId]),
-        new Set(workToggle ? [workToggle.groupId] : []),
-      );
-      expect(visibleIds(expandedTools)).toEqual([
-        "command-before",
-        ...trailingCommands.map((item) => item.id),
-        "failure",
-      ]);
-    }
+    expect(activities.at(-1)).toMatchObject({
+      detail: error.failure.message,
+      createdAt: at,
+      canExpand: false,
+      prominent: true,
+    });
   },
 );
-
-it("keeps contiguous mid-turn tool calls in one group across a non-zero command failure", () => {
-  const command = (
-    id: string,
-    second: number,
-    status: "completed" | "failed",
-  ): OrchestrationV2TurnItem => ({
-    ...base(id, `2026-06-20T00:00:0${second}.000Z`, second),
-    type: "command_execution",
-    status,
-    input: status === "failed" ? "false" : "pwd",
-    output: status === "failed" ? "exit status 1" : "",
-    exitCode: status === "failed" ? 1 : 0,
-  });
-  const sourceFeed = buildThreadFeed([
-    projected(userMessage(), 0),
-    projected(command("cmd-1", 1, "completed"), 1),
-    projected(command("cmd-2", 2, "failed"), 2),
-    projected(command("cmd-3", 3, "completed"), 3),
-  ]);
-  const activityGroups = sourceFeed.filter((entry) => entry.type === "activity-group");
-  expect(activityGroups).toHaveLength(1);
-  expect(activityGroups[0]?.activities.map((activity) => activity.projectedItem.item.id)).toEqual([
-    "cmd-1",
-    "cmd-2",
-    "cmd-3",
-  ]);
-
-  const activeFeed = deriveThreadFeedPresentation(
-    sourceFeed,
-    {
-      runId,
-      status: "running",
-      startedAt: "2026-06-20T00:00:01.000Z",
-      completedAt: null,
-    },
-    new Set(),
-    new Set(),
-    "2026-06-20T00:00:01.000Z",
-  );
-  expect(activeFeed.filter((entry) => entry.type === "work-toggle")).toMatchObject([
-    { hiddenCount: 3, live: true },
-  ]);
-
-  const completedFeed = buildThreadFeed([
-    projected(userMessage(), 0),
-    projected(command("cmd-1", 1, "completed"), 1),
-    projected(command("cmd-2", 2, "failed"), 2),
-    projected(command("cmd-3", 3, "completed"), 3),
-    projected(assistantMessage("2026-06-20T00:00:05.000Z"), 4),
-  ]);
-  const expandedCompleted = deriveThreadFeedPresentation(
-    completedFeed,
-    {
-      runId,
-      status: "completed",
-      startedAt: "2026-06-20T00:00:01.000Z",
-      completedAt: "2026-06-20T00:00:05.000Z",
-    },
-    new Set([runId]),
-  );
-  expect(expandedCompleted.filter((entry) => entry.type === "work-toggle")).toMatchObject([
-    { hiddenCount: 3, expanded: false, hasFailure: false },
-  ]);
-});
-
-it("settles superseded reasoning before splitting a settled trailing activity group", () => {
-  const at = "2026-06-20T00:00:06.000Z";
-  const trailingReasoning: OrchestrationV2TurnItem = {
-    ...base("trailing-reasoning", "2026-06-20T00:00:04.000Z", 2),
-    type: "reasoning",
-    status: "running",
-    completedAt: null,
-    text: "Checking the output before finishing.",
-    streaming: true,
-  };
-  const trailingCommand: OrchestrationV2TurnItem = {
-    ...base("trailing-command", "2026-06-20T00:00:05.000Z", 3),
-    type: "command_execution",
-    status: "completed",
-    input: "pwd",
-    output: "",
-    exitCode: 0,
-  };
-  const sourceFeed = buildThreadFeed([
-    projected(userMessage(), 0),
-    projected(assistantMessage("2026-06-20T00:00:03.000Z"), 1),
-    projected(trailingReasoning, 2),
-    projected(trailingCommand, 3),
-  ]);
-  const latestRun = {
-    runId,
-    status: "failed" as const,
-    startedAt: "2026-06-20T00:00:01.000Z",
-    completedAt: at,
-  };
-  const collapsed = deriveThreadFeedPresentation(sourceFeed, latestRun, new Set());
-  expect(collapsed.some((entry) => entry.type === "run-fold")).toBe(true);
-  expect(collapsed.some((entry) => entry.type === "activity-group")).toBe(false);
-
-  const expanded = deriveThreadFeedPresentation(sourceFeed, latestRun, new Set([runId]));
-  expect(expanded.filter((entry) => entry.type === "work-toggle")).toMatchObject([
-    { hiddenCount: 2, expanded: false },
-  ]);
-});
 
 describe("streamed feed updates", () => {
   const runs = [RunId.make("run-1"), RunId.make("run-2"), RunId.make("run-3")] as const;
@@ -2748,753 +2715,3 @@ it("caps live thought previews while preserving reasoning detail", () => {
   expect(JSON.parse(activity.getFullDetail()!).item).toMatchObject({ text });
   expect(activity.getCopyText()).toContain(text);
 });
-
-it("marks compacted reasoning as expandable detail-fetch and preserves checkpoint changed-file counts", () => {
-  const at = "2026-06-20T00:00:02.000Z";
-  const reasoning: OrchestrationV2TurnItem = {
-    ...base("compacted-reasoning", at, 1),
-    type: "reasoning",
-    text: "Single-line reasoning preview…",
-    textOmitted: true,
-    streaming: false,
-  };
-  const checkpointMany: OrchestrationV2TurnItem = {
-    ...base("compacted-checkpoint-many", at, 2),
-    type: "checkpoint",
-    checkpointId: CheckpointId.make("cp-many"),
-    scopeId: CheckpointScopeId.make("scope-1"),
-    files: [],
-    filesTotal: { count: 40, additions: 210, deletions: 45 },
-    filesOmitted: true,
-  };
-  const checkpointOne: OrchestrationV2TurnItem = {
-    ...base("compacted-checkpoint-one", at, 3),
-    type: "checkpoint",
-    checkpointId: CheckpointId.make("cp-one"),
-    scopeId: CheckpointScopeId.make("scope-1"),
-    files: [],
-    filesTotal: { count: 1, additions: 4, deletions: 1 },
-    filesOmitted: true,
-  };
-  const checkpointSingleFile: OrchestrationV2TurnItem = {
-    ...base("full-checkpoint-one", at, 4),
-    type: "checkpoint",
-    checkpointId: CheckpointId.make("cp-single"),
-    scopeId: CheckpointScopeId.make("scope-1"),
-    files: [{ path: "src/only.ts", kind: "modified", additions: 4, deletions: 1 }],
-  };
-
-  const fullReasoning: OrchestrationV2TurnItem = {
-    ...base("compacted-reasoning", at, 1),
-    type: "reasoning",
-    text: "Full fetched reasoning text across multiple lines.\nSecond line.",
-    streaming: false,
-  };
-
-  const feed = buildThreadFeed([projected(reasoning, 0)]);
-  const reasoningRow = feed.flatMap((row) =>
-    row.type === "activity-group" ? row.activities : [],
-  )[0];
-  expect(reasoningRow).toMatchObject({
-    canExpand: true,
-    fetchesDetail: true,
-    detail: "Single-line reasoning preview…",
-  });
-  expect(formatItemCopyText(projected(reasoning, 0), fullReasoning)).toContain(fullReasoning.text);
-  expect(formatItemCopyText(projected(checkpointMany, 1), checkpointMany)).toContain(
-    "40 changed files",
-  );
-  expect(formatItemCopyText(projected(checkpointOne, 2), checkpointOne)).toContain(
-    "1 changed file",
-  );
-  expect(formatItemCopyText(projected(checkpointSingleFile, 3), checkpointSingleFile)).toContain(
-    "src/only.ts",
-  );
-});
-
-it("fetches full detail on unexpanded long-press copy for compacted reasoning and subagent items and falls back cleanly on failure or abort", async () => {
-  const at = "2026-06-20T00:00:02.000Z";
-  const compactedReasoning: OrchestrationV2TurnItem = {
-    ...base("compacted-reasoning-copy", at, 1),
-    type: "reasoning",
-    text: "Short reasoning preview…",
-    textOmitted: true,
-    streaming: false,
-  };
-  const fullReasoning: OrchestrationV2TurnItem = {
-    ...base("compacted-reasoning-copy", at, 1),
-    type: "reasoning",
-    text: "Complete uncompacted reasoning body.\nWith every line preserved.",
-    streaming: false,
-  };
-  const compactedSubagent: OrchestrationV2TurnItem = {
-    ...base("compacted-subagent-copy", at, 2),
-    type: "subagent",
-    subagentId: NodeId.make("node:subagent-copy"),
-    origin: "app_owned",
-    driver: ProviderDriverKind.make("codex"),
-    providerInstanceId: ProviderInstanceId.make("codex"),
-    childThreadId: null,
-    title: "Audit cache",
-    prompt: "",
-    promptOmitted: true,
-    result: "Preview result…",
-    resultOmitted: true,
-  };
-  const {
-    promptOmitted: _promptOmitted,
-    resultOmitted: _resultOmitted,
-    ...subagentBase
-  } = compactedSubagent;
-  const fullSubagent: OrchestrationV2TurnItem = {
-    ...subagentBase,
-    prompt: "Audit the full cache invalidation path across every worker.",
-    result: "Full subagent report with every file and finding included.",
-  };
-  const plainReasoning: OrchestrationV2TurnItem = {
-    ...base("plain-reasoning-copy", at, 3),
-    type: "reasoning",
-    text: "Short uncompacted thought.",
-    streaming: false,
-  };
-
-  const rows = buildThreadFeed([
-    projected(compactedReasoning, 0),
-    projected(compactedSubagent, 1),
-    projected(plainReasoning, 2),
-  ]).flatMap((entry) => (entry.type === "activity-group" ? entry.activities : []));
-  const [reasoningRow, subagentRow, plainRow] = rows;
-  expect(reasoningRow?.fetchesDetail).toBe(true);
-  expect(subagentRow?.fetchesDetail).toBe(true);
-  expect(plainRow?.fetchesDetail).toBe(false);
-
-  const fetchReasoning = vi.fn(async () => fullReasoning);
-  const copiedReasoning = await resolveWorkRowCopyText({
-    row: reasoningRow!,
-    fetchedItem: null,
-    isRead: false,
-    fetchTurnItem: fetchReasoning,
-  });
-  expect(fetchReasoning).toHaveBeenCalledWith(
-    {
-      threadId: reasoningRow!.projectedItem.sourceThreadId,
-      itemId: reasoningRow!.projectedItem.sourceItemId,
-      revision: at,
-    },
-    expect.any(AbortSignal),
-  );
-  expect(copiedReasoning).toContain(fullReasoning.text);
-  expect(copiedReasoning).not.toContain("Short reasoning preview…");
-
-  const fetchSubagent = vi.fn(async () => fullSubagent);
-  const copiedSubagent = await resolveWorkRowCopyText({
-    row: subagentRow!,
-    fetchedItem: null,
-    isRead: false,
-    fetchTurnItem: fetchSubagent,
-  });
-  expect(fetchSubagent).toHaveBeenCalledWith(
-    {
-      threadId: subagentRow!.projectedItem.sourceThreadId,
-      itemId: subagentRow!.projectedItem.sourceItemId,
-      revision: at,
-    },
-    expect.any(AbortSignal),
-  );
-  expect(copiedSubagent).toContain(fullSubagent.prompt);
-  expect(copiedSubagent).toContain(fullSubagent.result!);
-
-  // Offline / unavailable fetch gracefully falls back to the preview text.
-  const fallbackUnavailable = await resolveWorkRowCopyText({
-    row: reasoningRow!,
-    fetchedItem: null,
-    isRead: false,
-    fetchTurnItem: async () => null,
-  });
-  expect(fallbackUnavailable).toBe(reasoningRow!.getCopyText());
-
-  const fallbackOfflineError = await resolveWorkRowCopyText({
-    row: reasoningRow!,
-    fetchedItem: null,
-    isRead: false,
-    fetchTurnItem: async () => {
-      throw new Error("offline");
-    },
-  });
-  expect(fallbackOfflineError).toBe(reasoningRow!.getCopyText());
-
-  // Already-expanded or non-compacted rows never trigger a fetch.
-  const unusedFetch = vi.fn(async () => fullReasoning);
-  expect(
-    await resolveWorkRowCopyText({
-      row: reasoningRow!,
-      fetchedItem: fullReasoning,
-      isRead: false,
-      fetchTurnItem: unusedFetch,
-    }),
-  ).toContain(fullReasoning.text);
-  expect(
-    await resolveWorkRowCopyText({
-      row: plainRow!,
-      fetchedItem: null,
-      isRead: false,
-      fetchTurnItem: unusedFetch,
-    }),
-  ).toBe(plainRow!.getCopyText());
-  expect(unusedFetch).not.toHaveBeenCalled();
-
-  // Aborting (unmount or superseded long-press) suppresses stale clipboard writes.
-  const abortController = new AbortController();
-  const pendingCopy = resolveWorkRowCopyText({
-    row: reasoningRow!,
-    fetchedItem: null,
-    isRead: false,
-    signal: abortController.signal,
-    fetchTurnItem: async (_request, signal) =>
-      new Promise<OrchestrationV2TurnItem | null>((resolve) => {
-        signal.addEventListener("abort", () => resolve(null), { once: true });
-      }),
-  });
-  abortController.abort();
-  expect(await pendingCopy).toBeNull();
-});
-
-describe("createWorkRowCopyCoordinator", () => {
-  function createDeferred<T>() {
-    let resolve!: (value: T) => void;
-    const promise = new Promise<T>((res) => {
-      resolve = res;
-    });
-    return { promise, resolve };
-  }
-
-  function buildCopyRows() {
-    const at = "2026-06-20T00:00:02.000Z";
-    const compactedA: OrchestrationV2TurnItem = {
-      ...base("compacted-row-a", at, 1),
-      type: "reasoning",
-      text: "Preview A…",
-      textOmitted: true,
-      streaming: false,
-    };
-    const fullA: OrchestrationV2TurnItem = {
-      ...base("compacted-row-a", at, 1),
-      type: "reasoning",
-      text: "Full detail body for row A.",
-      streaming: false,
-    };
-    const compactedB: OrchestrationV2TurnItem = {
-      ...base("compacted-row-b", at, 2),
-      type: "reasoning",
-      text: "Preview B…",
-      textOmitted: true,
-      streaming: false,
-    };
-    const fullB: OrchestrationV2TurnItem = {
-      ...base("compacted-row-b", at, 2),
-      type: "reasoning",
-      text: "Full detail body for row B.",
-      streaming: false,
-    };
-    const plainB: OrchestrationV2TurnItem = {
-      ...base("plain-row-b", at, 3),
-      type: "reasoning",
-      text: "Uncompacted row B text.",
-      streaming: false,
-    };
-    const [rowA, rowBAsync, rowBSync] = buildThreadFeed([
-      projected(compactedA, 0),
-      projected(compactedB, 1),
-      projected(plainB, 2),
-    ]).flatMap((entry) => (entry.type === "activity-group" ? entry.activities : []));
-    return { rowA: rowA!, rowBAsync: rowBAsync!, rowBSync: rowBSync!, fullA, fullB };
-  }
-
-  it("aborts row A and ignores its late resolution after a newer synchronous copy of row B completes", async () => {
-    const { rowA, rowBSync, fullA } = buildCopyRows();
-    const coordinator = createWorkRowCopyCoordinator();
-    const deferredA = createDeferred<OrchestrationV2TurnItem | null>();
-    let signalA: AbortSignal | undefined;
-
-    let clipboard: string | null = null;
-    let copiedRowId: string | null = null;
-    const onCopy = vi.fn((rowId: string, value: string) => {
-      copiedRowId = rowId;
-      clipboard = value;
-    });
-
-    const copyA = coordinator.copy({
-      row: rowA,
-      fetchedItem: null,
-      isRead: false,
-      onCopy,
-      fetchTurnItem: async (_request, signal) => {
-        signalA = signal;
-        return deferredA.promise;
-      },
-    });
-    expect(signalA?.aborted).toBe(false);
-    expect(onCopy).not.toHaveBeenCalled();
-
-    const copyB = coordinator.copy({
-      row: rowBSync,
-      fetchedItem: null,
-      isRead: false,
-      onCopy,
-      fetchTurnItem: vi.fn(async () => null),
-    });
-
-    expect(signalA?.aborted).toBe(true);
-    expect(copiedRowId).toBe(rowBSync.id);
-    expect(clipboard).toBe(rowBSync.getCopyText());
-    await copyB;
-
-    // Even if row A's fetch ignores AbortSignal and resolves later, row B stays intact.
-    deferredA.resolve(fullA);
-    await copyA;
-
-    expect(onCopy).toHaveBeenCalledTimes(1);
-    expect(copiedRowId).toBe(rowBSync.id);
-    expect(clipboard).toBe(rowBSync.getCopyText());
-  });
-
-  it("ignores a slow detail fetch for row A that resolves after a newer async copy of row B starts or completes", async () => {
-    const { rowA, rowBAsync, fullA, fullB } = buildCopyRows();
-    const coordinator = createWorkRowCopyCoordinator();
-    const deferredA = createDeferred<OrchestrationV2TurnItem | null>();
-    const deferredB = createDeferred<OrchestrationV2TurnItem | null>();
-    let signalA: AbortSignal | undefined;
-    let signalB: AbortSignal | undefined;
-
-    let clipboard: string | null = null;
-    let copiedRowId: string | null = null;
-    const onCopy = vi.fn((rowId: string, value: string) => {
-      copiedRowId = rowId;
-      clipboard = value;
-    });
-
-    const copyA = coordinator.copy({
-      row: rowA,
-      fetchedItem: null,
-      isRead: false,
-      onCopy,
-      fetchTurnItem: async (_request, signal) => {
-        signalA = signal;
-        return deferredA.promise;
-      },
-    });
-    const copyB = coordinator.copy({
-      row: rowBAsync,
-      fetchedItem: null,
-      isRead: false,
-      onCopy,
-      fetchTurnItem: async (_request, signal) => {
-        signalB = signal;
-        return deferredB.promise;
-      },
-    });
-
-    expect(signalA?.aborted).toBe(true);
-    expect(signalB?.aborted).toBe(false);
-
-    // Row B finishes first; then row A resolves late.
-    deferredB.resolve(fullB);
-    await copyB;
-    expect(copiedRowId).toBe(rowBAsync.id);
-    expect(clipboard).toContain(fullB.text);
-
-    deferredA.resolve(fullA);
-    await copyA;
-    expect(onCopy).toHaveBeenCalledTimes(1);
-    expect(copiedRowId).toBe(rowBAsync.id);
-    expect(clipboard).toContain(fullB.text);
-
-    // Also verify when superseded row A resolves while row B's fetch is still pending.
-    const deferredA2 = createDeferred<OrchestrationV2TurnItem | null>();
-    const deferredB2 = createDeferred<OrchestrationV2TurnItem | null>();
-    const copyA2 = coordinator.copy({
-      row: rowA,
-      fetchedItem: null,
-      isRead: false,
-      onCopy,
-      fetchTurnItem: async () => deferredA2.promise,
-    });
-    const copyB2 = coordinator.copy({
-      row: rowBAsync,
-      fetchedItem: null,
-      isRead: false,
-      onCopy,
-      fetchTurnItem: async () => deferredB2.promise,
-    });
-
-    deferredA2.resolve(fullA);
-    await copyA2;
-    expect(onCopy).toHaveBeenCalledTimes(1);
-    expect(copiedRowId).toBe(rowBAsync.id);
-    expect(clipboard).toContain(fullB.text);
-
-    deferredB2.resolve(fullB);
-    await copyB2;
-    expect(onCopy).toHaveBeenCalledTimes(2);
-    expect(copiedRowId).toBe(rowBAsync.id);
-    expect(clipboard).toContain(fullB.text);
-  });
-
-  it("drops an already-resolved fetch for row A when row B starts before A's continuation runs, and cancels cleanly on feed teardown", async () => {
-    const { rowA, rowBSync, fullA } = buildCopyRows();
-    const coordinator = createWorkRowCopyCoordinator();
-    const deferredA = createDeferred<OrchestrationV2TurnItem | null>();
-
-    let clipboard: string | null = null;
-    let copiedRowId: string | null = null;
-    const onCopy = vi.fn((rowId: string, value: string) => {
-      copiedRowId = rowId;
-      clipboard = value;
-    });
-
-    const copyA = coordinator.copy({
-      row: rowA,
-      fetchedItem: null,
-      isRead: false,
-      onCopy,
-      fetchTurnItem: () => deferredA.promise,
-    });
-
-    // Let resolveWorkRowCopyText format A's text before B starts, while B still runs ahead of the
-    // coordinator's clipboard continuation so the final generation/abort guard is exercised.
-    deferredA.resolve(fullA);
-    await Promise.resolve();
-    const copyB = coordinator.copy({
-      row: rowBSync,
-      fetchedItem: null,
-      isRead: false,
-      onCopy,
-      fetchTurnItem: vi.fn(async () => null),
-    });
-
-    await Promise.all([copyA, copyB]);
-    expect(onCopy).toHaveBeenCalledTimes(1);
-    expect(copiedRowId).toBe(rowBSync.id);
-    expect(clipboard).toBe(rowBSync.getCopyText());
-
-    // Cancel aborts in-flight requests and prevents late clipboard writes.
-    const deferredAfterCancel = createDeferred<OrchestrationV2TurnItem | null>();
-    let cancelSignal: AbortSignal | undefined;
-    const copyC = coordinator.copy({
-      row: rowA,
-      fetchedItem: null,
-      isRead: false,
-      onCopy,
-      fetchTurnItem: async (_request, signal) => {
-        cancelSignal = signal;
-        return deferredAfterCancel.promise;
-      },
-    });
-    coordinator.cancel();
-    expect(cancelSignal?.aborted).toBe(true);
-    deferredAfterCancel.resolve(fullA);
-    await copyC;
-    expect(onCopy).toHaveBeenCalledTimes(1);
-  });
-
-  it("prevents a slow work-row copy from overwriting a newer non-work-row clipboard action", async () => {
-    const { rowA, fullA } = buildCopyRows();
-    const coordinator = createWorkRowCopyCoordinator();
-
-    let clipboard: string | null = null;
-    const commitCopy = vi.fn((_rowId: string, value: string) => {
-      // Simulates a shared clipboard-write observer cancelling pending work-row copies when writing.
-      coordinator.cancel();
-      clipboard = value;
-    });
-    const copyOtherClipboardAction = (value: string) => {
-      coordinator.cancel();
-      clipboard = value;
-    };
-
-    // Case 1: another clipboard action starts while the detail fetch is still in flight.
-    const deferredInFlight = createDeferred<OrchestrationV2TurnItem | null>();
-    let inFlightSignal: AbortSignal | undefined;
-    const pendingInFlight = coordinator.copy({
-      row: rowA,
-      fetchedItem: null,
-      isRead: false,
-      onCopy: commitCopy,
-      fetchTurnItem: async (_request, signal) => {
-        inFlightSignal = signal;
-        return deferredInFlight.promise;
-      },
-    });
-    expect(inFlightSignal?.aborted).toBe(false);
-
-    copyOtherClipboardAction("$review-skill");
-    expect(inFlightSignal?.aborted).toBe(true);
-
-    // Even if the slow fetch ignores AbortSignal and resolves afterward, it must not overwrite the clipboard.
-    deferredInFlight.resolve(fullA);
-    await pendingInFlight;
-    expect(commitCopy).not.toHaveBeenCalled();
-    expect(clipboard).toBe("$review-skill");
-
-    // Case 2: the detail fetch resolves, then another clipboard action cancels before the continuation runs.
-    const deferredQueued = createDeferred<OrchestrationV2TurnItem | null>();
-    const pendingQueued = coordinator.copy({
-      row: rowA,
-      fetchedItem: null,
-      isRead: false,
-      onCopy: commitCopy,
-      fetchTurnItem: () => deferredQueued.promise,
-    });
-    deferredQueued.resolve(fullA);
-    await Promise.resolve();
-    copyOtherClipboardAction("https://app.t3.codes/thread/123");
-    await pendingQueued;
-    expect(commitCopy).not.toHaveBeenCalled();
-    expect(clipboard).toBe("https://app.t3.codes/thread/123");
-
-    // Subsequent uninterrupted work-row copies still commit even when commitCopy triggers cancel().
-    const deferredNext = createDeferred<OrchestrationV2TurnItem | null>();
-    const pendingNext = coordinator.copy({
-      row: rowA,
-      fetchedItem: null,
-      isRead: false,
-      onCopy: commitCopy,
-      fetchTurnItem: async () => deferredNext.promise,
-    });
-    deferredNext.resolve(fullA);
-    await pendingNext;
-    expect(commitCopy).toHaveBeenCalledTimes(1);
-    expect(clipboard).toContain(fullA.text);
-  });
-
-  it("cancels another screen's pending work-row copy via shared clipboard-start notifications without cancelling itself", async () => {
-    const { rowA, rowBAsync, rowBSync, fullA, fullB } = buildCopyRows();
-    const clipboardListeners = new Set<() => void>();
-    const notifyClipboardWriteStart = () => {
-      for (const listener of clipboardListeners) {
-        listener();
-      }
-    };
-    const subscribeClipboardWriteStart = (listener: () => void) => {
-      clipboardListeners.add(listener);
-      return () => {
-        clipboardListeners.delete(listener);
-      };
-    };
-
-    const coordinatorA = createWorkRowCopyCoordinator({ onCopyStart: notifyClipboardWriteStart });
-    const coordinatorB = createWorkRowCopyCoordinator({ onCopyStart: notifyClipboardWriteStart });
-    const unsubA = subscribeClipboardWriteStart(() => coordinatorA.cancel());
-    const unsubB = subscribeClipboardWriteStart(() => coordinatorB.cancel());
-
-    let clipboard: string | null = null;
-    const onCopyA = vi.fn((_rowId: string, value: string) => {
-      notifyClipboardWriteStart();
-      clipboard = value;
-    });
-    const onCopyB = vi.fn((_rowId: string, value: string) => {
-      notifyClipboardWriteStart();
-      clipboard = value;
-    });
-
-    try {
-      // Screen A starts an async fetch, then Screen B starts its own async fetch.
-      const deferredA = createDeferred<OrchestrationV2TurnItem | null>();
-      const deferredB = createDeferred<OrchestrationV2TurnItem | null>();
-      let signalA: AbortSignal | undefined;
-      let signalB: AbortSignal | undefined;
-
-      const copyA = coordinatorA.copy({
-        row: rowA,
-        fetchedItem: null,
-        isRead: false,
-        onCopy: onCopyA,
-        fetchTurnItem: async (_request, signal) => {
-          signalA = signal;
-          return deferredA.promise;
-        },
-      });
-      expect(signalA?.aborted).toBe(false);
-
-      const copyB = coordinatorB.copy({
-        row: rowBAsync,
-        fetchedItem: null,
-        isRead: false,
-        onCopy: onCopyB,
-        fetchTurnItem: async (_request, signal) => {
-          signalB = signal;
-          return deferredB.promise;
-        },
-      });
-      expect(signalA?.aborted).toBe(true);
-      expect(signalB?.aborted).toBe(false);
-
-      // Even if Screen A's older fetch resolves first, it must not write or cancel Screen B.
-      deferredA.resolve(fullA);
-      await copyA;
-      expect(onCopyA).not.toHaveBeenCalled();
-      expect(clipboard).toBeNull();
-      expect(signalB?.aborted).toBe(false);
-
-      deferredB.resolve(fullB);
-      await copyB;
-      expect(onCopyB).toHaveBeenCalledTimes(1);
-      expect(clipboard).toContain(fullB.text);
-
-      // Screen A's fetch already resolved before Screen B starts, ahead of A's continuation.
-      const deferredA2 = createDeferred<OrchestrationV2TurnItem | null>();
-      const deferredB2 = createDeferred<OrchestrationV2TurnItem | null>();
-      let signalB2: AbortSignal | undefined;
-
-      const copyA2 = coordinatorA.copy({
-        row: rowA,
-        fetchedItem: null,
-        isRead: false,
-        onCopy: onCopyA,
-        fetchTurnItem: () => deferredA2.promise,
-      });
-      deferredA2.resolve(fullA);
-      await Promise.resolve();
-
-      const copyB2 = coordinatorB.copy({
-        row: rowBAsync,
-        fetchedItem: null,
-        isRead: false,
-        onCopy: onCopyB,
-        fetchTurnItem: async (_request, signal) => {
-          signalB2 = signal;
-          return deferredB2.promise;
-        },
-      });
-
-      await copyA2;
-      expect(onCopyA).not.toHaveBeenCalled();
-      expect(signalB2?.aborted).toBe(false);
-
-      deferredB2.resolve(fullB);
-      await copyB2;
-      expect(onCopyB).toHaveBeenCalledTimes(2);
-      expect(clipboard).toContain(fullB.text);
-
-      // A synchronous copy on Screen B cancels Screen A's pending fetch before A resolves late.
-      const deferredA3 = createDeferred<OrchestrationV2TurnItem | null>();
-      let signalA3: AbortSignal | undefined;
-      const copyA3 = coordinatorA.copy({
-        row: rowA,
-        fetchedItem: null,
-        isRead: false,
-        onCopy: onCopyA,
-        fetchTurnItem: async (_request, signal) => {
-          signalA3 = signal;
-          return deferredA3.promise;
-        },
-      });
-      const copyB3 = coordinatorB.copy({
-        row: rowBSync,
-        fetchedItem: null,
-        isRead: false,
-        onCopy: onCopyB,
-        fetchTurnItem: vi.fn(async () => null),
-      });
-      expect(signalA3?.aborted).toBe(true);
-      expect(clipboard).toBe(rowBSync.getCopyText());
-      await copyB3;
-
-      deferredA3.resolve(fullA);
-      await copyA3;
-      expect(onCopyA).not.toHaveBeenCalled();
-      expect(onCopyB).toHaveBeenCalledTimes(3);
-      expect(clipboard).toBe(rowBSync.getCopyText());
-    } finally {
-      unsubA();
-      unsubB();
-    }
-  });
-});
-
-it.each(["hideAll", "hideSuccessful"] as const)(
-  "keeps a deferredTurn run-fold reachable under %s without leaking the hidden tool row",
-  (toolCallVisibility) => {
-    const makeFeed = (deferredTurn: boolean) => {
-      const cmd: OrchestrationV2TurnItem = {
-        ...command(),
-        id: TurnItemId.make("cmd-anchor"),
-        ordinal: 2,
-        deferredWork: {
-          cursor: "cursor-v2",
-          itemCount: 160,
-          lastOrdinal: 161,
-          ...(deferredTurn ? { deferredTurn: true as const } : {}),
-        },
-      };
-      const answer: OrchestrationV2TurnItem = {
-        ...assistantMessage(),
-        ordinal: 162,
-      };
-      return buildThreadFeed([
-        projected(userMessage(), 0),
-        projected(cmd, 1),
-        projected(answer, 2),
-      ]);
-    };
-
-    const latestRun: ThreadFeedLatestRun = {
-      runId,
-      status: "completed",
-      startedAt: "2026-06-20T00:00:00.000Z",
-      completedAt: "2026-06-20T00:00:10.000Z",
-    };
-
-    const collapsed = deriveThreadFeedPresentation(
-      makeFeed(true),
-      latestRun,
-      new Set(),
-      new Set(),
-      null,
-      false,
-      undefined,
-      { toolCallVisibility, revealedMessageId: null },
-    );
-    expect(collapsed.find((row) => row.type === "run-fold")).toMatchObject({
-      type: "run-fold",
-      runId,
-      expanded: false,
-      deferredWorkItemIds: ["cmd-anchor"],
-    });
-    expect(
-      collapsed.some((row) => row.type === "activity-group" || row.type === "work-toggle"),
-    ).toBe(false);
-
-    const expanded = deriveThreadFeedPresentation(
-      makeFeed(true),
-      latestRun,
-      new Set([runId]),
-      new Set(),
-      null,
-      false,
-      undefined,
-      { toolCallVisibility, revealedMessageId: null },
-    );
-    expect(expanded.find((row) => row.type === "run-fold")).toMatchObject({
-      type: "run-fold",
-      runId,
-      expanded: true,
-      deferredWorkItemIds: ["cmd-anchor"],
-    });
-    expect(
-      expanded.some((row) => row.type === "activity-group" || row.type === "work-toggle"),
-    ).toBe(false);
-
-    const legacyCollapsed = deriveThreadFeedPresentation(
-      makeFeed(false),
-      latestRun,
-      new Set(),
-      new Set(),
-      null,
-      false,
-      undefined,
-      { toolCallVisibility, revealedMessageId: null },
-    );
-    expect(legacyCollapsed.some((row) => row.type === "run-fold")).toBe(false);
-  },
-);

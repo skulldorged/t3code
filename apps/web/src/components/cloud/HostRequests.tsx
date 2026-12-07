@@ -59,7 +59,7 @@ export function T3ConnectHostRequests() {
       {requests.error ? (
         <div className="mt-2 flex items-start justify-between gap-4 text-xs" role="alert">
           <p className="min-w-0 text-destructive-foreground">{requests.error}</p>
-          <Button type="button" size="sm" variant="outline" onClick={requests.refresh}>
+          <Button type="button" size="sm" variant="secondary" onClick={requests.refresh}>
             <T>Retry</T>
           </Button>
         </div>

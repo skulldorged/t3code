@@ -113,15 +113,15 @@ export default function SelfHostedAuthShell({
             <>
               <div className="flex flex-wrap gap-2">
                 {T3_CONNECT_ACCOUNT_PAGES.map((item) => (
-                  <Button key={item.url} variant="outline" onClick={() => setPage(item.url)}>
+                  <Button key={item.url} variant="secondary" onClick={() => setPage(item.url)}>
                     {item.label}
                   </Button>
                 ))}
-                <Button variant="outline" onClick={() => setPage("devices")}>
+                <Button variant="secondary" onClick={() => setPage("devices")}>
                   Signed-in devices
                 </Button>
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   disabled={busy}
                   onClick={() =>
                     void run(async () => {
@@ -147,7 +147,7 @@ export default function SelfHostedAuthShell({
                         </p>
                       </div>
                       <Button
-                        variant="outline"
+                        variant="secondary"
                         disabled={busy}
                         onClick={() =>
                           void run(async () => {

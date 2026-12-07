@@ -133,7 +133,7 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
         headerAction={
           canManage ? (
             <EditControl lockedReason={addLockedReason} disabledReason={editDisabledReason}>
-              <Button size="sm" variant="outline" disabled={!canEdit} onClick={servers.add}>
+              <Button size="sm" variant="secondary" disabled={!canEdit} onClick={servers.add}>
                 <PlusIcon aria-hidden />
                 <T>Add server</T>
               </Button>
@@ -221,7 +221,7 @@ function McpServerRows({
             title={<T>Couldn't check your MCP servers</T>}
             description={<span role="alert">{query.error}</span>}
             control={
-              <Button variant="outline" size="sm" onClick={() => query.refresh()}>
+              <Button variant="secondary" size="sm" onClick={() => query.refresh()}>
                 <T>Try again</T>
               </Button>
             }
@@ -339,7 +339,7 @@ function McpGatewayOffRow({
         )}
       </p>
       <Button
-        variant="outline"
+        variant="secondary"
         size="sm"
         render={
           <Link to="/settings/labs" search={{ machine: environmentId }} hash="mcp-gateway-beta" />
@@ -476,7 +476,7 @@ function McpGatewayServerRow({
   const signInControl =
     server.signIn === "signed-in" ? (
       <Button
-        variant="outline"
+        variant="secondary"
         size="sm"
         disabled={signingOut}
         aria-busy={signingOut}
@@ -487,7 +487,7 @@ function McpGatewayServerRow({
       </Button>
     ) : group === "needs-sign-in" ? (
       <Button
-        variant={offersSignIn ? "default" : "outline"}
+        variant={offersSignIn ? "default" : "secondary"}
         size="sm"
         disabled={!offersSignIn}
         aria-label={gt`Sign in to ${{ server: server.name }}`}
@@ -497,7 +497,7 @@ function McpGatewayServerRow({
       </Button>
     ) : note?.kind === "unreachable" ? (
       <Button
-        variant="outline"
+        variant="secondary"
         size="sm"
         disabled={isRefreshing}
         aria-busy={isRefreshing}
@@ -624,7 +624,7 @@ function McpGatewayServerRow({
           <AlertDialogFooter>
             <AlertDialogClose
               disabled={removing === "busy"}
-              render={<Button variant="outline" disabled={removing === "busy"} />}
+              render={<Button variant="secondary" disabled={removing === "busy"} />}
             >
               <T>Cancel</T>
             </AlertDialogClose>
@@ -830,7 +830,7 @@ function AgentMcpServerRows({
           title={<T>Couldn't read your agents' configs</T>}
           description={<span role="alert">{query.error}</span>}
           control={
-            <Button variant="outline" size="sm" onClick={() => query.refresh()}>
+            <Button variant="secondary" size="sm" onClick={() => query.refresh()}>
               <T>Try again</T>
             </Button>
           }
@@ -997,7 +997,7 @@ function AgentMcpServerRows({
                   <EditControl lockedReason={addLockedReason} disabledReason={editDisabledReason}>
                     <Button
                       size="sm"
-                      variant="outline"
+                      variant="secondary"
                       aria-label={gt`Add ${{ server: server.name }} to T3 Code`}
                       disabled={!canAdd}
                       onClick={() => onImport(server, suggestMcpServerName(server.name, names))}

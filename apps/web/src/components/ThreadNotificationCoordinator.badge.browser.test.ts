@@ -1,5 +1,6 @@
 import type { AnyRouter } from "@tanstack/react-router";
-import { EnvironmentId } from "@t3tools/contracts";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import { Atom, AtomRegistry } from "effect/reactivity";
@@ -85,6 +86,8 @@ vi.mock(import("../threadNotifications"), async (original) => ({
   setNotificationBadge: state.badge,
 }));
 
+import { createLayoutState, findLayoutTab } from "../layout/layoutModel";
+import { useLayoutStore } from "../layout/layoutStore";
 import { startThreadNotifications } from "./ThreadNotificationCoordinator";
 
 let registry: AtomRegistry.AtomRegistry;
@@ -390,49 +393,58 @@ it.each(["hasPendingApprovals", "hasPendingUserInput"] as const)(
   },
 );
 
-it("closes a completion notification once the thread is read on another client", async () => {
+it("suppresses approval toasts for an on-screen sibling pane, but shows them when scrolled offscreen", async () => {
   await using app = setup();
-  app.start();
-  const completedAt = "2026-09-13T07:05:00.000Z";
-  const completed = (lastVisitedAt: string | null) => ({
-    status: "live",
-    snapshot: Option.some({
-      threads: [
-        {
-          ...toV2ThreadShell({
-            ...thread,
-            latestTurn: { turnId: "turn", state: "completed", completedAt },
-          }),
-          lastVisitedAt: lastVisitedAt === null ? null : DateTime.makeUnsafe(lastVisitedAt),
-        },
-      ],
-    }),
-  });
-  state.shells.set("one", completed(null));
-  const notification = TestNotification.sent[0]!;
-  expect(notification.title).toBe("Thread completed");
-  expect(state.badge).toHaveBeenLastCalledWith(1);
+  const previousLayout = useLayoutStore.getState().layout;
+  const previousScrolledOff = useLayoutStore.getState().scrolledOffTabIds;
+  using _restoreLayout = {
+    [Symbol.dispose]: () =>
+      useLayoutStore.setState({
+        layout: previousLayout,
+        scrolledOffTabIds: previousScrolledOff,
+      }),
+  };
 
-  state.shells.set("one", completed("2026-09-13T07:06:00.000Z"));
-  expect(notification.close).toHaveBeenCalled();
-  expect(state.badge).toHaveBeenLastCalledWith(0);
-});
+  state.inApp = true;
+  focused = true;
+  const envOne = EnvironmentId.make("one");
+  const chatA = {
+    kind: "chat" as const,
+    target: { kind: "server" as const, threadRef: scopeThreadRef(envOne, ThreadId.make("chat-a")) },
+  };
+  const chatB = {
+    kind: "chat" as const,
+    target: { kind: "server" as const, threadRef: scopeThreadRef(envOne, ThreadId.make("chat-b")) },
+  };
+  useLayoutStore.setState({ layout: createLayoutState(), scrolledOffTabIds: new Set() });
+  useLayoutStore.getState().openTab(chatA, { placement: "active-pane", position: "end" });
+  useLayoutStore.getState().openTab(chatB, { placement: "new-column", position: "end" });
+  const chatATab = findLayoutTab(useLayoutStore.getState().layout, (tab) => tab.content === chatA)!;
+  const chatBTab = findLayoutTab(useLayoutStore.getState().layout, (tab) => tab.content === chatB)!;
+  useLayoutStore.getState().focusTab(chatATab.tab.id);
+  app.openThread("one", "chat-a");
 
-it("gives each Windows notification for a thread its own tag and closes the previous one", async () => {
-  await using app = setup();
-  using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Win32");
+  state.shells.set("one", shell({ id: "chat-a" }, { id: "chat-b" }));
   app.start();
-  const waiting = (pendingRequestId: string) =>
-    shell({ hasPendingApprovals: true, pendingRequestId });
-  state.shells.set("one", waiting("request-1"));
-  state.shells.set("one", waiting("request-2"));
-  const [first, second] = TestNotification.sent;
-  expect(second!.tag).not.toBe(first!.tag);
-  expect(first!.close).toHaveBeenCalled();
-  expect(state.badge).toHaveBeenLastCalledWith(1);
-  second!.dispatchEvent(new Event("click"));
-  expect(state.navigate).toHaveBeenCalledWith({
-    to: "/$environmentId/$threadId",
-    params: { environmentId: EnvironmentId.make("one"), threadId: "thread" },
-  });
+
+  // On-screen sibling pane suppresses the in-app approval toast.
+  state.shells.set(
+    "one",
+    shell(
+      { id: "chat-a" },
+      { id: "chat-b", hasPendingApprovals: true, pendingRequestId: "req-onscreen" },
+    ),
+  );
+  expect(state.toast).not.toHaveBeenCalled();
+
+  // Once chat B scrolls offscreen, a new approval shows an in-app toast.
+  useLayoutStore.getState().setScrolledOffTabIds(new Set([chatBTab.tab.id]));
+  state.shells.set(
+    "one",
+    shell(
+      { id: "chat-a" },
+      { id: "chat-b", hasPendingApprovals: true, pendingRequestId: "req-offscreen" },
+    ),
+  );
+  expect(state.toast).toHaveBeenCalledTimes(1);
 });

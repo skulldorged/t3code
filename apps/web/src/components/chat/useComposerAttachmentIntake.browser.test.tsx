@@ -2,31 +2,28 @@ import { useEffect } from "react";
 import {
   EnvironmentId,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
-  PROVIDER_SEND_TURN_MAX_IMAGE_BYTES,
   RuntimeRequestId,
   ThreadId,
 } from "@t3tools/contracts";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { makeThreadRequestsResolvedAnnouncer } from "@t3tools/client-runtime/state/thread-requests";
 import { expect, it, vi } from "vite-plus/test";
+import type { ComposerContextReference } from "~/lib/composerContextReferences";
 import { act, render } from "../../../test/render";
 import {
   type ComposerImageAttachment,
   DraftId,
   composerTargetKey,
   useComposerDraftStore,
+  type ComposerFileAttachment,
 } from "../../composerDraftStore";
 import { questionAttachmentDraftId } from "../../questionAttachments";
 import { readComposerImageBytes } from "./composerAttachmentFiles";
-import { MAX_COMPRESSIBLE_SOURCE_BYTES } from "../../lib/imageCompression";
 import {
   getPreparingComposerImages,
   useSubmitAfterPreparingImages,
 } from "./preparingComposerImages";
-import {
-  type LocalFilePathFallbackEntry,
-  useComposerAttachmentIntake,
-} from "./useComposerAttachmentIntake";
+import { useComposerAttachmentIntake } from "./useComposerAttachmentIntake";
 
 const compression = vi.hoisted(() => ({ prepare: vi.fn() }));
 vi.mock("../../lib/imageCompression", async (importOriginal) => ({
@@ -76,6 +73,51 @@ const compress = async (source: File) => {
 };
 const visiblePreparing = (targetKey: string) =>
   getPreparingComposerImages(targetKey).filter((image) => !image.hidden);
+
+function PasteHarness(props: {
+  readonly prompt: string;
+  readonly insertAttachmentReferences: (
+    references: ReadonlyArray<ComposerContextReference>,
+  ) => boolean;
+  readonly onIntake: (intake: Intake) => void;
+}) {
+  const intake = useComposerAttachmentIntake({
+    activeThreadId: ThreadId.make("thread-paste"),
+    activePendingProgress: null,
+    activePendingIsResponding: false,
+    pendingUserInputs: [],
+    supportsQuestionAttachments: false,
+    isLiteralPendingAnswer: false,
+    projectSelectionRequired: false,
+    questionAttachmentTarget: null,
+    attachmentTargetKey: "thread-paste",
+    fileStagingLimit: 1_000_000,
+    promptRef: { current: props.prompt },
+    composerImagesRef: { current: [] },
+    composerFilesRef: { current: [] },
+    composerEditorRef: { current: null },
+    isRevertingCheckpointRef: { current: false },
+    setThreadError: () => {},
+    countReservedAttachments: () => 0,
+    addComposerImage: (image: ComposerImageAttachment) => [image.id],
+    addComposerImagesToDraft: (images: ComposerImageAttachment[]) => images.map(({ id }) => id),
+    addComposerFilesToDraft: (files: ComposerFileAttachment[]) => {
+      const ids = files.map(({ id }) => id);
+      return { addedIds: ids, committedIds: ids };
+    },
+    removeComposerImageFromDraft: () => {},
+    insertAttachmentReferences: props.insertAttachmentReferences,
+  });
+  props.onIntake(intake);
+  return null;
+}
+
+const PNG = Uint8Array.from(
+  atob(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==",
+  ),
+  (char) => char.charCodeAt(0),
+);
 
 it.each(["available", "full", "duplicate"] as const)(
   "finishes a cancelled question's screenshot and handles a waiting send (%s)",
@@ -283,137 +325,35 @@ it("prepares a repeated paste without a tile, and still keeps a different image"
   expect(composerImagesRef.current).toHaveLength(2);
 });
 
-function oversizedFile(name: string, sizeBytes: number, type = "application/x-7z-compressed") {
-  const file = new File(["x"], name, { type });
-  Object.defineProperty(file, "size", { value: sizeBytes });
-  return file;
-}
-
-it("falls back to local file paths when files exceed attachment limits", async () => {
-  const target = DraftId.make("intake-local-path-fallback");
-  const threadId = ThreadId.make("thread");
-  const limit = 1024 * 1024;
-  const setThreadError = vi.fn();
-  const addComposerFilesToDraft = vi.fn(() => ({ addedIds: [], committedIds: [] }));
-  const pathsByFile = new Map<File, string>();
-  const insertLocalFileFallbackPaths = vi.fn<
-    (
-      entries: ReadonlyArray<LocalFilePathFallbackEntry>,
-      options: {
-        readonly originTargetKey: string;
-        readonly selection?: { start: number; end: number };
-        readonly focus?: boolean;
-      },
-    ) => Promise<{
-      readonly insertedCount: number;
-      readonly failedEntries: ReadonlyArray<LocalFilePathFallbackEntry>;
-    }>
-  >(async (entries) => ({
-    insertedCount: entries.length,
-    failedEntries: [],
-  }));
-  const input = {
-    activeThreadId: threadId,
-    activePendingProgress: null,
-    activePendingIsResponding: false,
-    pendingUserInputs: [],
-    supportsQuestionAttachments: false,
-    isLiteralPendingAnswer: false,
-    projectSelectionRequired: false,
-    questionAttachmentTarget: null,
-    attachmentTargetKey: target,
-    fileStagingLimit: limit,
-    promptRef: { current: "" },
-    composerImagesRef: { current: [] },
-    composerFilesRef: { current: [] },
-    composerEditorRef: { current: null },
-    isRevertingCheckpointRef: { current: false },
-    setThreadError,
-    // Even at full attachment capacity, a local path fallback does not consume an upload slot.
-    countReservedAttachments: () => PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
-    addComposerImage: () => [],
-    addComposerImagesToDraft: () => [],
-    addComposerFilesToDraft,
-    removeComposerImageFromDraft: () => {},
-    insertAttachmentReferences: () => false,
-    createLocalFileFallbackPathResolver: () => (file) => pathsByFile.get(file) ?? null,
-    insertLocalFileFallbackPaths,
-  } satisfies IntakeInput;
-
-  let intake!: Intake;
+it("pasting an image and a file after text inserts a chip for each", async () => {
+  const actual = await vi.importActual<typeof import("../../lib/imageCompression")>(
+    "../../lib/imageCompression",
+  );
+  compression.prepare.mockReset().mockImplementation(actual.prepareImageForAttachment);
+  const insertAttachmentReferences = vi.fn(
+    (_references: ReadonlyArray<ComposerContextReference>) => true,
+  );
+  const intakes: Intake[] = [];
+  // The hook reads no route.
   await using _screen = await render(
-    <Harness
-      input={input}
-      ready={(value) => {
-        intake = value;
-      }}
+    <PasteHarness
+      prompt="Look at this "
+      insertAttachmentReferences={insertAttachmentReferences}
+      onIntake={(intake) => intakes.push(intake)}
     />,
+    { router: false },
   );
 
-  // Oversized local archives and >50 MB images route to local path insertion; 10-50 MB WebP stays compressible.
-  const archive = oversizedFile("Fight Night Round 3 (USA).7z", limit + 1);
-  const hugePng = oversizedFile("panorama.png", MAX_COMPRESSIBLE_SOURCE_BYTES + 1, "image/png");
-  const compressibleWebp = oversizedFile(
-    "photo.webp",
-    PROVIDER_SEND_TURN_MAX_IMAGE_BYTES + 1,
-    "image/webp",
-  );
-  pathsByFile.set(archive, "/Users/test/Downloads/Fight Night Round 3 (USA).7z");
-  pathsByFile.set(hugePng, "/Users/test/Pictures/panorama.png");
-  pathsByFile.set(compressibleWebp, "/Users/test/Pictures/photo.webp");
+  await intakes
+    .at(-1)
+    ?.addComposerAttachments([
+      new File([PNG], "shot.png", { type: "image/png" }),
+      new File(["notes"], "notes.txt", { type: "text/plain" }),
+    ]);
 
-  const result = await act(() => intake.stageComposerAttachments([archive, hugePng]));
-  expect(result).toEqual({ inserted: true, staged: 2 });
-  expect(addComposerFilesToDraft).not.toHaveBeenCalled();
-  expect(setThreadError).toHaveBeenLastCalledWith(threadId, null);
-  expect(insertLocalFileFallbackPaths).toHaveBeenLastCalledWith(
-    [
-      {
-        path: "/Users/test/Downloads/Fight Night Round 3 (USA).7z",
-        fallbackError: "'Fight Night Round 3 (USA).7z' exceeds the 1 MB attachment limit.",
-      },
-      {
-        path: "/Users/test/Pictures/panorama.png",
-        fallbackError: "'panorama.png' is too large to attach, even after compression.",
-      },
-    ],
-    { originTargetKey: target },
-  );
-
-  insertLocalFileFallbackPaths.mockClear();
-  const webpResult = await act(() => intake.stageComposerAttachments([compressibleWebp]));
-  expect(webpResult).toEqual({ inserted: false, staged: 0 });
-  expect(insertLocalFileFallbackPaths).not.toHaveBeenCalled();
-  expect(setThreadError).toHaveBeenLastCalledWith(
-    threadId,
-    `You can attach up to ${PROVIDER_SEND_TURN_MAX_ATTACHMENTS} files per message.`,
-  );
-
-  // When fallback insertion fails (e.g. WSL path conversion fails), the original limit error surfaces.
-  insertLocalFileFallbackPaths.mockResolvedValueOnce({
-    insertedCount: 0,
-    failedEntries: [
-      {
-        path: "/Users/test/Downloads/Fight Night Round 3 (USA).7z",
-        fallbackError: "'Fight Night Round 3 (USA).7z' exceeds the 1 MB attachment limit.",
-      },
-    ],
-  });
-  const failed = await act(() => intake.stageComposerAttachments([archive]));
-  expect(failed).toEqual({ inserted: false, staged: 0 });
-  expect(setThreadError).toHaveBeenLastCalledWith(
-    threadId,
-    "'Fight Night Round 3 (USA).7z' exceeds the 1 MB attachment limit.",
-  );
-
-  // A synthetic oversized file (no local disk path) still fails with the attachment limit error.
-  const synthetic = oversizedFile("synthetic.bin", limit + 1, "application/octet-stream");
-  insertLocalFileFallbackPaths.mockClear();
-  const nonLocal = await act(() => intake.stageComposerAttachments([synthetic]));
-  expect(nonLocal).toEqual({ inserted: false, staged: 0 });
-  expect(insertLocalFileFallbackPaths).not.toHaveBeenCalled();
-  expect(setThreadError).toHaveBeenLastCalledWith(
-    threadId,
-    `You can attach up to ${PROVIDER_SEND_TURN_MAX_ATTACHMENTS} files per message.`,
-  );
+  expect(
+    insertAttachmentReferences.mock.calls.map(([references]) =>
+      references.map(({ kind, label }) => `${kind}:${label}`),
+    ),
+  ).toEqual([["file:notes.txt"], ["image:shot.png"]]);
 });

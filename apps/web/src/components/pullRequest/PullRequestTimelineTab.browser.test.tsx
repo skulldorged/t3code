@@ -20,6 +20,7 @@ vi.mock(import("~/browser/useOpenLink"), () => ({
 import { render } from "../../../test/render";
 import "../../index.css";
 import { PullRequestTimelineTab } from "./PullRequestTimelineTab";
+import { userEvent } from "vite-plus/test/browser";
 
 const COMMITS = 2000;
 
@@ -86,10 +87,8 @@ it("mounts only the timeline rows near the viewport of a huge pull request", asy
         scrollerRef={() => {}}
         detail={detail}
         environmentId={EnvironmentId.make("environment")}
-        reference={detail}
         order="oldest"
         onOpenCommit={() => {}}
-        onRefresh={() => {}}
       />
     </div>,
   );
@@ -99,140 +98,45 @@ it("mounts only the timeline rows near the viewport of a huge pull request", asy
   expect(mounted).toBeLessThan(COMMITS / 10);
 });
 
-it.each(["review", "issue-comment", "resolved-reply"] as const)(
-  "reveals a linked %s below the virtual viewport",
-  async (kind) => {
-    const url = `${detail.url}#${kind === "review" ? "pullrequestreview-123" : kind === "issue-comment" ? "issuecomment-123" : "discussion_r123"}`;
-    const linkedDetail: PullRequestDetailView = {
-      ...detail,
-      comments:
-        kind === "resolved-reply"
-          ? []
-          : [
-              {
-                id: "linked",
-                kind,
-                author: detail.author,
-                body: "Linked reply",
-                createdAt: "2026-10-01T00:00:00Z",
-                url,
-                path: null,
-                reviewState: kind === "review" ? "CHANGES_REQUESTED" : null,
-              },
-            ],
-      reviewThreads:
-        kind !== "resolved-reply"
-          ? []
-          : [
-              {
-                id: "thread",
-                path: "src/test.ts",
-                line: 5,
-                side: "right",
-                isResolved: true,
-                isOutdated: false,
-                comments: [
-                  {
-                    id: "root",
-                    author: detail.author,
-                    body: "Root comment",
-                    createdAt: "2026-10-01T00:00:00Z",
-                    url: `${detail.url}#discussion_r122`,
-                  },
-                  {
-                    id: "reply",
-                    author: detail.author,
-                    body: "Linked reply",
-                    createdAt: "2026-10-01T00:01:00Z",
-                    url,
-                  },
-                ],
-              },
-            ],
-    };
-    const settled = vi.fn();
-    await using screen = await render(
-      <div style={{ height: 600 }}>
-        <PullRequestTimelineTab
-          scrollerRef={() => {}}
-          detail={linkedDetail}
-          environmentId={EnvironmentId.make("environment")}
-          reference={detail}
-          order="oldest"
-          onOpenCommit={() => {}}
-          onRefresh={() => {}}
-          revealUrl={url}
-          onRevealSettled={settled}
-        />
-      </div>,
-    );
-    await expect.element(screen.getByText("Linked reply", { exact: true })).toBeVisible();
-    await vi.waitFor(() => expect(settled).toHaveBeenCalledWith(url));
-    const target = screen.container.querySelector("[data-pr-link-target=true]");
-    expect(target?.textContent).toContain("Linked reply");
-    expect(document.activeElement).toBe(target);
-    await screen.rerender(
-      <div style={{ height: 600 }}>
-        <PullRequestTimelineTab
-          scrollerRef={() => {}}
-          detail={linkedDetail}
-          environmentId={EnvironmentId.make("environment")}
-          reference={detail}
-          order="oldest"
-          onOpenCommit={() => {}}
-          onRefresh={() => {}}
-          onRevealSettled={settled}
-        />
-      </div>,
-    );
-    await expect.element(screen.getByText("Linked reply", { exact: true })).toBeVisible();
-  },
-);
-
-it("keeps an unsaved comment edit when a new comment arrives on refresh", async () => {
-  const comment = (id: string, login: string, body: string, createdAt: string) => ({
-    id,
-    kind: "issue-comment" as const,
-    author: { login, name: null, avatarUrl: null },
-    body,
-    createdAt,
-    url: `${detail.url}#issuecomment-${id}`,
-    path: null,
-    reviewState: null,
-  });
-  const mine = comment("1", "author", "Original words", "2026-10-01T00:00:00Z");
-  const conversation = (comments: PullRequestDetailView["comments"]): PullRequestDetailView => ({
+it("opens sparse activity and keeps manual choices when more events arrive", async () => {
+  const sparse: PullRequestDetailView = {
     ...detail,
-    commits: [],
-    comments,
-    commentCount: comments.length,
-    capabilities: { ...detail.capabilities, edit: { changeRequest: false, comment: true } },
-  });
-  const timeline = (view: PullRequestDetailView) => (
+    body: "The full pull request description.",
+    commits: detail.commits.slice(0, 1),
+    comments: [
+      {
+        id: "review",
+        kind: "review",
+        author: detail.author,
+        body: "The full review text.",
+        createdAt: detail.createdAt,
+        url: null,
+        path: null,
+        reviewState: "APPROVED",
+      },
+    ],
+  };
+  const tab = (value: PullRequestDetailView) => (
     <div style={{ height: 600 }}>
       <PullRequestTimelineTab
-        scrollerRef={() => {}}
-        detail={view}
+        detail={value}
         environmentId={EnvironmentId.make("environment")}
-        reference={detail}
-        order="newest"
+        order="oldest"
         onOpenCommit={() => {}}
-        onRefresh={() => {}}
       />
     </div>
   );
-  await using screen = await render(timeline(conversation([mine])));
-  await screen.getByText("1 comment", { exact: true }).click();
-  await screen.getByRole("button", { name: "Edit comment", exact: true }).click();
-  const input = () => screen.getByRole("textbox", { name: "Edit comment" });
-  await input().fill("Unsaved words");
-
-  await screen.rerender(
-    timeline(
-      conversation([mine, comment("2", "teammate", "A new comment", "2026-10-01T00:05:00Z")]),
-    ),
-  );
-
-  await expect.element(screen.getByText("2 comments", { exact: true })).toBeVisible();
-  await expect.element(input()).toHaveValue("Unsaved words");
+  await using screen = await render(tab(sparse));
+  await expect.element(screen.getByRole("button", { name: "Hide review text" })).toBeVisible();
+  await expect.element(screen.getByText(sparse.body)).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Hide review text" }));
+  await screen.rerender(tab({ ...sparse, commits: detail.commits.slice(0, 2) }));
+  await expect.element(screen.getByRole("button", { name: "Show review text" })).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Show review text" }));
+  await screen.rerender(tab(sparse));
+  await expect.element(screen.getByRole("button", { name: "Hide review text" })).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Hide description" }));
+  await screen.rerender(tab({ ...sparse, commits: detail.commits.slice(0, 2) }));
+  await screen.rerender(tab(sparse));
+  await expect.element(screen.getByRole("button", { name: "Show description" })).toBeVisible();
 });

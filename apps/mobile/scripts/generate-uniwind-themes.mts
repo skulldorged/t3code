@@ -6,12 +6,13 @@ import tailwindColors from "tailwindcss/colors";
 import {
   MOBILE_DEFAULT_THEME_ID,
   MOBILE_THEME_IDS,
+  T3_CODE_DARK_THEME_COLORS,
+  T3_CODE_LIGHT_THEME_COLORS,
   type MobileThemeId,
 } from "@t3tools/shared/themePalettes";
 
 import {
   createMobileThemeVariables,
-  getMobileThemeColors,
   getMobileThemeVariables,
   DEFAULT_MOBILE_THEME_ID,
   type MobileThemeAppearance,
@@ -184,7 +185,7 @@ const variablesFor = (themeId: MobileThemeId, appearance: MobileThemeAppearance)
 // Profile pages must match Clerk's build-time palette even with a named app theme.
 const clerkColorsFor = (appearance: MobileThemeAppearance) => {
   const variables = createMobileThemeVariables(
-    getMobileThemeColors(DEFAULT_MOBILE_THEME_ID, appearance),
+    appearance === "dark" ? T3_CODE_DARK_THEME_COLORS : T3_CODE_LIGHT_THEME_COLORS,
     appearance,
   );
   return {

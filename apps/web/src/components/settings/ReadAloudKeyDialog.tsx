@@ -153,7 +153,7 @@ export function ReadAloudKeyDialog({
                 </T>
               </p>
             ) : AsyncResult.isFailure(presence) && saved === undefined ? (
-              <Button size="sm" variant="outline" onClick={refresh}>
+              <Button size="sm" variant="secondary" onClick={refresh}>
                 <T>Retry loading API key</T>
               </Button>
             ) : saved === undefined ? (
@@ -277,7 +277,7 @@ export function ReadAloudKeyDialog({
               </Button>
             </div>
           )}
-          <Button type="button" size="sm" variant="outline" disabled={busy} onClick={close}>
+          <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={close}>
             <T>Cancel</T>
           </Button>
           {connected &&

@@ -1,4 +1,5 @@
 import { surfaceShortcutKey } from "~/lib/surfaceShortcutKey";
+import { openLayerMatches } from "../../lib/openLayers";
 
 export const TYPE_TO_FOCUS_EDITABLE_SELECTOR = [
   "input",
@@ -42,7 +43,13 @@ export const TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR = [
 export function eventPathContainsSelector(event: Event, selector: string): boolean {
   const path = event.composedPath();
   if (path.length === 0) {
-    return event.target instanceof Element && event.target.closest(selector) !== null;
+    const target =
+      event.target instanceof Element
+        ? event.target
+        : event.target instanceof Node
+          ? event.target.parentElement
+          : null;
+    return target !== null && target.closest(selector) !== null;
   }
   let lastElement: Element | null = null;
   for (const target of path) {
@@ -57,6 +64,11 @@ export function eventPathContainsSelector(event: Event, selector: string): boole
 }
 
 const SECRET_REQUEST_SELECTOR = '[data-v2-item-type="secret_request"]';
+const TYPE_TO_FOCUS_BLOCKED_SELECTOR = [
+  SECRET_REQUEST_SELECTOR,
+  TYPE_TO_FOCUS_EDITABLE_SELECTOR,
+  TYPE_TO_FOCUS_INTERACTIVE_SELECTOR,
+].join(",");
 const SURFACE_LAUNCHER_KEYS_ATTRIBUTE = "data-surface-launcher-keys";
 const PENDING_USER_INPUT_OPTIONS_ATTRIBUTE = "data-pending-user-input-options";
 
@@ -98,11 +110,9 @@ function isKeyClaimedInPath(event: KeyboardEvent): boolean {
 
 export function shouldRedirectInputToComposer(event: Event): boolean {
   if (event.defaultPrevented) return false;
-  if (eventPathContainsSelector(event, TYPE_TO_FOCUS_EDITABLE_SELECTOR)) return false;
-  // Never persist or send secret-request typing through the composer.
-  if (eventPathContainsSelector(event, SECRET_REQUEST_SELECTOR)) return false;
-  if (eventPathContainsSelector(event, TYPE_TO_FOCUS_INTERACTIVE_SELECTOR)) return false;
-  if (document.querySelector(TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR)) return false;
+  // Never persist or send secret-request, editable, or interactive typing through the composer.
+  if (eventPathContainsSelector(event, TYPE_TO_FOCUS_BLOCKED_SELECTOR)) return false;
+  if (openLayerMatches(TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR)) return false;
   if (document.querySelector('[data-chat-column-maximized-away="true"]')) return false;
   return true;
 }

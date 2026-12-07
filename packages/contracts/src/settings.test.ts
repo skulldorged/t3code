@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import * as Schema from "effect/Schema";
 
-import { DEFAULT_READ_ALOUD_SETTINGS } from "./readAloud.ts";
 import { type CommandId, ProjectId } from "./baseSchemas.ts";
 import {
   ProviderDriverKind,
@@ -9,9 +8,13 @@ import {
   ProviderInstanceId,
 } from "./providerInstance.ts";
 import {
+  ClientSettingsPatch,
   ClientSettingsSchema,
   ClaudeSettings,
   DEFAULT_SERVER_SETTINGS,
+  DEFAULT_LAYOUT_SETTINGS,
+  DEFAULT_LAYOUT_TEMPLATE,
+  ProjectSettingsOverrides,
   requiredScopesForProjectMutation,
   resolveIdleCompaction,
   resolveProjectProviderInstanceEnabled,
@@ -23,6 +26,7 @@ import {
 
 const decodeClientSettings = Schema.decodeUnknownSync(ClientSettingsSchema);
 const encodeClientSettings = Schema.encodeSync(ClientSettingsSchema);
+const decodeClientSettingsPatch = Schema.decodeUnknownSync(ClientSettingsPatch);
 const decodeServerSettings = Schema.decodeUnknownSync(ServerSettings);
 const encodeProviderInstanceEnvironment = Schema.encodeSync(ProviderInstanceEnvironment);
 const decodeProviderInstanceEnvironment = Schema.decodeSync(ProviderInstanceEnvironment);
@@ -35,6 +39,7 @@ const decodeStringOnlyEnvironment = Schema.decodeUnknownSync(
 const decodeServerSettingsPatch = Schema.decodeUnknownSync(ServerSettingsPatch);
 const encodeServerSettings = Schema.encodeSync(ServerSettings);
 const encodeServerSettingsPatch = Schema.encodeSync(ServerSettingsPatch);
+const decodeProjectSettingsOverrides = Schema.decodeUnknownSync(ProjectSettingsOverrides);
 const decodeClaudeSettings = Schema.decodeUnknownSync(ClaudeSettings);
 
 describe("storage cleanup settings", () => {
@@ -168,6 +173,19 @@ describe("resolveIdleCompaction", () => {
       expect(encoded.compactIdleThreads).toBe(mode === "beforeCacheExpires");
       expect(encoded.idleCompaction).toBe(mode);
     }
+  });
+});
+
+describe("ClientSettings surface style", () => {
+  it("falls back to the gradient rim for a saved style that no longer exists", () => {
+    expect(decodeClientSettings({ surfaceStyle: "brutal" }).surfaceStyle).toBe("gradient-rim");
+    expect(decodeClientSettings({ surfaceStyle: "brushed-metal" }).surfaceStyle).toBe(
+      "gradient-rim",
+    );
+  });
+
+  it("rejects unsupported styles in a patch", () => {
+    expect(() => decodeClientSettingsPatch({ surfaceStyle: "brutal" })).toThrow();
   });
 });
 
@@ -320,24 +338,51 @@ describe("server model preferences", () => {
   });
 });
 
-it.each(["chatgpt", "openai"])(
-  "disables retired %s read aloud without resetting other preferences",
-  (provider) => {
+describe("client layout settings", () => {
+  it("preserves absence so old clients can migrate their primary environment's layout", () => {
+    expect(decodeClientSettings({}).layout).toBeUndefined();
+    expect(encodeClientSettings(decodeClientSettings({}))).not.toHaveProperty("layout");
+  });
+
+  it("defaults the remaining fields and round-trips a saved layout", () => {
     const settings = decodeClientSettings({
-      speechCorrectionWord: "correct",
-      readAloud: {
-        ...DEFAULT_READ_ALOUD_SETTINGS,
-        provider,
-        speed: 1.25,
-        backgroundPlayback: false,
-      },
+      layout: { terminalPlacement: "new-column" },
+      pinnedProjectKeys: ["project"],
     });
-    expect(settings.readAloud).toEqual({
-      ...DEFAULT_READ_ALOUD_SETTINGS,
-      provider: "off",
-      speed: 1.25,
-      backgroundPlayback: false,
+    expect(settings).not.toHaveProperty("pinnedProjectKeys");
+    expect(settings.layout).toEqual({
+      ...DEFAULT_LAYOUT_SETTINGS,
+      terminalPlacement: "new-column",
     });
-    expect(settings.speechCorrectionWord).toBe("correct");
-  },
-);
+    expect(decodeClientSettings(encodeClientSettings(settings))).toEqual(settings);
+    expect(
+      decodeClientSettingsPatch({
+        layout: { template: DEFAULT_LAYOUT_TEMPLATE },
+        pinnedProjectKeys: ["project"],
+      }),
+    ).toEqual({
+      layout: { template: DEFAULT_LAYOUT_TEMPLATE },
+    });
+  });
+
+  it.each([{ terminalPlacement: "new-tab" }, { template: "retired-shape" }])(
+    "strips server layout while retaining unknown project override keys: %j",
+    (layout) => {
+      const input = {
+        layout,
+        projectSettingsOverrides: { project: { layout, defaultAutoPull: true } },
+      };
+      const settings = decodeServerSettings(input);
+      expect(settings).not.toHaveProperty("layout");
+      expect(settings.projectSettingsOverrides).toEqual({
+        project: { layout, defaultAutoPull: true },
+      });
+      expect(decodeServerSettingsPatch(input)).toEqual({
+        projectSettingsOverrides: { project: { layout, defaultAutoPull: true } },
+      });
+      expect(decodeProjectSettingsOverrides({ layout, defaultAutoPull: true })).toEqual({
+        defaultAutoPull: true,
+      });
+    },
+  );
+});

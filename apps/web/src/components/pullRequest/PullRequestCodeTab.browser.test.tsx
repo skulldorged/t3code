@@ -336,11 +336,15 @@ async function expectFileHeaderShown(
   container: HTMLElement,
   path: string,
 ) {
-  const header = screen.getByText(path, { exact: true }).first();
-  await expect.element(header).toBeInTheDocument();
+  await expect.element(screen.getByText(path, { exact: true }).first()).toBeInTheDocument();
   await vi.waitFor(() => {
+    const header = screen
+      .getByText(path, { exact: true })
+      .elements()
+      .find((element) => element.checkVisibility());
+    if (!header) throw new Error(`No visible file header for ${path}`);
     const bounds = container.querySelector(".diff-render-surface")!.getBoundingClientRect();
-    const { top, bottom } = header.element().getBoundingClientRect();
+    const { top, bottom } = header.getBoundingClientRect();
     expect(top).toBeGreaterThanOrEqual(bounds.top);
     expect(bottom).toBeLessThanOrEqual(bounds.bottom);
   });
@@ -387,9 +391,15 @@ it("keeps an unfinished inline comment when a background refresh changes another
   const container = document.createElement("div");
   container.className = "flex h-[700px] w-[900px]";
   await using screen = await render(reviewTab(0), { container });
-  const header = screen.getByText("early-0.ts", { exact: true }).first();
-  await expect.element(header).toBeVisible();
-  const root = header.element().getRootNode() as ShadowRoot;
+  const header = await vi.waitFor(() => {
+    const shown = screen
+      .getByText("early-0.ts", { exact: true })
+      .elements()
+      .find((element) => element.checkVisibility());
+    if (!shown) throw new Error("No visible file header for early-0.ts");
+    return shown;
+  });
+  const root = header.getRootNode() as ShadowRoot;
   await userEvent.click(root.querySelector<HTMLElement>('[data-column-number="1"]')!);
   const input = () => screen.getByRole("textbox", { name: "Comment on lines early-0.ts:1" });
   await input().fill("Unsent review note");

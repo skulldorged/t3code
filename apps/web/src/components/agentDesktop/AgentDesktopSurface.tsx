@@ -115,7 +115,7 @@ export function AgentDesktopSurface(props: {
           <span className="flex-1" />
           {control?.canOperate ? (
             <Button
-              variant={youHaveControl ? "outline" : "default"}
+              variant={youHaveControl ? "secondary" : "default"}
               size="xs"
               disabled={control.controller === "another-viewer"}
               onClick={() =>
