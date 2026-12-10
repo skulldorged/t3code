@@ -962,18 +962,18 @@ const EMPTY_THREAD_DRAFT = Object.freeze<ComposerThreadDraftState>({
 function createEmptyThreadDraft(): ComposerThreadDraftState {
   return {
     prompt: "",
-    images: [],
-    files: [],
-    nonPersistedImageIds: [],
-    persistedAttachments: [],
-    terminalContexts: [],
-    previewAnnotations: [],
-    reviewComments: [],
-    threadContexts: [],
-    environmentContexts: [],
-    worthKnowingContexts: [],
+    images: EMPTY_IMAGES,
+    files: EMPTY_FILES,
+    nonPersistedImageIds: EMPTY_IDS,
+    persistedAttachments: EMPTY_PERSISTED_ATTACHMENTS,
+    terminalContexts: EMPTY_TERMINAL_CONTEXTS,
+    previewAnnotations: EMPTY_PREVIEW_ANNOTATIONS,
+    reviewComments: EMPTY_REVIEW_COMMENTS,
+    threadContexts: EMPTY_THREAD_CONTEXTS,
+    environmentContexts: EMPTY_ENVIRONMENT_CONTEXTS,
+    worthKnowingContexts: EMPTY_WORTH_KNOWING_CONTEXTS,
     replyTo: null,
-    modelSelectionByProvider: {},
+    modelSelectionByProvider: EMPTY_MODEL_SELECTION_BY_PROVIDER,
     activeProvider: null,
     runtimeMode: null,
     interactionMode: null,
@@ -1355,7 +1355,10 @@ export function deriveEffectiveComposerModelState(input: {
           input.settings,
           input.providers,
           baseModelCandidate,
-          { preserveUnavailableSelection: preserveThreadModel },
+          {
+            preserveUnavailableSelection: preserveThreadModel,
+            preserveHiddenSelection: preserveThreadModel && input.threadStarted,
+          },
         )
       : null) ??
     // Antigravity has no static model or cross-account catalog fallback.

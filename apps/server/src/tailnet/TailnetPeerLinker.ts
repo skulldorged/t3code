@@ -68,7 +68,6 @@ const make = Effect.gen(function* () {
   });
 
   const reconcile = Effect.gen(function* () {
-    if (!(yield* links.enabled)) return;
     const machines = yield* fleet.machines;
     for (const machine of machines) {
       if (machine.self) continue;

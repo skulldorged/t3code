@@ -107,7 +107,7 @@ function textElementOverflows(
   range: Range,
   recoveredWidth: number,
 ): boolean {
-  if (getComputedStyle(element).position === "absolute") return true;
+  if (getComputedStyle(element).position === "absolute" && element.textContent?.trim()) return true;
   return [element, ...element.querySelectorAll("*")].some((node) => {
     // A range spans laid-out content only; scrollWidth also counts positioned layers
     // such as a link's touch hit area, which overflow without cutting any text.
