@@ -192,7 +192,7 @@ export function ThreadDetailsMachineLoad({
   return (
     <ThreadDetailsSection title={gt`Machine load`} variant="usage">
       {/* One grid, so the meters share a column and every value ends on the same edge. */}
-      <div className="grid grid-cols-[calc(1rem+--spacing(2.5))_max-content_minmax(3rem,1fr)_minmax(0,max-content)] gap-x-2.5">
+      <div className="grid grid-cols-[calc(1rem+--spacing(2.5))_max-content_minmax(1.5rem,1fr)_minmax(0,max-content)] gap-x-2.5">
         <LoadRow
           label={gt({ context: "machine load row label" })`CPU`}
           icon={<CpuIcon className="size-4 shrink-0" aria-hidden />}

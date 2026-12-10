@@ -44,6 +44,7 @@ import { Input } from "~/components/ui/input";
 import { Menu, MenuPopup, MenuRadioGroup, MenuRadioItem } from "~/components/ui/menu";
 import { toastManager } from "~/components/ui/toast";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { writeTextToClipboard } from "~/hooks/useCopyToClipboard";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { m } from "~/i18n/messages";
 import { cn } from "~/lib/utils";
@@ -187,7 +188,7 @@ const historyDeltaOf = (button: number): -1 | 1 | null =>
 /** Browsers may refuse a write that arrives after the key press; a toast button is a fresh gesture. */
 async function copyPageText(text: string) {
   try {
-    await navigator.clipboard.writeText(text);
+    await writeTextToClipboard(text);
   } catch {
     const id = toastManager.add({
       type: "info",
@@ -196,7 +197,7 @@ async function copyPageText(text: string) {
         children: m(msg({ context: "verb, copies text to the clipboard" })`Copy`),
         onClick: () => {
           toastManager.close(id);
-          void navigator.clipboard.writeText(text).catch(() => undefined);
+          void writeTextToClipboard(text).catch(() => undefined);
         },
       },
     });
@@ -272,17 +273,24 @@ export function ServerBrowserSurface(props: {
   const [agentCursor, setAgentCursor] = useState<AgentCursorPlacement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [selectMenu, setSelectMenu] = useState<PreviewStreamSelectMenu | null>(null);
+  const [uploadingChooser, setUploadingChooser] = useState<PreviewStreamFileChooser | null>(null);
+  const fileChooserBusy = fileChooser !== null && uploadingChooser === fileChooser;
   const answerFileChooser = (files: ReadonlyArray<File>) => {
     const chooser = fileChooser;
-    if (!chooser) return;
-    setFileChooser(null);
-    void uploadPreviewStreamFiles(chooser, files).catch((cause: unknown) =>
-      toastManager.add({
-        type: "error",
-        title: gt`Could not send the files to the page`,
-        description: thrownErrorMessage(cause, m) ?? undefined,
-      }),
-    );
+    if (!chooser || fileChooserBusy) return;
+    setUploadingChooser(chooser);
+    // A rejected upload leaves the page's chooser open, so keep offering it until one succeeds.
+    void uploadPreviewStreamFiles(chooser, files)
+      .then(
+        () => setFileChooser((current) => (current === chooser ? null : current)),
+        (cause: unknown) =>
+          toastManager.add({
+            type: "error",
+            title: gt`Could not send the files to the page`,
+            description: thrownErrorMessage(cause, m) ?? undefined,
+          }),
+      )
+      .finally(() => setUploadingChooser((current) => (current === chooser ? null : current)));
   };
   const unauthorizedRef = useRef(0);
   const [accessDenied, setAccessDenied] = useState(false);
@@ -295,6 +303,7 @@ export function ServerBrowserSurface(props: {
   );
   const access = usePreviewStreamAccess(environmentId, { retry: visible && !accessDenied });
   const [hostSetup, setHostSetup] = useState<PreviewStreamHostSetup | null>(null);
+  const [unavailable, setUnavailable] = useState<string | null>(null);
   const pendingMoveRef = useRef<MouseInput | null>(null);
   const pendingWheelRef = useRef<WheelInput | null>(null);
   const inputFrameRef = useRef<number | null>(null);
@@ -559,7 +568,8 @@ export function ServerBrowserSurface(props: {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- opens the preview stream client and paints its frames onto the canvas while visible
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!visible || accessDenied || hostSetup || !access || !cap || !canvas) return;
+    if (!visible || accessDenied || hostSetup || unavailable !== null || !access || !cap || !canvas)
+      return;
     let refreshTimer: ReturnType<typeof setTimeout> | null = null;
     const placement = createFramePlacement(canvas);
     placementRef.current = placement;
@@ -658,6 +668,7 @@ export function ServerBrowserSurface(props: {
           clearInput();
         },
         onHostSetup: setHostSetup,
+        onUnavailable: setUnavailable,
         onUnauthorized: () => {
           const refusals = ++unauthorizedRef.current;
           if (refusals >= MAX_UNAUTHORIZED_REFUSALS) {
@@ -697,6 +708,7 @@ export function ServerBrowserSurface(props: {
     hostSetup,
     tabId,
     threadId,
+    unavailable,
     visible,
   ]);
 
@@ -1154,10 +1166,19 @@ export function ServerBrowserSurface(props: {
               }}
             />
             <div className="flex justify-end gap-2">
-              <Button variant="secondary" size="sm" onClick={() => answerFileChooser([])}>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={fileChooserBusy}
+                onClick={() => answerFileChooser([])}
+              >
                 <T>Cancel</T>
               </Button>
-              <Button size="sm" onClick={() => fileInputRef.current?.click()}>
+              <Button
+                size="sm"
+                disabled={fileChooserBusy}
+                onClick={() => fileInputRef.current?.click()}
+              >
                 {fileChooser.multiple ? <T>Choose files</T> : <T>Choose file</T>}
               </Button>
             </div>
@@ -1250,6 +1271,16 @@ export function ServerBrowserSurface(props: {
           </p>
           <CommandBlock command={hostSetup.command} className="w-full max-w-md text-left" />
           <Button variant="secondary" size="sm" onClick={() => setHostSetup(null)}>
+            <T>Try again</T>
+          </Button>
+        </div>
+      ) : null}
+      {visible && unavailable !== null ? (
+        <div className="visible absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-background p-4 text-center">
+          <p role="alert" className="max-w-sm text-sm text-muted-foreground">
+            {unavailable}
+          </p>
+          <Button variant="secondary" size="sm" onClick={() => setUnavailable(null)}>
             <T>Try again</T>
           </Button>
         </div>

@@ -36,6 +36,7 @@ import {
   selectActiveRightPanel,
   selectActiveRightPanelSurface,
   selectThreadPanelOpen,
+  selectThreadRightPanelState,
   type RightPanelSurface,
   useRightPanelStore,
   withPullRequestUrlHost,
@@ -78,6 +79,7 @@ interface RightPanelActionsInput {
   readonly previewPanelOpen: boolean;
   readonly supportsPullRequests: boolean;
   readonly pullRequestsSurfaceAvailable: boolean;
+  readonly subagentsSurfaceAvailable: boolean;
   readonly onDiffPanelOpen: (() => void) | undefined;
 }
 
@@ -113,6 +115,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     previewPanelOpen,
     supportsPullRequests,
     pullRequestsSurfaceAvailable,
+    subagentsSurfaceAvailable,
     onDiffPanelOpen,
   } = input;
 
@@ -125,7 +128,12 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   );
   const openPreview = useAtomCommand(previewEnvironment.open, { reportFailure: false });
   const onToggleDiff = () => {
-    if (!activeThreadRef) return;
+    if (!activeThreadRef) return false;
+    const { surfaces } = selectThreadRightPanelState(
+      useRightPanelStore.getState().byThreadKey,
+      activeThreadRef,
+    );
+    if (!diffAvailable && !surfaces.some((surface) => surface.kind === "diff")) return false;
     toggleThreadSurfaceTab(activeThreadRef, "diff", () => {
       const isDiffOpen =
         diffOpen ||
@@ -186,6 +194,11 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     if (!activeThreadRef || !pullRequestsSurfaceAvailable) return;
     useRightPanelStore.getState().open(activeThreadRef, "pull-requests");
   };
+  const addSubagentsSurface = () => {
+    if (!activeThreadRef || !subagentsSurfaceAvailable) return;
+    useRightPanelStore.getState().open(activeThreadRef, "subagents");
+  };
+  const addSubagentsSurfaceStable = useStableCallback(addSubagentsSurface);
   const addDeviceSurface = () => {
     if (!activeThreadRef) return;
     if (needsDeviceSetup(readLoadedDeviceState(activeThreadRef.environmentId), serverSettings)) {
@@ -364,6 +377,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
 
   return {
     shortcuts,
+    addSubagentsSurfaceStable,
     duplicateBrowserSurfaceStable,
     onOpenToolDiffStable,
     openChangesFromThreadPanelStable,

@@ -15,6 +15,17 @@ interface ContextMenuIconNode {
 type ContextMenuIconRegistry = Readonly<Record<string, ReadonlyArray<ContextMenuIconNode>>>;
 
 const CONTEXT_MENU_ICON_PATHS: ContextMenuIconRegistry = {
+  "list-tree": [
+    { tag: "path", attrs: { d: "M21 12h-8" } },
+    { tag: "path", attrs: { d: "M21 6H8" } },
+    { tag: "path", attrs: { d: "M21 18h-8" } },
+    { tag: "path", attrs: { d: "M3 6v4c0 1.1.9 2 2 2h3" } },
+    { tag: "path", attrs: { d: "M3 10v6c0 1.1.9 2 2 2h3" } },
+  ],
+  ungroup: [
+    { tag: "rect", attrs: { width: "8", height: "6", x: "5", y: "4", rx: "1" } },
+    { tag: "rect", attrs: { width: "8", height: "6", x: "11", y: "14", rx: "1" } },
+  ],
   "app-window": [
     { tag: "rect", attrs: { x: "2", y: "4", width: "20", height: "16", rx: "2" } },
     { tag: "path", attrs: { d: "M10 4v4" } },

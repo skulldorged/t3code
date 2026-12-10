@@ -33,6 +33,7 @@ function menuSymbolName(icon: AppSymbolName): string {
 export function ThreadHeader(props: {
   readonly title: string;
   readonly subtitle: string;
+  readonly subtitleAccent?: boolean;
   readonly gitControls: ThreadGitControlsProps;
   readonly onReturnToThread?: () => void;
   readonly draft?: boolean;
@@ -41,11 +42,13 @@ export function ThreadHeader(props: {
   readonly inspectorMode: ThreadInspectorMode | null;
   readonly onOpenFilesInspector: () => void;
   readonly activityAction?: AppBarAction | null;
+  readonly hasSubagents?: boolean;
+  readonly onOpenAgentsInspector?: () => void;
 }) {
   const gt = useGT();
   const m = useMessages();
   const goBack = useWorkspaceBackNavigation();
-  const { layout, toggleAuxiliaryPane, startNewTask } = useAdaptiveWorkspaceLayout();
+  const { layout, toggleAuxiliaryPane } = useAdaptiveWorkspaceLayout();
   const { panes } = useWorkspacePaneState();
   const gitMenu = useThreadGitMenuDefinition(props.gitControls);
   const terminalMenu = threadTerminalMenu(props.gitControls, m);
@@ -54,19 +57,40 @@ export function ThreadHeader(props: {
   const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor, { reportFailure: false });
   const filesVisible = props.inspectorMode === "files" && panes.auxiliaryPaneVisible;
-  const primaryActions: AppBarAction[] = props.hasThreadCwd
-    ? [
-        {
-          accessibilityLabel: filesVisible ? gt`Close files` : gt`Open files`,
-          icon: "folder",
-          selected: filesVisible,
-          disabled: !props.gitControls.canOpenFiles,
-          separateBackground: false,
-          onPress: filesVisible ? toggleAuxiliaryPane : props.onOpenFilesInspector,
-        },
-      ]
-    : [];
-  if (props.activityAction) primaryActions.push(props.activityAction);
+  const agentsVisible = props.inspectorMode === "agents" && panes.auxiliaryPaneVisible;
+  const primaryActions: AppBarAction[] = [];
+  if (props.hasThreadCwd) {
+    primaryActions.push({
+      accessibilityLabel: filesVisible ? gt`Close files` : gt`Open files`,
+      icon: "folder",
+      selected: filesVisible,
+      disabled: !props.gitControls.canOpenFiles,
+      separateBackground: false,
+      onPress: filesVisible ? toggleAuxiliaryPane : props.onOpenFilesInspector,
+    });
+  }
+  // The activity button covers agents, side chats and previews; where an inspector pane can show
+  // them it opens there, and agents alone get their own button when nothing else is active.
+  const openAgentsInspector = props.onOpenAgentsInspector;
+  if (props.activityAction) {
+    primaryActions.push(
+      openAgentsInspector
+        ? {
+            ...props.activityAction,
+            selected: agentsVisible,
+            onPress: agentsVisible ? toggleAuxiliaryPane : openAgentsInspector,
+          }
+        : props.activityAction,
+    );
+  } else if (props.hasSubagents && openAgentsInspector) {
+    primaryActions.push({
+      accessibilityLabel: gt`Agents`,
+      icon: "person.2",
+      selected: agentsVisible,
+      separateBackground: false,
+      onPress: agentsVisible ? toggleAuxiliaryPane : openAgentsInspector,
+    });
+  }
   const overflowActions: AppBarAction[] = [];
   if (props.cwd && serverConfig?.availableEditors.includes("devin")) {
     overflowActions.push({
@@ -127,8 +151,8 @@ export function ThreadHeader(props: {
     <AppBar
       title={props.title}
       subtitle={props.subtitle}
+      subtitleAccent={props.subtitleAccent}
       onBackToList={goBack}
-      onCompose={props.draft ? undefined : startNewTask}
       backInSplitView={
         props.onReturnToThread
           ? {

@@ -1009,7 +1009,7 @@ function CheckoutGitActionsControl({
     }
     const target = joinDiffFilePath(workingTreeRoot, filePath);
     void (async () => {
-      const result = await openInPreferredEditor(target);
+      const result = await openInPreferredEditor(target, { exactPath: true });
       if (result._tag === "Success" || isAtomCommandInterrupted(result)) {
         return;
       }
@@ -1510,8 +1510,13 @@ function CheckoutGitActionsControl({
                   {changesBaseLabel}
                 </SharedTooltipTrigger>
               ) : null}
-              <span className="ms-auto flex shrink-0 items-baseline gap-2 ps-2 font-mono tabular-nums">
+              <span
+                role="group"
+                aria-label={gt`${{ additions: changesTotals?.insertions ?? 0 }} additions, ${{ deletions: changesTotals?.deletions ?? 0 }} deletions`}
+                className="ms-auto flex shrink-0 items-baseline gap-2 ps-2 font-mono tabular-nums"
+              >
                 <span
+                  aria-hidden="true"
                   className={
                     changesTotals?.insertions ? "text-diff-addition" : "text-muted-foreground"
                   }
@@ -1519,6 +1524,7 @@ function CheckoutGitActionsControl({
                   +{formatDiffCount(changesTotals?.insertions ?? 0)}
                 </span>
                 <span
+                  aria-hidden="true"
                   className={
                     changesTotals?.deletions ? "text-diff-deletion" : "text-muted-foreground"
                   }

@@ -12,7 +12,6 @@ import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environ
 import {
   deriveWorkflowGroups,
   projectedSubagentsToRuntime,
-  type RuntimeSubagent,
 } from "@t3tools/client-runtime/state/subagentRuntime";
 import { formatSubagentDisplayTitle } from "@t3tools/client-runtime/state/subagent-display";
 import {
@@ -30,12 +29,12 @@ import {
   type ThreadRelationshipEdge,
   type ThreadRelationshipWalkRow,
 } from "@t3tools/client-runtime/state/thread-relationships";
+import { partitionProjectionSubagents } from "@t3tools/client-runtime/state/thread-subagents";
 import {
   canDetachThreadProviderSession,
   resolveLatestMergeBackRun,
 } from "@t3tools/client-runtime/state/thread-workflows";
 import {
-  isOrchestrationV2WorkActive,
   isProviderNativeSubagentThread,
   NodeId,
   type EnvironmentId,
@@ -58,6 +57,7 @@ import {
   GitForkIcon,
   HistoryIcon,
   MessagesSquareIcon,
+  PanelRightIcon,
   SquareIcon,
   UnplugIcon,
 } from "lucide-react";
@@ -99,8 +99,10 @@ import { useEnvironmentQuery } from "../../state/query";
 import { AgentElapsed } from "./AgentElapsed";
 import { ThreadRelationshipIcon, threadRelationshipStatusLabel } from "./ThreadRelationshipIcon";
 import { ThreadLineageWorkflowRow } from "./ThreadLineageWorkflowRow";
+import { reconcileProjectedSubagent } from "./threadSubagentsPanel.logic";
 import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
 import { openSideThread } from "../../lib/sideChatPane";
+import { useRightPanelStore } from "../../rightPanelStore";
 
 import { Menu, MenuItem, MenuItemLabel, MenuPopup, MenuTrigger } from "../ui/menu";
 import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from "../ui/tooltip";
@@ -324,37 +326,6 @@ function LineageSubagentTooltip({
       childThread={child}
     />
   );
-}
-
-function currentSubagent<Agent extends RuntimeSubagent>(
-  agent: Agent | undefined,
-  childThread: OrchestrationV2ThreadShell | null | undefined,
-): Agent | undefined {
-  if (!agent || !childThread || isOrchestrationV2WorkActive(agent.status)) return agent;
-  const liveStatus =
-    childThread.activityRunStatus ?? (childThread.status === "queued" ? "queued" : null);
-  const newerRun =
-    childThread.latestRunRequestedAt &&
-    DateTime.toEpochMillis(childThread.latestRunRequestedAt) >
-      Date.parse(agent.completedAt ?? agent.startedAt ?? agent.updatedAt);
-  if (!liveStatus && !newerRun) return agent;
-  const status = liveStatus ?? childThread.status;
-  const startedAt = liveStatus ? childThread.activityRunStartedAt : childThread.latestRunStartedAt;
-  const completedAt = liveStatus ? null : childThread.latestRunCompletedAt;
-  return {
-    ...agent,
-    status:
-      status === "preparing" || status === "starting" || status === "queued"
-        ? "pending"
-        : status === "rolled_back"
-          ? "interrupted"
-          : status,
-    startedAt: startedAt ? DateTime.formatIso(startedAt) : null,
-    completedAt: completedAt ? DateTime.formatIso(completedAt) : null,
-    progress: null,
-    result: null,
-    error: null,
-  };
 }
 
 /**
@@ -814,6 +785,7 @@ function useThreadLineage(props: {
         agent.childThreadId === null &&
         agent.status === "running",
     ).length ?? 0;
+  const hasProjectionSubagents = partitionProjectionSubagents(projection).eligible.length > 0;
 
   // Idle children can be omitted from the shell; opening one loads its own detail.
   // A child opens as a ghost tab beside this thread's tab; the parent opens as any thread does.
@@ -953,6 +925,7 @@ function useThreadLineage(props: {
       ...sideChats.filter(({ edge }) => edge.status !== "running"),
     ],
     unlinkedRunningCount,
+    hasProjectionSubagents,
     mergeTargetThreadId,
     latestMergeBackRun,
     canMerge,
@@ -1005,6 +978,7 @@ export function ThreadRelationshipsPanel(props: {
     groups,
     sideChats,
     unlinkedRunningCount,
+    hasProjectionSubagents,
     mergeTargetThreadId,
     latestMergeBackRun,
     canMerge,
@@ -1035,6 +1009,7 @@ export function ThreadRelationshipsPanel(props: {
   const hasRelatives =
     delegatedFrom !== undefined ||
     groups.some((group) => group.rows.length > 0) ||
+    hasProjectionSubagents ||
     unlinkedRunningCount > 0;
   const lineageVisible = (props.showLineage ?? true) && currentThread !== undefined && hasRelatives;
   const sideChatsVisible = (props.showSideChats ?? true) && sideChats.length > 0;
@@ -1069,7 +1044,9 @@ export function ThreadRelationshipsPanel(props: {
     const projectedAgent = isSubagent && !isParent ? subagentsByThreadId.get(threadId) : undefined;
     const workflowGroup =
       projectedAgent === undefined ? undefined : workflowGroupsById.get(projectedAgent.id);
-    const agent = workflowGroup ? projectedAgent : currentSubagent(projectedAgent, childThread);
+    const agent = workflowGroup
+      ? projectedAgent
+      : (reconcileProjectedSubagent(projectedAgent, childThread) ?? undefined);
     const failed = rowStatus === "failed" || rowStatus === "error";
     // A child agent shows its state; parents, forks and transfers are named on the second line.
     const childAgent = isSubagent && !isParent;
@@ -1376,6 +1353,10 @@ export function ThreadRelationshipsPanel(props: {
     groups.reduce((sum, group) => sum + group.rows.length, 0) +
     unlinkedRunningCount;
 
+  const hasSubagents =
+    groups.some((group) => group.id !== "related" && group.rows.length > 0) ||
+    hasProjectionSubagents;
+
   return (
     <TooltipProvider>
       {lineageVisible ? (
@@ -1388,22 +1369,41 @@ export function ThreadRelationshipsPanel(props: {
           }
           collapsedSummary={lineageItemCount > 0 ? lineageItemCount : undefined}
           action={
-            canDetach ? (
-              <Menu>
-                <MenuTrigger
-                  render={<ThreadDetailsControl part="icon" aria-label={gt`Lineage actions`} />}
-                >
-                  <EllipsisIcon />
-                </MenuTrigger>
-                <MenuPopup align="end">
-                  <MenuItem disabled={busyAction !== null} onClick={() => void detach()}>
-                    <UnplugIcon />
-                    <MenuItemLabel>
-                      <T>Disconnect agent session</T>
-                    </MenuItemLabel>
-                  </MenuItem>
-                </MenuPopup>
-              </Menu>
+            hasSubagents || canDetach ? (
+              <>
+                {hasSubagents ? (
+                  <SharedTooltipTrigger
+                    render={
+                      <ThreadDetailsControl
+                        part="icon"
+                        aria-label={gt`Open subagents in panel`}
+                        onClick={() => useRightPanelStore.getState().open(ref, "subagents")}
+                      />
+                    }
+                    label={gt`Open subagents in panel`}
+                    side="left"
+                  >
+                    <PanelRightIcon />
+                  </SharedTooltipTrigger>
+                ) : null}
+                {canDetach ? (
+                  <Menu>
+                    <MenuTrigger
+                      render={<ThreadDetailsControl part="icon" aria-label={gt`Lineage actions`} />}
+                    >
+                      <EllipsisIcon />
+                    </MenuTrigger>
+                    <MenuPopup align="end">
+                      <MenuItem disabled={busyAction !== null} onClick={() => void detach()}>
+                        <UnplugIcon />
+                        <MenuItemLabel>
+                          <T>Disconnect agent session</T>
+                        </MenuItemLabel>
+                      </MenuItem>
+                    </MenuPopup>
+                  </Menu>
+                ) : null}
+              </>
             ) : undefined
           }
           data-thread-relationships-panel

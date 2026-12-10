@@ -6,7 +6,18 @@ const MAX_SLIDE_ROWS = 1.5;
 // Fades clone removed rows and animate clones and entries; intervening layout reads force reflows.
 const MAX_FADED_ROWS_PER_UPDATE = 40;
 
-type RowPosition = { top: number; left: number; width: number; height: number };
+type RowPosition = {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+  section: string | undefined;
+};
+
+// Starting or finishing a run can carry a row across the whole list, so it fades out at its old
+// place and in at its new one instead of sliding.
+const crossesWorking = (from: RowPosition, to: RowPosition) =>
+  from.section !== to.section && (from.section === "working" || to.section === "working");
 
 const motions = new WeakMap<Element, { scrolled(): void }>();
 
@@ -226,33 +237,42 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
               left: node.offsetLeft,
               width: node.offsetWidth,
               height: node.offsetHeight,
+              section: node.dataset.sidebarSection,
             },
           ]),
       );
-      let fadeCount = 0;
-      if (positions !== null) {
-        for (const [node, position] of positions) {
-          if (!next.has(node) && position.height > 0) fadeCount++;
-        }
-        for (const [node, position] of next) {
-          if (!positions.has(node) && position.height > 0) fadeCount++;
-        }
-      }
       const nextOrder = [...next.keys()];
       const oldOrder = positions === null ? [] : [...positions.keys()];
-      const crossing = crossingRows(nextOrder, new Map(oldOrder.map((n, i) => [n, i] as const)));
-      for (const [node, position] of next) {
-        const previousTop = positions?.get(node)?.top;
-        if (
-          previousTop !== undefined &&
-          position.height > 0 &&
-          Math.abs(previousTop + remainingOffset(node) - position.top) >
-            position.height * MAX_SLIDE_ROWS
-        ) {
-          crossing.add(node);
+      // Rows that fade out and back in instead of moving.
+      const crossed = new Set<HTMLElement>();
+      let fadeCount = 0;
+      if (positions !== null) {
+        for (const node of crossingRows(
+          nextOrder,
+          new Map(oldOrder.map((n, i) => [n, i] as const)),
+        )) {
+          crossed.add(node);
+        }
+        for (const [node, position] of next) {
+          const previous = positions.get(node);
+          if (previous === undefined) continue;
+          if (
+            crossesWorking(previous, position) ||
+            (position.height > 0 &&
+              Math.abs(previous.top + remainingOffset(node) - position.top) >
+                position.height * MAX_SLIDE_ROWS)
+          ) {
+            crossed.add(node);
+          }
+        }
+        for (const [node, position] of positions) {
+          if ((!next.has(node) || crossed.has(node)) && position.height > 0) fadeCount++;
+        }
+        for (const [node, position] of next) {
+          if ((!positions.has(node) || crossed.has(node)) && position.height > 0) fadeCount++;
         }
       }
-      fadeCount += crossing.size * 2;
+      const kept = (node: HTMLElement) => next.has(node) && !crossed.has(node);
       const shouldAnimate =
         animate &&
         positions !== null &&
@@ -267,7 +287,6 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
           shift = scroller.scrollTop - scrollTop;
       }
       const movedDelta = new Map<HTMLElement, number>();
-      const stays = (node: HTMLElement) => next.has(node) && !crossing.has(node);
       const ridingDelta = (
         order: readonly HTMLElement[],
         index: number,
@@ -284,20 +303,20 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
       if (!shouldAnimate) clearFades();
       else {
         for (const [node, position] of next) {
-          const previousTop = positions!.get(node)?.top;
-          if (
-            previousTop === undefined ||
-            previousTop + shift === position.top ||
-            crossing.has(node)
-          ) {
-            continue;
-          }
+          const previousTop = crossed.has(node) ? undefined : positions!.get(node)?.top;
+          if (previousTop === undefined || previousTop + shift === position.top) continue;
           movedDelta.set(node, previousTop + remainingOffset(node) - position.top + shift);
         }
         for (const [node, position] of positions!) {
-          if (stays(node)) continue;
-          const delta = ridingDelta(oldOrder, oldOrder.indexOf(node), stays);
+          if (kept(node)) continue;
+          const delta = ridingDelta(oldOrder, oldOrder.indexOf(node), kept);
           fadeOut(node, position, delta === undefined ? rowTravel(position.height) : -delta, shift);
+        }
+        // The clones above read these animations, so they stop only now.
+        for (const node of crossed) {
+          cancel(node);
+          entering.get(node)?.animation.cancel();
+          entering.delete(node);
         }
       }
       for (const [node, entry] of entering) {
@@ -313,15 +332,12 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
         for (const [index, node] of nextOrder.entries()) {
           const position = next.get(node)!;
           const previousTop = positions!.get(node)?.top;
-          if (previousTop === undefined || crossing.has(node)) {
-            cancel(node);
-            entering.get(node)?.animation.cancel();
-            entering.delete(node);
+          if (previousTop === undefined || crossed.has(node)) {
             if (position.height > 0) {
               const delta = ridingDelta(
                 nextOrder,
                 index,
-                (n) => positions!.has(n) && !crossing.has(n),
+                (n) => positions!.has(n) && !crossed.has(n),
               );
               const travel = delta === undefined ? -rowTravel(position.height) : delta - shift;
               const animation = node.animate(

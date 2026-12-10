@@ -5,10 +5,7 @@ import {
   resolveProviderInstanceDisplayName,
   shouldShowInstanceBadge,
 } from "@t3tools/client-runtime/state/provider-instance-display";
-import {
-  resolveSubagentMetadata,
-  subagentCardDetail,
-} from "@t3tools/client-runtime/state/subagent-display";
+import { resolveSubagentMetadata } from "@t3tools/client-runtime/state/subagent-display";
 import { isActiveSubagentStatus } from "@t3tools/client-runtime/state/subagentRuntime";
 import { formatSubagentEffort } from "@t3tools/client-runtime/state/thread-execution";
 import type { EnvironmentId, OrchestrationV2Subagent } from "@t3tools/contracts";
@@ -33,7 +30,6 @@ type SubagentRowSubagent = Pick<
   | "childThreadId"
   | "model"
   | "modelSelection"
-  | "driver"
   | "providerInstanceId"
   | "title"
   | "prompt"
@@ -41,7 +37,9 @@ type SubagentRowSubagent = Pick<
   | "progress"
   | "result"
   | "remoteChild"
->;
+> & {
+  readonly driver?: OrchestrationV2Subagent["driver"] | undefined;
+};
 
 export function SubagentRow(props: {
   readonly environmentId: EnvironmentId;
@@ -56,7 +54,7 @@ export function SubagentRow(props: {
     props.canOpenRemote,
     messages,
   );
-  const detail = subagentCardDetail(presentation.detail);
+  const detail = presentation.detail;
   return (
     <View className="flex-row gap-3">
       <View className="h-5 justify-center">
@@ -116,14 +114,25 @@ export function SubagentRow(props: {
   );
 }
 
-function useSubagentProviderPresentation(
+function SubagentMetadata(props: {
+  readonly environmentId: EnvironmentId;
+  readonly subagent: SubagentRowSubagent;
+}) {
+  return (
+    <View className="min-w-0 flex-row items-center gap-1.5">
+      <SubagentMetadataSegments {...props} />
+    </View>
+  );
+}
+
+/**
+ * The provider instance a subagent runs on. A task in a linked environment runs a provider
+ * instance of that environment, and its own driver is only a "remote" label.
+ */
+export function useSubagentProvider(
   environmentId: EnvironmentId,
-  subagent: Pick<
-    SubagentRowSubagent,
-    "driver" | "model" | "modelSelection" | "providerInstanceId" | "remoteChild"
-  >,
+  subagent: Pick<SubagentRowSubagent, "providerInstanceId" | "remoteChild" | "driver">,
 ) {
-  // A task in a linked environment runs a provider instance of that environment.
   const config = useEnvironmentServerConfig(subagent.remoteChild?.environmentId ?? environmentId);
   const providers = (config?.providers ?? []).map((candidate) => {
     const rawConfig = config?.settings.providerInstances[candidate.instanceId]?.config;
@@ -142,36 +151,43 @@ function useSubagentProviderPresentation(
   const provider = providers.find(
     (candidate) => candidate.instanceId === subagent.providerInstanceId,
   );
-  const showBadge = provider !== undefined && shouldShowInstanceBadge(provider, providers);
-  // A remote task's own driver is only a "remote" label.
-  const driver =
-    provider?.driver ?? (subagent.remoteChild === undefined ? subagent.driver : undefined);
-  const modelSlug = subagent.model ?? subagent.modelSelection?.model ?? null;
-  const catalogModel =
-    modelSlug === null
-      ? undefined
-      : provider?.models.find((candidate) => candidate.slug === modelSlug);
-  const shortModelName =
-    modelSlug === null
-      ? null
-      : ((catalogModel ? resolveModelShortName(catalogModel, provider?.driver) : undefined) ??
-        catalogModel?.name ??
-        formatModelSlugName(modelSlug));
-  const effort = formatSubagentEffort({
-    modelSlug,
-    modelSelection: subagent.modelSelection,
-    provider,
-  });
   return {
     provider,
-    showBadge,
-    driver,
-    compactModelLabel: shortModelName
-      ? effort
-        ? `${shortModelName} ${effort}`
-        : shortModelName
-      : null,
+    showBadge: provider !== undefined && shouldShowInstanceBadge(provider, providers),
+    driver: provider?.driver ?? (subagent.remoteChild === undefined ? subagent.driver : undefined),
   };
+}
+
+export type SubagentProvider = ReturnType<typeof useSubagentProvider>;
+
+/** The provider's icon, then its name and the given labels as one truncating line. */
+export function SubagentProviderSegment(props: {
+  readonly provider: SubagentProvider;
+  readonly labels: ReadonlyArray<string>;
+}) {
+  const { provider, showBadge, driver } = props.provider;
+  const name = provider ? resolveProviderInstanceDisplayName(provider) : null;
+  return (
+    <View className="min-w-0 shrink flex-row items-center gap-1.5">
+      {showBadge && provider ? (
+        <ProviderInstanceIcon
+          provider={provider.driver}
+          iconUrl={provider.iconUrl}
+          size={12}
+          displayName={resolveProviderInstanceDisplayName(provider)}
+          accentColor={provider.accentColor}
+          showBadge
+        />
+      ) : driver === undefined ? (
+        <SymbolView name="robot" size={11} tintColorClassName="accent-icon-muted" />
+      ) : (
+        <ProviderIcon provider={driver} iconUrl={provider?.iconUrl} size={12} />
+      )}
+      <Text className="min-w-0 shrink text-xs text-foreground-muted" numberOfLines={1}>
+        {[...(name === null ? [] : [name]), ...props.labels].join(" · ")}
+      </Text>
+    </View>
+  );
 }
 
 function SubagentStatusGlyph({ status }: { readonly status: OrchestrationV2Subagent["status"] }) {
@@ -219,10 +235,8 @@ export function SubagentTimelineRow(props: {
     props.canOpenRemote,
     messages,
   );
-  const { provider, showBadge, driver, compactModelLabel } = useSubagentProviderPresentation(
-    props.environmentId,
-    props.subagent,
-  );
+  const { provider, showBadge, driver } = useSubagentProvider(props.environmentId, props.subagent);
+  const compactModelLabel = compactSubagentModelLabel(props.subagent, provider);
   return (
     <View className="min-w-0 flex-1 flex-row items-center gap-2 pr-1">
       <WorkLogIconSlot>
@@ -272,13 +286,34 @@ export function SubagentTimelineRow(props: {
   );
 }
 
-function SubagentMetadata(props: {
+function compactSubagentModelLabel(
+  subagent: Pick<SubagentRowSubagent, "model" | "modelSelection">,
+  provider: SubagentProvider["provider"],
+): string | null {
+  const modelSlug = subagent.model ?? subagent.modelSelection?.model ?? null;
+  if (modelSlug === null) return null;
+  const catalogModel = provider?.models.find((candidate) => candidate.slug === modelSlug);
+  const shortModelName =
+    (catalogModel ? resolveModelShortName(catalogModel, provider?.driver) : undefined) ??
+    catalogModel?.name ??
+    formatModelSlugName(modelSlug);
+  const effort = formatSubagentEffort({
+    modelSlug,
+    modelSelection: subagent.modelSelection,
+    provider,
+  });
+  return effort ? `${shortModelName} ${effort}` : shortModelName;
+}
+
+/** Provider, model and workspace, as segments of a metadata line the caller lays out. */
+export function SubagentMetadataSegments(props: {
   readonly environmentId: EnvironmentId;
   readonly subagent: SubagentRowSubagent;
 }) {
   const { environmentId, subagent } = props;
   const messages = useMessages();
-  const { provider, showBadge, driver } = useSubagentProviderPresentation(environmentId, subagent);
+  const subagentProvider = useSubagentProvider(environmentId, subagent);
+  const { provider } = subagentProvider;
   const parent = useThreadShell(scopeThreadRef(environmentId, subagent.threadId))?.source;
   const child = useThreadShell(
     subagent.childThreadId === null ? null : scopeThreadRef(environmentId, subagent.childThreadId),
@@ -303,26 +338,11 @@ function SubagentMetadata(props: {
   const branchLabel = messages(msg({ context: "field label" })`Branch`);
   const effort = formatSubagentEffort({ modelSlug, modelSelection: selection, provider });
   return (
-    <View className="min-w-0 flex-row items-center gap-1.5">
-      {showBadge && provider !== undefined ? (
-        <ProviderInstanceIcon
-          provider={provider.driver}
-          iconUrl={provider.iconUrl}
-          size={12}
-          displayName={resolveProviderInstanceDisplayName(provider)}
-          accentColor={provider.accentColor}
-          showBadge
-        />
-      ) : driver === undefined ? (
-        <SymbolView name="robot" size={11} tintColorClassName="accent-icon-muted" />
-      ) : (
-        <ProviderIcon provider={driver} iconUrl={provider?.iconUrl} size={12} />
-      )}
-      <Text className="min-w-0 shrink text-xs text-foreground-muted" numberOfLines={1}>
-        {provider ? `${resolveProviderInstanceDisplayName(provider)} · ` : ""}
-        {modelLabel}
-        {effort ? ` · ${effort}` : ""}
-      </Text>
+    <>
+      <SubagentProviderSegment
+        provider={subagentProvider}
+        labels={[modelLabel, ...(effort ? [effort] : [])]}
+      />
       {workspace.map(({ label, value }) => (
         // Preserve the label against flattening without making it a separate accessibility stop.
         <View
@@ -342,6 +362,6 @@ function SubagentMetadata(props: {
           </Text>
         </View>
       ))}
-    </View>
+    </>
   );
 }

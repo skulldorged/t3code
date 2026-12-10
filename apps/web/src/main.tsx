@@ -6,7 +6,7 @@ import "./index.css";
 
 import { isSelfHostedConnect, selfHostedAuth } from "./cloud/selfHostedAuth";
 import { trackKeyboardLayout } from "./keyboardLayout";
-import { hasCloudPublicConfig } from "./cloud/publicConfig";
+import { hasCloudPublicConfig, resolveCloudPublicConfig } from "./cloud/publicConfig";
 import { isElectron } from "./env";
 import { startAppServices } from "./appInit";
 import { AppRoot } from "./AppRoot";
@@ -21,17 +21,17 @@ import.meta.hot?.dispose(stopTrackingKeyboardLayout);
 const router = startAppServices();
 startSurfaceGrainTiles();
 
-const clerkPublishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY as string | undefined;
+const cloudConfig = resolveCloudPublicConfig();
+const { clerkPublishableKey } = cloudConfig;
 
 // Split by runtime to keep Clerk out of local startup and clerk-js out of browser builds.
-const managedAuthShellModule =
-  isSelfHostedConnect() && hasCloudPublicConfig()
+const managedAuthShellModule = hasCloudPublicConfig(cloudConfig)
+  ? cloudConfig.authMode === "self-hosted"
     ? import("./cloud/SelfHostedAuthShell")
-    : clerkPublishableKey && hasCloudPublicConfig()
-      ? isElectron
-        ? import("./components/clerk/ElectronManagedAuthShell")
-        : import("./components/clerk/BrowserManagedAuthShell")
-      : null;
+    : isElectron
+      ? import("./components/clerk/ElectronManagedAuthShell")
+      : import("./components/clerk/BrowserManagedAuthShell")
+  : null;
 
 const initialRouteLoad = router.load();
 if (isElectron) {

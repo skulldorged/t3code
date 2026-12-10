@@ -112,7 +112,7 @@ function LinkPullRequestPreview({
   const messages = useMessages();
   // Typing a URL resolves a new number per keystroke; only ask the host once it settles.
   const settledUrl = useDebouncedValue(link.url, 300);
-  const target = usePullRequestPreviewTarget(environmentId, settledUrl);
+  const target = usePullRequestPreviewTarget(environmentId, settledUrl, undefined);
   const preview = useEnvironmentQuery(
     target !== null && settledUrl === link.url ? linkedPullRequestDetailAtom(target) : null,
   ).data;

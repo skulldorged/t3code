@@ -1,4 +1,5 @@
 import {
+  Bot,
   ChevronDown,
   FileDiff,
   Files,
@@ -53,6 +54,7 @@ export type LauncherSurfaceKind =
   | "pull-request"
   | "pull-requests"
   | "device"
+  | "subagents"
   | "side-chat";
 
 const LAUNCHER_SHORTCUT_BLOCKING_LAYERS = [
@@ -119,6 +121,13 @@ export const SURFACE_LAUNCHER_ENTRIES: ReadonlyArray<{
     icon: PullRequestGlyph.link,
     shortcut: "L",
     hint: msg("No linked items available."),
+  },
+  {
+    kind: "subagents",
+    label: msg("Subagents"),
+    icon: Bot,
+    shortcut: "A",
+    hint: msg("This thread has no subagents yet."),
   },
   {
     kind: "side-chat",

@@ -84,7 +84,17 @@ import {
   useServerConfigs,
   useQuietThreadShell,
   useQuietThreadProjection,
+  useDescendantSubagentShells,
+  useReopenedRemoteTasks,
 } from "../state/entities";
+import {
+  filterNonRolledBackSubagentShells,
+  hasAnyThreadSubagents,
+  partitionProjectionSubagents,
+} from "@t3tools/client-runtime/state/thread-subagents";
+import { subagentRequest } from "@t3tools/client-runtime/state/threads";
+import { hasActiveFamilySubagents } from "./chat/threadSubagentsPanel.logic";
+import { ThreadSubagentsPanel } from "./chat/ThreadSubagentsPanel";
 import { useAgentDesktopState } from "../state/agentDesktop";
 import { deviceEnvironment } from "../state/device";
 import { previewEnvironment } from "../state/preview";
@@ -267,6 +277,49 @@ export function useThreadSurfaceOpeners(threadRef: ScopedThreadRef) {
   });
   const serverConfigLoaded = context.serverConfig !== null;
   const shell = context.serverThread;
+  const { eligible: projectedSubagents, rolledBackOnlyChildThreadIds } =
+    partitionProjectionSubagents(projection ?? null);
+  const pendingSubagentTasks = (shell?.pendingBackgroundTasks ?? []).flatMap((task) =>
+    task.kind === "subagent" ? [task] : [],
+  );
+  const rawChildSubagentShells = useDescendantSubagentShells(context.isServerThread ? ref : null);
+  const childSubagentShells = filterNonRolledBackSubagentShells(
+    rawChildSubagentShells,
+    rolledBackOnlyChildThreadIds,
+  );
+  const reopenedRemoteTasks = useReopenedRemoteTasks(context.isServerThread ? ref : null);
+  const hasActiveSubagents = hasActiveFamilySubagents({
+    projectedSubagents,
+    pendingSubagentTasks,
+    runningSubagentCount: shell?.runningSubagentCount ?? 0,
+    childSubagentShells,
+    reopenedRemoteTaskIds: reopenedRemoteTasks,
+  });
+  const subagentsAvailable =
+    context.isServerThread &&
+    (pendingSubagentTasks.length > 0 ||
+      (shell?.runningSubagentCount ?? 0) > 0 ||
+      hasAnyThreadSubagents({
+        currentThreadId: threadRef.threadId,
+        projection: projection ?? null,
+        shells: childSubagentShells,
+      }));
+  const childSubagentPendingRequest = childSubagentShells.reduce<"approval" | "user_input" | null>(
+    (acc, child) => {
+      if (acc === "approval") return acc;
+      const kind = subagentRequest(child);
+      return kind === "approval" ? "approval" : (acc ?? kind);
+    },
+    null,
+  );
+  const subagentsStatus =
+    childSubagentPendingRequest === "approval"
+      ? ("approval" as const)
+      : childSubagentPendingRequest === "user_input"
+        ? ("user_input" as const)
+        : hasActiveSubagents
+          ? ("running" as const)
+          : null;
   const threadPullRequestTarget =
     shell && serverConfigLoaded
       ? threadPullRequestPanelTarget({
@@ -316,6 +369,7 @@ export function useThreadSurfaceOpeners(threadRef: ScopedThreadRef) {
       serverConfigLoaded &&
       (linkedCount > 0 || (shell?.issues?.length ?? 0) > 0),
     device: true,
+    subagents: subagentsAvailable,
     "side-chat": sideChat.available,
   };
   const open = (
@@ -344,6 +398,9 @@ export function useThreadSurfaceOpeners(threadRef: ScopedThreadRef) {
         return;
       case "device":
         store.open(threadRef, "device");
+        return;
+      case "subagents":
+        store.open(threadRef, "subagents");
         return;
       case "pull-request":
         if (pullRequestTarget) store.openPullRequest(threadRef, pullRequestTarget);
@@ -401,6 +458,7 @@ export function useThreadSurfaceOpeners(threadRef: ScopedThreadRef) {
   };
   return {
     available,
+    subagentsStatus,
     browserUnavailableReason,
     pullRequestNumber: pullRequestTarget?.number ?? null,
     linkedPullRequestCount: linkedCount,
@@ -666,6 +724,9 @@ function ThreadSurfacePane({
         }
         useRightPanelStore.getState().openAgentDesktop(threadRef, desktopId, title);
       }}
+      onAddSubagents={() => add("subagents")}
+      subagentsAvailable={openers.available.subagents}
+      subagentsStatus={openers.subagentsStatus}
       onAddSideChat={() => add("side-chat")}
       sideChatAvailable={openers.available["side-chat"]}
       browserAvailable={openers.available.browser}
@@ -977,6 +1038,8 @@ function ThreadSurfaceContent({
 
     case "pull-requests":
       return <ThreadPullRequestsPanel threadRef={threadRef} />;
+    case "subagents":
+      return <ThreadSubagentsPanel key={scopedThreadKey(threadRef)} threadRef={threadRef} />;
     case "device":
       return (
         <Suspense fallback={null}>
