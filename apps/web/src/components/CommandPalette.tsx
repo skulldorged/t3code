@@ -34,7 +34,6 @@ import {
 } from "@t3tools/client-runtime/operations/projects";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { connectionStatusText } from "@t3tools/client-runtime/connection";
-import { resolveThreadReferenceCopyTarget } from "@t3tools/client-runtime/thread-reference";
 import {
   canPreloadBrowsePath,
   createBrowseNavigationCoordinator,
@@ -114,8 +113,8 @@ import { type DraftId, useComposerDraftStore } from "../composerDraftStore";
 import { isDesktopLocalConnectionTarget } from "../connection/desktopLocal";
 import { useDesktopLocalBootstraps } from "../connection/useDesktopLocalBootstraps";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
-import { useOpenPanelPullRequestUrl } from "../hooks/useOpenPanelPullRequestUrl";
-import { copyThreadReference } from "../lib/copyThreadReference";
+import { useActiveCopyReferenceTarget } from "../hooks/useActiveCopyReferenceTarget";
+import { copyActiveReference } from "../lib/copyThreadReference";
 import { moveDraftToProject } from "../lib/moveDraftToProject";
 import {
   queueWorkspaceFocusFromPalette,
@@ -129,7 +128,6 @@ import {
 import { useClientSettings, useScrollingWorkspacesEnabled } from "../hooks/useSettings";
 import { useStableCallback } from "../hooks/useStableCallback";
 import { readLocalApi } from "../localApi";
-import { configuredHostedAppUrl } from "../hostedPairing";
 import { desktopLocalBackendId } from "../connection/desktopLocal";
 import { filesystemEnvironment, useFilesystemReadAccess } from "../state/filesystem";
 import { projectEnvironment } from "../state/projects";
@@ -195,6 +193,7 @@ import {
   useCommandPaletteStore,
 } from "../commandPaletteStore";
 import {
+  ISSUES_PANEL_REF,
   PULL_REQUESTS_PANEL_REF,
   selectActiveRightPanel,
   useRightPanelStore,
@@ -615,15 +614,32 @@ function OpenCommandPaletteDialog(props: {
     useHandleNewThread();
   const paletteRouteTarget = useThreadRouteTarget();
   const projects = useProjects();
-  const referenceThreadRef =
+  const issuesPanelEnvironmentId =
+    environments.find((environment) => environment.serverConfig?.environment.capabilities.issues)
+      ?.environmentId ?? null;
+  const referencePanelRef =
     pathname === "/pull-requests"
       ? environments.some((environment) => environment.serverConfig !== null)
         ? PULL_REQUESTS_PANEL_REF
         : null
-      : activeThread
-        ? scopeThreadRef(activeThread.environmentId, activeThread.id)
-        : null;
-  const openPanelPullRequestUrl = useOpenPanelPullRequestUrl(referenceThreadRef);
+      : pathname === "/issues"
+        ? issuesPanelEnvironmentId !== null
+          ? ISSUES_PANEL_REF
+          : null
+        : activeThread
+          ? scopeThreadRef(activeThread.environmentId, activeThread.id)
+          : paletteRouteTarget?.kind === "draft" && activeDraftThread?.threadId
+            ? scopeThreadRef(activeDraftThread.environmentId, activeDraftThread.threadId)
+            : null;
+  const activeCopyThreadOrDraft =
+    activeThread ?? (paletteRouteTarget?.kind === "draft" ? activeDraftThread : null);
+  const activeCopyProject = activeCopyThreadOrDraft
+    ? projects.find(
+        (project) =>
+          project.environmentId === activeCopyThreadOrDraft.environmentId &&
+          project.id === activeCopyThreadOrDraft.projectId,
+      )
+    : undefined;
   const workflowsReachable = useWorkflowEnvironmentIds().length > 0;
   const activeThreadServerConfig = useServerConfigs().get(
     activeThread?.environmentId ?? ("" as EnvironmentId),
@@ -631,24 +647,25 @@ function OpenCommandPaletteDialog(props: {
   const canShareActiveThreadWithGuest = useAtomValue(
     canShareWithGuestAtom(activeThread?.environmentId ?? ("" as EnvironmentId)),
   );
-  const activeThreadReferenceCopyTarget =
-    referenceThreadRef === null || (pathname === "/pull-requests" && !openPanelPullRequestUrl)
-      ? null
-      : resolveThreadReferenceCopyTarget(
-          {
-            threadRef: referenceThreadRef,
-            title: activeThread?.title ?? "",
-            openPanelPullRequestUrl,
-            pullRequests: activeThread?.pullRequests,
+  const activeThreadReferenceCopyTarget = useActiveCopyReferenceTarget({
+    panelRef: referencePanelRef,
+    fallbackEnvironmentId: pathname === "/issues" ? issuesPanelEnvironmentId : null,
+    workspaceRoot:
+      activeCopyThreadOrDraft?.worktreePath ?? activeCopyProject?.workspaceRoot ?? null,
+    thread:
+      pathname === "/pull-requests" || pathname === "/issues" || !activeThread
+        ? null
+        : {
+            threadRef: scopeThreadRef(activeThread.environmentId, activeThread.id),
+            title: activeThread.title,
+            pullRequests: activeThread.pullRequests,
             linkedPullRequestUrl:
-              activeThread?.linkedPullRequest?.url ?? activeThread?.branchPullRequest?.url ?? null,
-            hostedAppUrl: configuredHostedAppUrl(),
+              activeThread.linkedPullRequest?.url ?? activeThread.branchPullRequest?.url ?? null,
           },
-          messages,
-        );
+  });
   const copyActiveThreadReference = async () => {
     if (activeThreadReferenceCopyTarget === null) return;
-    await copyThreadReference(activeThreadReferenceCopyTarget);
+    await copyActiveReference(activeThreadReferenceCopyTarget, { notifySuccess: true });
   };
   // Exclude subagents, delegated tasks, side chats, workflow steps, and departed copies so opening a project lands on a top-level thread.
   const threads = filterSearchableThreads(useVisibleThreadShells());
@@ -1833,14 +1850,8 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:copy-thread-reference",
-      searchTerms:
-        activeThreadReferenceCopyTarget.kind === "pull-request"
-          ? ["copy", "pull request", "link", "reference"]
-          : ["copy", "thread", "thread id", "reference"],
-      title:
-        activeThreadReferenceCopyTarget.kind === "pull-request"
-          ? gt`Copy PR link`
-          : gt`Copy thread`,
+      searchTerms: [...activeThreadReferenceCopyTarget.paletteSearchTerms],
+      title: activeThreadReferenceCopyTarget.paletteTitle,
       description: activeThreadReferenceCopyTarget.description,
       icon: <LinkIcon className={ITEM_ICON_CLASS} />,
       shortcutCommand: "thread.copyReference",
@@ -2319,7 +2330,7 @@ function OpenCommandPaletteDialog(props: {
                   ? changeAppearanceItem.groups
                   : currentView?.groups[0]?.value === "app-icons"
                     ? changeAppIconItem.groups
-                  : (currentView?.groups ?? rootGroups);
+                    : (currentView?.groups ?? rootGroups);
 
   const isLinkedThreadSearch =
     linkedThreadSearch?.linkedThreads !== undefined && deferredQuery === linkedThreadSearch.query;

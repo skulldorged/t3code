@@ -165,8 +165,8 @@ function rowTitle(row: ThreadSubagentOverviewRow, resolve: MessageResolver): str
 
 function toneColor(theme: Theme, status: Subagent["status"]) {
   if (isActiveSubagentStatus(status)) return theme.muted;
-  if (status === "failed") return theme.danger;
-  if (status === "completed") return theme.done;
+  if (status === "failed") return theme.closed;
+  if (status === "completed") return theme.online;
   return theme.muted;
 }
 
@@ -343,7 +343,7 @@ function AgentRow(props: {
         {detail === null ? null : (
           <Text
             fontSize={12}
-            color={row.status === "failed" ? theme.danger : theme.muted}
+            color={row.status === "failed" ? theme.closed : theme.muted}
             numberOfLines={3}
           >
             {detail}

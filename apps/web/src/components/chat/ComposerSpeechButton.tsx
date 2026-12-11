@@ -3,7 +3,14 @@ import { useNavigate } from "@tanstack/react-router";
 import { speechModelDownloadPercent } from "@t3tools/shared/speech";
 import { msg, useGT, useMessages } from "gt-react";
 import { CircleAlertIcon, MicIcon } from "lucide-react";
-import { useEffect, useRef, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+} from "react";
 
 import {
   COMPOSER_PILL_SLOT_BUTTON_ACTIVE_CLASS_NAME,
@@ -137,6 +144,15 @@ export function ComposerSpeechButton(props: {
   const inPill = props.inPill ?? false;
   const { state, dictation } = props;
   const { phase } = state;
+  // Silence is not a failure: its note clears itself after a moment.
+  const heardNothing = phase === "error" && state.errorCode === "no-speech";
+  const dismissHeardNothing = useEffectEvent(() => dictation.onCancel());
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a timer clears the "no speech" note
+  useEffect(() => {
+    if (!heardNothing) return;
+    const timer = window.setTimeout(dismissHeardNothing, 2_500);
+    return () => window.clearTimeout(timer);
+  }, [heardNothing]);
 
   const unavailable = phase === "idle" ? (props.unavailableReason ?? null) : null;
   const isError = phase === "error";
