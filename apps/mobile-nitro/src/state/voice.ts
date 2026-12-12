@@ -10,6 +10,7 @@ import {
   getEnvironmentSpeechModels,
   getEnvironmentSpeechStatus,
   installEnvironmentSpeechModel,
+  prewarmEnvironmentSpeech,
   requireCloudSpeechKey,
   selectEnvironmentSpeechModel,
   setCloudSpeechKey,
@@ -163,6 +164,19 @@ export const availableServerVoiceOptionsAtom = Atom.make(
     return options;
   },
 ).pipe(Atom.withLabel("nitro:available-server-voice-options"));
+
+/** The granted environment's connection while it can load a local speech model. */
+export const voicePrewarmConnectionAtom = Atom.make((get) => {
+  const grant = get(voiceGrantAtom);
+  return grant?.destination.kind === "environment"
+    ? get(voiceConnectionAtom(grant.destination.environmentId))
+    : null;
+}).pipe(Atom.withLabel("nitro:voice-prewarm-connection"));
+
+/** Loads the granted environment's model while a composer's mic is on screen. */
+export function prewarmVoiceDestination(prepared: PreparedConnection) {
+  prewarmEnvironmentSpeech(prepared, (effect) => runSpeech(effect));
+}
 
 export function runSpeech<A, E>(
   effect: Effect.Effect<A, E, HttpClient.HttpClient>,

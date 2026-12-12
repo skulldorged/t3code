@@ -3,7 +3,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { AudioModule, RecordingPresets, type RecordingStatus } from "expo-audio";
 import { File } from "expo-file-system";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
-import { useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import { Platform } from "react-native";
 import { Effect } from "effect";
 import { Atom, AtomRegistry, AsyncResult } from "effect/reactivity";
@@ -27,7 +27,7 @@ import { createLazyVoiceRecorder } from "./lazyVoiceRecorder";
 import { VOICE_WAVEFORM_SAMPLE_COUNT } from "./voiceInputMetering";
 import { VoiceInputSession } from "./voiceInputSession";
 import { createVoiceRecordingPermission } from "./voiceRecordingPermission";
-import { availableServerVoiceOptionsAtom, voiceRouteAtom } from "./voiceDestination";
+import { voiceRouteAtom } from "./voiceDestination";
 import { makePermissionStatusAtom } from "../../lib/permissionStatusAtom";
 import {
   acquireAudioSession,
@@ -130,29 +130,29 @@ export const voiceInputAtom = Atom.make((get) => {
     configureRecording: async () => {
       const token = acquireAudioSession("recording");
       audioToken = token;
-      const current = registry.get(mobilePreferencesAtom);
-      const preferences = AsyncResult.isSuccess(current)
-        ? current.value
-        : await Effect.runPromise(
-            AtomRegistry.getResult(registry, mobilePreferencesAtom).pipe(
-              Effect.orElseSucceed(() => null),
-            ),
-          );
-      recordingMicrophoneOrder = preferences
-        ? deviceMicrophoneOrder(preferences.microphones)
-        : null;
-      const builtInMicFirst =
-        Platform.OS === "ios" && recordingMicrophoneOrder?.[0]?.kind === "builtIn";
-      await activateAudioSession(token, { allowBluetoothRecording: !builtInMicFirst });
+      try {
+        const current = registry.get(mobilePreferencesAtom);
+        const preferences = AsyncResult.isSuccess(current)
+          ? current.value
+          : await Effect.runPromise(
+              AtomRegistry.getResult(registry, mobilePreferencesAtom).pipe(
+                Effect.orElseSucceed(() => null),
+              ),
+            );
+        recordingMicrophoneOrder = preferences
+          ? deviceMicrophoneOrder(preferences.microphones)
+          : null;
+        const builtInMicFirst =
+          Platform.OS === "ios" && recordingMicrophoneOrder?.[0]?.kind === "builtIn";
+        await activateAudioSession(token, { allowBluetoothRecording: !builtInMicFirst });
+      } catch (error) {
+        await releaseAudioSession(token).catch(() => {});
+        throw error;
+      }
     },
     releaseRecording: async () => {
-      try {
-        if (audioToken) await releaseAudioSession(audioToken);
-      } finally {
-        audioToken = null;
-        recordingMicrophoneOrder = null;
-        recorder.release();
-      }
+      if (audioToken) await releaseAudioSession(audioToken);
+      audioToken = null;
     },
     deleteRecording: (uri) => new File(uri).delete(),
     sampleRecording: () => {
@@ -176,18 +176,19 @@ export const voiceInputAtom = Atom.make((get) => {
 export function useGlobalVoiceInput() {
   const { session, audioLevels } = useAtomValue(voiceInputAtom);
   const isTranscriberAvailable = useAtomValue(voiceInputAvailableAtom);
-  const serverVoiceOptions = useAtomValue(availableServerVoiceOptionsAtom);
   const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot);
   return {
     ...snapshot,
-    isTranscriberAvailable,
-    serverVoiceOptions,
-    isAvailable:
-      isTranscriberAvailable || serverVoiceOptions.length > 0 || getNativeShowcaseScene() !== null,
+    ownerFocused: snapshot.ownerKey !== null && snapshot.focusedOwners.has(snapshot.ownerKey),
+    isAvailable: isTranscriberAvailable || getNativeShowcaseScene() !== null,
     audioLevels,
     isBusy: voiceInputBlocksSubmission(snapshot.state),
     session,
     stop: () => session.controller.stop(),
-    cancel: () => session.controller.cancel(),
+    cancel: useCallback(() => {
+      if (snapshot.state.phase === "error" && session.getSnapshot().state !== snapshot.state)
+        return;
+      session.cancel(snapshot.ownerKey);
+    }, [session, snapshot.ownerKey, snapshot.state]),
   };
 }
