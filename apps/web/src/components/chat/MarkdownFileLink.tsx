@@ -268,11 +268,9 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
       const openInDiff = resolveOpenInDiff?.() ?? null;
       const clicked = await api.contextMenu.show(
         [
+          ...(openInDiff ? ([{ id: "open-in-diff", label: gt`Open diff` }] as const) : []),
           ...(onOpenMedia
             ? ([{ id: "preview-media", label: gt`Preview media`, icon: "eye" }] as const)
-            : []),
-          ...(openInDiff
-            ? ([{ id: "open-in-diff", label: gt`Open diff`, icon: "file-diff" }] as const)
             : []),
           ...(onOpen
             ? ([{ id: "open", label: openInEditorMenuLabel, icon: "pencil" }] as const)

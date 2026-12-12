@@ -2266,7 +2266,6 @@
   "7f4410b72f4ab572": ["测试版：", ["feature"]],
   "eaa192350a5a77de": "快速创建工作树",
   "852caba091be79ab": "在 Mac 上，从缓存在 T3 主目录中的工作副本克隆新的工作树，无需逐个写入每个文件。无法使用时改为 Git 的常规检出。关闭后会删除缓存。",
-  "bfe8496c33b2169d": "后台压缩",
   "6bcab932555ed08c": "报告会发送给 T3 团队。你要求的报告会先以卡片形式展示给你，并附上最近几轮的概要。在卡片中打开“包含对话”即可加入报告所涉及轮次的消息正文。",
   "e16a9dad2a2b646f": "连接一个环境以试用其测试版功能。",
   "115808deb6cce3ae": "测试版：智能体反馈",
@@ -4181,11 +4180,6 @@
   "dd55ffa14363ed2b": [["organization"], " 的策略不允许导入浏览器 Cookie。"],
   "dd955cc248d3f3c2": [["organization"], " 的策略不允许在其他设备上打开此机器的本地服务器。"],
   "dd51c3de69b95eeb": [["organization"], " 的策略不允许使用项目的工作树布局命令。"],
-  "7f077a6f7a5a8548": [
-    "当智能体使用 ",
-    ["providers"],
-    " 工作时准备上下文。在 Codex 测试中，暂停时间从 7–8 秒缩短至约 20 毫秒。Codex 需要远程压缩 v2，更改从下一轮生效。"
-  ],
   "5d32a2f2dc3fa825": "使用默认值",
   "9166fb07e13f1ba7": "在你回来后",
   "6df173423afc9e8e": "缓存过期前（测试版）",
@@ -11224,7 +11218,6 @@
   "b97458947ebf9019": "克隆到主机文件夹",
   "a9030c9eba6d00fd": "关联机器",
   "1760c55a7a195c2c": "克隆缓存",
-  "356b52cd742988fa": "后台压缩",
   "e35396ecf826c594": "无法导入共享内容",
   "e081de9587c0d7b0": "无法保存共享内容。",
   "d7bbfa130e6339e5": "取消导入",
@@ -12992,7 +12985,6 @@
     },
     "%"
   ],
-  "675ace56292fd9f2": "按项目筛选",
   "7a101aceb8045610": [
     [
       "count",
@@ -13193,112 +13185,12 @@
   ],
   "c868b348e6b2f4b0": "移出队列",
   "a8edc9a3b31cf829": "移出队列？",
-  "8d57cc63381c466a": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to run ", ["count"], " command"],
-        "other": ["Tried to run ", ["count"], " commands"]
-      }
-    ]
+  "bfe8496c33b2169d": "后台压缩",
+  "7f077a6f7a5a8548": [
+    "当智能体使用 ",
+    ["providers"],
+    " 工作时准备上下文。在 Codex 测试中，暂停时间从 7–8 秒缩短至约 20 毫秒。Codex 需要远程压缩 v2，更改从下一轮生效。"
   ],
-  "2746d9dd0c6645f8": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Read command output ", ["count"], " time"],
-        "other": ["Read command output ", ["count"], " times"]
-      }
-    ]
-  ],
-  "ec7fc41365d2bcc7": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to read command output ", ["count"], " time"],
-        "other": ["Tried to read command output ", ["count"], " times"]
-      }
-    ]
-  ],
-  "91d36fe7583c01f2": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Stopped ", ["count"], " command"],
-        "other": ["Stopped ", ["count"], " commands"]
-      }
-    ]
-  ],
-  "e68ac3e03a63f0f8": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to stop ", ["count"], " command"],
-        "other": ["Tried to stop ", ["count"], " commands"]
-      }
-    ]
-  ],
-  "677cb7dffbb5a928": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Listed commands ", ["count"], " time"],
-        "other": ["Listed commands ", ["count"], " times"]
-      }
-    ]
-  ],
-  "ec05cab355c9d86d": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to list commands ", ["count"], " time"],
-        "other": ["Tried to list commands ", ["count"], " times"]
-      }
-    ]
-  ],
-  "f7fc2cda8cdaf0e3": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Made ", ["count"], " copy"],
-        "other": ["Made ", ["count"], " copies"]
-      }
-    ]
-  ],
-  "e674bf7054686e15": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to make ", ["count"], " copy"],
-        "other": ["Tried to make ", ["count"], " copies"]
-      }
-    ]
-  ],
-  "c5b83ff87e4fbdaa": ["Worth knowing: ", ["title"]],
-  "656e679e98a23665": "Agent update",
-  "5e258cadc58568b4": "Why",
-  "180a160f89d51b43": "Source",
-  "b49050ab2461b353": "Ask agent",
-  "38cff4f1fa314e4a": "Restore",
-  "1ab61787c279e55a": "Worth knowing",
-  "ad3bf8bfaabafcd4": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " thing worth knowing"],
-        "other": [["count"], " things worth knowing"]
-      }
-    ]
-  ],
-  "470d334f58a884c3": ["Sets the ", ["appearance"], " appearance"]
+  "356b52cd742988fa": "后台压缩",
+  "675ace56292fd9f2": "按项目筛选"
 }

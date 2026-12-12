@@ -32,11 +32,6 @@
   "dd55ffa14363ed2b": [["organization"], " 的策略不允许导入浏览器 Cookie。"],
   "dd955cc248d3f3c2": [["organization"], " 的策略不允许在其他设备上打开此机器的本地服务器。"],
   "dd51c3de69b95eeb": [["organization"], " 的策略不允许使用项目的工作树布局命令。"],
-  "7f077a6f7a5a8548": [
-    "当智能体使用 ",
-    ["providers"],
-    " 工作时准备上下文。在 Codex 测试中，暂停时间从 7–8 秒缩短至约 20 毫秒。Codex 需要远程压缩 v2，更改从下一轮生效。"
-  ],
   "5d32a2f2dc3fa825": "使用默认值",
   "9166fb07e13f1ba7": "在你回来后",
   "6df173423afc9e8e": "缓存过期前（测试版）",
@@ -7493,21 +7488,13 @@
   "3d32d7cc87a9b89c": "进程运行中",
   "e26c6e922d1a8753": "上一条命令失败",
   "b37ce41edd72b91c": "终端",
-  "75564189a4660dd1": "在终端中查找",
-  "7ddf4a6c388df5f9": "单栏",
-  "8439849a7c713585": "上下排列",
-  "bceed73aed25e9b6": "并排",
-  "d3b0cba53b777347": ["关闭 ", ["terminal"], " (", ["shortcut"], ")"],
-  "b628586cd575faab": ["关闭 ", ["terminal"]],
-  "e7a3239dc21174b3": ["水平拆分终端（每组最多 ", ["max"], " 个）"],
-  "2dabec80d98ce6b2": ["水平拆分终端（", ["shortcut"], "）"],
-  "aaafb6a4f3355d07": "水平拆分终端",
-  "129d1cbe6990b980": ["垂直拆分终端（每组最多 ", ["max"], " 个）"],
-  "300065c53d4e60d0": ["垂直拆分终端（", ["shortcut"], "）"],
-  "e2efa801a5814a3b": "垂直拆分终端",
   "bd22b36110d6dd8f": ["新建终端（", ["shortcut"], "）"],
   "455a49ba1fb24aef": "新建终端",
+  "8439849a7c713585": "上下排列",
+  "bceed73aed25e9b6": "并排",
   "fdfcc21ec56c7f4f": "闲置",
+  "d3b0cba53b777347": ["关闭 ", ["terminal"], " (", ["shortcut"], ")"],
+  "b628586cd575faab": ["关闭 ", ["terminal"]],
   "9b1326a11cfe3308": "此会话还没有终端。",
   "f49a87f1d9610d58": "在工作树线程启动时以及其文件夹被恢复时运行",
   "98afc858aabb8604": "在线程的工作树被移除时运行",
@@ -10524,7 +10511,6 @@
     }
   ],
   "55b936e3014e16c8": "打开差异",
-  "0a669d9783403000": "打开差异",
   "61ec59d311a6d89f": "排队中",
   "faafe7a671300409": "运行中",
   "38d6f9a6c39ef905": "等待中",
@@ -17051,9 +17037,6 @@
   "bb45f1f3e73b1a88": "各不相同",
   "1fdf38562bbcf86e": "Claude 或 Codex 完成一轮回复后，在空输入框中预测下一条消息。按 Tab 使用它。每次预测都会在你的套餐上产生一次额外的缓存请求。需要 Codex 0.165+。Claude 会话在重启后更新。",
   "ab8c13ed56c1c28b": "建议下一条提示词",
-  "bfe8496c33b2169d": "后台压缩",
-  "4674823505f89562": "智能体通过 T3 Code 访问 HTTP MCP 服务器，由 T3 Code 登录，并且不把登录信息放进智能体的配置。在别处登录过的服务器需要在这里重新登录。已打开的会话会在其智能体重启后切换。",
-  "889c35cc22f62748": "MCP 网关",
   "a9a30551ce8c448f": "Simlock 设备主机",
   "852caba091be79ab": "在 Mac 上，从缓存在 T3 主目录中的工作副本克隆新的工作树，无需逐个写入每个文件。无法使用时改为 Git 的常规检出。关闭后会删除缓存。",
   "eaa192350a5a77de": "快速创建工作树",
@@ -20400,10 +20383,6 @@
   "88a0f175a2ee5030": "测试版 共享 访客 邀请 链接 队友 观看 t3 connect 隧道",
   "250a9fc4b7e8bbda": "测试版 工作流 workflow 持久 运行 自动化 步骤 计划 webhook 文件夹",
   "ad9c3407cab83d7a": "工作流 历史 保留 删除 旧的 已跳过 运行 webhook workflow history retention skipped runs",
-  "ab8f35e31aabf233": "测试版 压缩 上下文 上下文窗口 摘要 停顿 compact codex claude pi opencode",
-  "d2f2aa0fd4e21fc9": "tab complete Tab 补全 自动补全 预测下一条提示词 下一条消息 Claude Codex 幽灵文本",
-  "c6fcc247fc1ddb08": "重置下一个提示词建议为默认值",
-  "68cb5aca87d53d1d": "测试版 mcp 服务器 网关 gateway 登录 oauth 令牌 claude codex 连接器 代理",
   "6c09c8eca7fa5da8": "Simlock 设备主机（早期测试）",
   "f64cfb78d6194173": "测试版 alpha simlock callstack 模拟器 ios android 池 租用 网关",
   "53893f6abff70b43": "测试版 快速工作树检出 克隆 apfs 写时复制 缓存 macos 速度",
@@ -22209,6 +22188,8 @@
   "f52e87345a345e4a": [["server"], " 需要在 T3 Code 中登录"],
   "40444c5493b45927": "智能体需要此登录才能使用该服务器。你将在浏览器中完成登录。",
   "a12ba629b93d7100": [["label"], " 详情"],
+  "4674823505f89562": "智能体通过 T3 Code 访问 HTTP MCP 服务器，由 T3 Code 登录，并且不把登录信息放进智能体的配置。在别处登录过的服务器需要在这里重新登录。已打开的会话会在其智能体重启后切换。",
+  "889c35cc22f62748": "MCP 网关",
   "46d479d1b152442f": ["已保存 ", ["server"]],
   "d4a54e392cc7b9aa": ["已添加 ", ["server"]],
   "f59c4eab59b5c8dd": "添加 MCP 服务器",
@@ -22287,6 +22268,7 @@
   "4002187b09b9de57": "Claude、Codex、Grok Build、Kiro、Antigravity 和 fx 的配置中都没有服务器。",
   "3a47c1420ef44a91": "所有智能体",
   "6d094f19f872ffda": "工具",
+  "68cb5aca87d53d1d": "测试版 mcp 服务器 网关 gateway 登录 oauth 令牌 claude codex 连接器 代理",
   "d0a704131bf21945": "工具 tools mcp 服务器 添加 编辑 移除 登录 退出 oauth 网关 连接器 令牌 撤销",
   "152ac21fae301582": "导入 mcp 服务器 claude codex grok cursor kiro antigravity 配置",
   "ec7b0cdfbad3781b": "最近搜索",
@@ -22787,7 +22769,6 @@
   "42b160509203f90d": "显示窗口",
   "4e4aef4304d3d46b": "返回主窗口",
   "fdce7a834dd0dc4e": "弹出到独立窗口",
-  "3c308ae0ad70a2b1": "右键点击会话即可在独立窗口中打开。",
   "d5955ff43dc976f4": "独立会话窗口",
   "0419a86dcbff1088": "beta 弹出 独立 浮动 窗口 会话",
   "e777e0b0e69bb860": "复制错误详情时剪贴板 API 不可用。",
@@ -23065,9 +23046,11 @@
   "a04b8b310b86dada": "仅复制配对码",
   "f118db00d1f20f49": "复制右侧面板或会话的链接",
   "906ff163a619191c": "改用配对码",
+  "c6fcc247fc1ddb08": "重置下一个提示词建议为默认值",
   "2354a8fa6832f30f": ["在 T3 Code 中为智能体重新启用 ", ["server"]],
   "6e033e6754f40bdd": "启用",
   "ab997b43212e2afa": "此设备主机已不存在。",
+  "d2f2aa0fd4e21fc9": "tab complete Tab 补全 自动补全 预测下一条提示词 下一条消息 Claude Codex 幽灵文本",
   "9632291b725b9bb8": "检查失败",
   "0fea61175bfe6347": "检查通过",
   "2cabb35678b1b97f": "检查仍然失败",
@@ -23240,117 +23223,44 @@
     ],
     ")"
   ],
-  "8d57cc63381c466a": [
+  "7f077a6f7a5a8548": [
+    "当智能体使用 ",
+    ["providers"],
+    " 工作时准备上下文。在 Codex 测试中，暂停时间从 7–8 秒缩短至约 20 毫秒。Codex 需要远程压缩 v2，更改从下一轮生效。"
+  ],
+  "7ce4baaec52762dd": "返回主窗口以开始侧聊。",
+  "75564189a4660dd1": "在终端中查找",
+  "0a669d9783403000": "打开差异",
+  "bfe8496c33b2169d": "后台压缩",
+  "ab8f35e31aabf233": "测试版 压缩 上下文 上下文窗口 摘要 停顿 compact codex claude pi opencode",
+  "44f4b38d4af447bd": [
+    "在 ",
     [
-      "count",
+      "machines",
       "plural",
       {
-        "one": ["Tried to run ", ["count"], " command"],
-        "other": ["Tried to run ", ["count"], " commands"]
+        "other": [["machines"], " 台机器"]
+      }
+    ],
+    "上",
+    "更新 ",
+    [
+      "providers",
+      "plural",
+      {
+        "other": [["providers"], " 个提供方"]
       }
     ]
   ],
-  "2746d9dd0c6645f8": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Read command output ", ["count"], " time"],
-        "other": ["Read command output ", ["count"], " times"]
-      }
-    ]
-  ],
-  "ec7fc41365d2bcc7": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to read command output ", ["count"], " time"],
-        "other": ["Tried to read command output ", ["count"], " times"]
-      }
-    ]
-  ],
-  "91d36fe7583c01f2": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Stopped ", ["count"], " command"],
-        "other": ["Stopped ", ["count"], " commands"]
-      }
-    ]
-  ],
-  "e68ac3e03a63f0f8": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to stop ", ["count"], " command"],
-        "other": ["Tried to stop ", ["count"], " commands"]
-      }
-    ]
-  ],
-  "677cb7dffbb5a928": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Listed commands ", ["count"], " time"],
-        "other": ["Listed commands ", ["count"], " times"]
-      }
-    ]
-  ],
-  "ec05cab355c9d86d": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to list commands ", ["count"], " time"],
-        "other": ["Tried to list commands ", ["count"], " times"]
-      }
-    ]
-  ],
-  "f7fc2cda8cdaf0e3": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Made ", ["count"], " copy"],
-        "other": ["Made ", ["count"], " copies"]
-      }
-    ]
-  ],
-  "e674bf7054686e15": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to make ", ["count"], " copy"],
-        "other": ["Tried to make ", ["count"], " copies"]
-      }
-    ]
-  ],
-  "1ab61787c279e55a": "Worth knowing",
-  "ad3bf8bfaabafcd4": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " thing worth knowing"],
-        "other": [["count"], " things worth knowing"]
-      }
-    ]
-  ],
-  "84e2fc42469a2641": "Worth knowing",
-  "7005e256dc4cabe1": "Why",
-  "c317fa79a76d4963": "Source",
-  "f47b3a43fabab92a": "Ask agent",
-  "4fc630d6b2bf647f": "Restore",
-  "81d7f15911cd9a60": ["Worth knowing, ", ["title"]],
-  "56d96d5f5b2a0751": "T3 Connect account",
-  "5b3ad4996c7f1f39": "Sign in with your account server to authorize T3 Connect.",
-  "d05bb27c9e7c1c80": "Thread's model",
-  "0c1a8ba51f3eda0e": "Worth knowing model",
-  "5945ba60efe0c2ca": "observer side agent heads up you should know findings provider",
-  "6c2a05e3b1b15264": "observer side agent heads up you should know flag missed skipped assumptions findings"
+  "1fc9a5b50f2757e7": "无法打开会话窗口",
+  "9bcd5d376f71671d": "此浏览器标签页位于主窗口",
+  "8d5cae422ef84b98": "返回主窗口以查看浏览器",
+  "33f48a29f21532b7": "会话：弹出到独立窗口",
+  "4d8fc9313e363b2d": "通过标题菜单或右键菜单，在独立窗口中打开会话。",
+  "00965e5fc25107db": ["中断 (", ["shortcut"], ")"],
+  "d01cbbcbbb3545c6": "上移",
+  "020d18c320e5dd3f": "下移",
+  "f706aecb14cff5d5": ["输入：", ["tokens"], ", ", ["cached"], " 已缓存"],
+  "4dfea773d58f15a8": ["输入：", ["tokens"]],
+  "a9de1f058a7e1f55": ["输出：", ["tokens"]]
 }

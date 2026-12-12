@@ -410,7 +410,9 @@ export interface IssueProjectFilter {
   readonly projectId: ProjectId;
 }
 
-type IssueFilterProject = Parameters<typeof pullRequestFilterProjectsByEnvironmentLabels>[0][number];
+type IssueFilterProject = Parameters<
+  typeof pullRequestFilterProjectsByEnvironmentLabels
+>[0][number];
 
 export function issueProjectChoiceKey(environmentId: EnvironmentId, projectId: ProjectId): string {
   return JSON.stringify([environmentId, projectId]);

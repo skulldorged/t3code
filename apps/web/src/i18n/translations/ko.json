@@ -41,11 +41,6 @@
     ["organization"],
     "의 정책상 프로젝트의 워크트리 레이아웃 명령을 사용할 수 없습니다."
   ],
-  "7f077a6f7a5a8548": [
-    "에이전트가 ",
-    ["providers"],
-    " 사용 중에 컨텍스트를 준비합니다. Codex 테스트에서 대기 시간이 7~8초에서 약 20ms으로 줄었습니다. Codex는 원격 압축 v2가 필요하며 다음 턴에 변경 사항을 적용합니다."
-  ],
   "5d32a2f2dc3fa825": "기본값 사용",
   "9166fb07e13f1ba7": "돌아왔을 때",
   "6df173423afc9e8e": "캐시가 만료되기 전(베타)",
@@ -7669,21 +7664,13 @@
   "3d32d7cc87a9b89c": "프로세스 실행 중",
   "e26c6e922d1a8753": "마지막 명령 실패",
   "b37ce41edd72b91c": "터미널",
-  "75564189a4660dd1": "터미널에서 찾기",
-  "7ddf4a6c388df5f9": "단일",
-  "8439849a7c713585": "위아래",
-  "bceed73aed25e9b6": "좌우",
-  "d3b0cba53b777347": [["terminal"], " 닫기(", ["shortcut"], ")"],
-  "b628586cd575faab": [["terminal"], " 닫기"],
-  "e7a3239dc21174b3": ["터미널 가로 분할(그룹당 최대 ", ["max"], "개)"],
-  "2dabec80d98ce6b2": ["터미널 가로 분할(", ["shortcut"], ")"],
-  "aaafb6a4f3355d07": "터미널 가로 분할",
-  "129d1cbe6990b980": ["터미널 세로 분할(그룹당 최대 ", ["max"], "개)"],
-  "300065c53d4e60d0": ["터미널 세로 분할(", ["shortcut"], ")"],
-  "e2efa801a5814a3b": "터미널 세로 분할",
   "bd22b36110d6dd8f": ["새 터미널(", ["shortcut"], ")"],
   "455a49ba1fb24aef": "새 터미널",
+  "8439849a7c713585": "위아래",
+  "bceed73aed25e9b6": "좌우",
   "fdfcc21ec56c7f4f": "유휴",
+  "d3b0cba53b777347": [["terminal"], " 닫기(", ["shortcut"], ")"],
+  "b628586cd575faab": [["terminal"], " 닫기"],
   "9b1326a11cfe3308": "이 스레드에는 아직 터미널 세션이 없습니다.",
   "f49a87f1d9610d58": "워크트리 스레드가 시작될 때와 해당 폴더가 복원될 때 실행됩니다",
   "98afc858aabb8604": "스레드의 워크트리가 제거될 때 실행됩니다",
@@ -10752,7 +10739,6 @@
     }
   ],
   "55b936e3014e16c8": "변경 사항 열기",
-  "0a669d9783403000": "변경 사항 열기",
   "61ec59d311a6d89f": "대기열에 있음",
   "faafe7a671300409": "실행 중",
   "38d6f9a6c39ef905": "대기 중",
@@ -17346,9 +17332,6 @@
   "bb45f1f3e73b1a88": "혼합",
   "1fdf38562bbcf86e": "Claude 또는 Codex 턴이 끝난 뒤 빈 입력창에 예상되는 다음 메시지를 표시합니다. Tab을 누르면 사용합니다. 제안마다 요금제에서 캐시된 요청이 하나 더 발생합니다. Codex 0.165 이상이 필요합니다. Claude 스레드는 다시 시작하면 업데이트됩니다.",
   "ab8c13ed56c1c28b": "다음 프롬프트 제안",
-  "bfe8496c33b2169d": "백그라운드 압축",
-  "4674823505f89562": "에이전트가 T3 Code를 거쳐 HTTP MCP 서버에 연결합니다. T3 Code가 로그인하고 로그인 정보를 에이전트 설정에 남기지 않습니다. 다른 곳에서 로그인한 서버는 여기서 다시 로그인합니다. 열려 있는 스레드는 에이전트가 다시 시작될 때 전환됩니다.",
-  "889c35cc22f62748": "MCP 게이트웨이",
   "a9a30551ce8c448f": "Simlock 기기 호스트",
   "852caba091be79ab": "Mac에서 모든 파일을 쓰는 대신 T3 홈 폴더에 캐시된 체크아웃에서 새 워크트리를 복제합니다. 불가능하면 Git의 일반 체크아웃을 사용합니다. 끄면 캐시가 삭제됩니다.",
   "eaa192350a5a77de": "빠른 워크트리 체크아웃",
@@ -20755,10 +20738,6 @@
   "88a0f175a2ee5030": "베타 공유 게스트 초대 링크 팀원 지켜보기 T3 Connect 터널",
   "250a9fc4b7e8bbda": "베타 워크플로 workflow 지속 실행 자동화 단계 일정 webhook 폴더",
   "ad9c3407cab83d7a": "워크플로 기록 보관 삭제 오래된 건너뛴 실행 webhook workflow history retention skipped runs",
-  "ab8f35e31aabf233": "베타 압축 컨텍스트 컨텍스트 창 요약 멈춤 Codex Claude Pi OpenCode",
-  "d2f2aa0fd4e21fc9": "tab complete Tab 완성 자동 완성 다음 프롬프트 다음 메시지 예측 Claude Codex 고스트 텍스트",
-  "c6fcc247fc1ddb08": "다음 프롬프트 제안을 기본값으로 재설정",
-  "68cb5aca87d53d1d": "베타 mcp 서버 게이트웨이 로그인 oauth 토큰 claude codex 커넥터 프록시",
   "6c09c8eca7fa5da8": "Simlock 기기 호스트(알파)",
   "f64cfb78d6194173": "베타 알파 simlock callstack 시뮬레이터 에뮬레이터 iOS Android 풀 임대 게이트웨이",
   "53893f6abff70b43": "베타 빠른 워크트리 체크아웃 복제 apfs copy-on-write 캐시 macOS 속도",
@@ -22601,6 +22580,8 @@
   "f52e87345a345e4a": [["server"], " 서버는 T3 Code에서 로그인해야 합니다"],
   "40444c5493b45927": "에이전트가 이 서버를 사용하려면 로그인이 필요합니다. 브라우저에서 로그인을 완료하세요.",
   "a12ba629b93d7100": [["label"], " 세부 정보"],
+  "4674823505f89562": "에이전트가 T3 Code를 거쳐 HTTP MCP 서버에 연결합니다. T3 Code가 로그인하고 로그인 정보를 에이전트 설정에 남기지 않습니다. 다른 곳에서 로그인한 서버는 여기서 다시 로그인합니다. 열려 있는 스레드는 에이전트가 다시 시작될 때 전환됩니다.",
+  "889c35cc22f62748": "MCP 게이트웨이",
   "46d479d1b152442f": [["server"], " 저장됨"],
   "d4a54e392cc7b9aa": [["server"], " 추가됨"],
   "f59c4eab59b5c8dd": "MCP 서버 추가",
@@ -22678,6 +22659,7 @@
   "4002187b09b9de57": "Claude, Codex, Grok Build, Kiro, Antigravity, fx 중 어느 설정에도 서버가 없습니다.",
   "3a47c1420ef44a91": "모든 에이전트",
   "6d094f19f872ffda": "도구",
+  "68cb5aca87d53d1d": "베타 mcp 서버 게이트웨이 로그인 oauth 토큰 claude codex 커넥터 프록시",
   "d0a704131bf21945": "도구 tools mcp 서버 추가 편집 삭제 로그인 로그아웃 oauth 게이트웨이 커넥터 토큰 해지",
   "152ac21fae301582": "가져오기 mcp 서버 claude codex grok cursor kiro antigravity 설정",
   "ec7b0cdfbad3781b": "최근 검색",
@@ -23189,7 +23171,6 @@
   "42b160509203f90d": "창 표시",
   "4e4aef4304d3d46b": "메인 창으로 돌아가기",
   "fdce7a834dd0dc4e": "별도 창으로 열기",
-  "3c308ae0ad70a2b1": "스레드를 마우스 오른쪽 버튼으로 클릭하면 별도 창으로 열 수 있습니다.",
   "d5955ff43dc976f4": "스레드 팝아웃 창",
   "0419a86dcbff1088": "beta 팝아웃 분리 플로팅 독립 스레드 창",
   "e777e0b0e69bb860": "오류 세부 정보를 복사하는 동안 클립보드 API를 사용할 수 없습니다.",
@@ -23461,9 +23442,11 @@
   "a04b8b310b86dada": "코드만 복사",
   "f118db00d1f20f49": "오른쪽 패널 또는 스레드 링크 복사",
   "906ff163a619191c": "대신 페어링 코드 사용",
+  "c6fcc247fc1ddb08": "다음 프롬프트 제안을 기본값으로 재설정",
   "2354a8fa6832f30f": ["T3 Code 에이전트에서 ", ["server"], " 다시 켜기"],
   "6e033e6754f40bdd": "켜기",
   "ab997b43212e2afa": "이 기기 호스트는 더 이상 존재하지 않습니다.",
+  "d2f2aa0fd4e21fc9": "tab complete Tab 완성 자동 완성 다음 프롬프트 다음 메시지 예측 Claude Codex 고스트 텍스트",
   "9632291b725b9bb8": "검사 실패",
   "0fea61175bfe6347": "검사 통과",
   "2cabb35678b1b97f": "검사 계속 실패",
@@ -23640,117 +23623,43 @@
     ],
     ")"
   ],
-  "8d57cc63381c466a": [
+  "7f077a6f7a5a8548": [
+    "에이전트가 ",
+    ["providers"],
+    " 사용 중에 컨텍스트를 준비합니다. Codex 테스트에서 대기 시간이 7~8초에서 약 20ms으로 줄었습니다. Codex는 원격 압축 v2가 필요하며 다음 턴에 변경 사항을 적용합니다."
+  ],
+  "7ce4baaec52762dd": "사이드 채팅을 시작하려면 메인 창으로 돌아가세요.",
+  "75564189a4660dd1": "터미널에서 찾기",
+  "0a669d9783403000": "변경 사항 열기",
+  "bfe8496c33b2169d": "백그라운드 압축",
+  "ab8f35e31aabf233": "베타 압축 컨텍스트 컨텍스트 창 요약 멈춤 Codex Claude Pi OpenCode",
+  "44f4b38d4af447bd": [
     [
-      "count",
+      "machines",
       "plural",
       {
-        "one": ["Tried to run ", ["count"], " command"],
-        "other": ["Tried to run ", ["count"], " commands"]
+        "other": ["머신 ", ["machines"], "대"]
       }
-    ]
-  ],
-  "2746d9dd0c6645f8": [
+    ],
+    "에서 ",
     [
-      "count",
+      "providers",
       "plural",
       {
-        "one": ["Read command output ", ["count"], " time"],
-        "other": ["Read command output ", ["count"], " times"]
+        "other": ["제공자 ", ["providers"], "개"]
       }
-    ]
+    ],
+    " 업데이트"
   ],
-  "ec7fc41365d2bcc7": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to read command output ", ["count"], " time"],
-        "other": ["Tried to read command output ", ["count"], " times"]
-      }
-    ]
-  ],
-  "91d36fe7583c01f2": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Stopped ", ["count"], " command"],
-        "other": ["Stopped ", ["count"], " commands"]
-      }
-    ]
-  ],
-  "e68ac3e03a63f0f8": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to stop ", ["count"], " command"],
-        "other": ["Tried to stop ", ["count"], " commands"]
-      }
-    ]
-  ],
-  "677cb7dffbb5a928": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Listed commands ", ["count"], " time"],
-        "other": ["Listed commands ", ["count"], " times"]
-      }
-    ]
-  ],
-  "ec05cab355c9d86d": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to list commands ", ["count"], " time"],
-        "other": ["Tried to list commands ", ["count"], " times"]
-      }
-    ]
-  ],
-  "f7fc2cda8cdaf0e3": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Made ", ["count"], " copy"],
-        "other": ["Made ", ["count"], " copies"]
-      }
-    ]
-  ],
-  "e674bf7054686e15": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to make ", ["count"], " copy"],
-        "other": ["Tried to make ", ["count"], " copies"]
-      }
-    ]
-  ],
-  "1ab61787c279e55a": "Worth knowing",
-  "ad3bf8bfaabafcd4": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " thing worth knowing"],
-        "other": [["count"], " things worth knowing"]
-      }
-    ]
-  ],
-  "84e2fc42469a2641": "Worth knowing",
-  "7005e256dc4cabe1": "Why",
-  "c317fa79a76d4963": "Source",
-  "f47b3a43fabab92a": "Ask agent",
-  "4fc630d6b2bf647f": "Restore",
-  "81d7f15911cd9a60": ["Worth knowing, ", ["title"]],
-  "56d96d5f5b2a0751": "T3 Connect account",
-  "5b3ad4996c7f1f39": "Sign in with your account server to authorize T3 Connect.",
-  "d05bb27c9e7c1c80": "Thread's model",
-  "0c1a8ba51f3eda0e": "Worth knowing model",
-  "5945ba60efe0c2ca": "observer side agent heads up you should know findings provider",
-  "6c2a05e3b1b15264": "observer side agent heads up you should know flag missed skipped assumptions findings"
+  "1fc9a5b50f2757e7": "스레드 창을 열 수 없습니다",
+  "9bcd5d376f71671d": "이 브라우저 탭은 메인 창에 있습니다",
+  "8d5cae422ef84b98": "메인 창으로 돌아가 브라우저 보기",
+  "33f48a29f21532b7": "스레드: 별도 창으로 열기",
+  "4d8fc9313e363b2d": "제목 메뉴나 마우스 오른쪽 버튼 메뉴에서 스레드를 별도 창으로 열 수 있습니다.",
+  "00965e5fc25107db": ["중단 (", ["shortcut"], ")"],
+  "d01cbbcbbb3545c6": "위로 이동",
+  "020d18c320e5dd3f": "아래로 이동",
+  "f706aecb14cff5d5": ["입력: ", ["tokens"], ", ", ["cached"], " 캐시됨"],
+  "4dfea773d58f15a8": ["입력: ", ["tokens"]],
+  "a9de1f058a7e1f55": ["출력: ", ["tokens"]]
 }

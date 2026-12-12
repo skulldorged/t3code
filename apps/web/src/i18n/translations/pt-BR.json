@@ -51,11 +51,6 @@
     ["organization"],
     " não permite comandos de layout de worktree de projetos."
   ],
-  "7f077a6f7a5a8548": [
-    "Prepara o contexto enquanto o agente trabalha com ",
-    ["providers"],
-    ". Nos testes com o Codex, as pausas caíram de 7–8 segundos para cerca de 20 ms. O Codex requer compactação remota v2 e aplica as alterações no próximo turno."
-  ],
   "5d32a2f2dc3fa825": "Usar padrão",
   "9166fb07e13f1ba7": "Quando você voltar",
   "6df173423afc9e8e": "Antes de o cache expirar (beta)",
@@ -8265,21 +8260,13 @@
   "3d32d7cc87a9b89c": "Processo em execução",
   "e26c6e922d1a8753": "O último comando falhou",
   "b37ce41edd72b91c": "Terminais",
-  "75564189a4660dd1": "Localizar no terminal",
-  "7ddf4a6c388df5f9": "Único",
-  "8439849a7c713585": "Empilhados",
-  "bceed73aed25e9b6": "Lado a lado",
-  "d3b0cba53b777347": ["Fechar ", ["terminal"], " (", ["shortcut"], ")"],
-  "b628586cd575faab": ["Fechar ", ["terminal"]],
-  "e7a3239dc21174b3": ["Dividir terminal horizontalmente (máx. ", ["max"], " por grupo)"],
-  "2dabec80d98ce6b2": ["Dividir terminal horizontalmente (", ["shortcut"], ")"],
-  "aaafb6a4f3355d07": "Dividir terminal horizontalmente",
-  "129d1cbe6990b980": ["Dividir terminal verticalmente (máx. ", ["max"], " por grupo)"],
-  "300065c53d4e60d0": ["Dividir terminal verticalmente (", ["shortcut"], ")"],
-  "e2efa801a5814a3b": "Dividir terminal verticalmente",
   "bd22b36110d6dd8f": ["Novo terminal (", ["shortcut"], ")"],
   "455a49ba1fb24aef": "Novo terminal",
+  "8439849a7c713585": "Empilhados",
+  "bceed73aed25e9b6": "Lado a lado",
   "fdfcc21ec56c7f4f": "Ocioso",
+  "d3b0cba53b777347": ["Fechar ", ["terminal"], " (", ["shortcut"], ")"],
+  "b628586cd575faab": ["Fechar ", ["terminal"]],
   "9b1326a11cfe3308": "Ainda não há sessões de terminal nesta thread.",
   "f49a87f1d9610d58": "Executado quando uma thread em worktree começa e quando a pasta dela é restaurada",
   "98afc858aabb8604": "Executado quando o worktree de uma thread é removido",
@@ -11444,7 +11431,6 @@
     }
   ],
   "55b936e3014e16c8": "Abrir diff",
-  "0a669d9783403000": "Abrir diff",
   "61ec59d311a6d89f": "Na fila",
   "faafe7a671300409": "Executando",
   "38d6f9a6c39ef905": "Aguardando",
@@ -18290,9 +18276,6 @@
   "bb45f1f3e73b1a88": "Misto",
   "1fdf38562bbcf86e": "Mostra uma próxima mensagem prevista no editor vazio após um turno do Claude ou do Codex. Tab a usa. Cada uma é uma requisição extra em cache no seu plano. Requer Codex 0.165+. As threads do Claude são atualizadas ao reiniciar.",
   "ab8c13ed56c1c28b": "Sugerir próximo prompt",
-  "bfe8496c33b2169d": "Compactação em segundo plano",
-  "4674823505f89562": "Os agentes acessam servidores MCP HTTP pelo T3 Code, que faz o login neles e mantém o login fora da configuração do agente. Servidores conectados em outro lugar fazem login de novo aqui. Threads abertas mudam quando o agente reinicia.",
-  "889c35cc22f62748": "Gateway MCP",
   "a9a30551ce8c448f": "Hosts de dispositivos Simlock",
   "852caba091be79ab": "No Mac, clona novos worktrees a partir de um checkout em cache na pasta T3 home em vez de gravar cada arquivo. Usa o checkout normal do Git quando não consegue. Desativar exclui o cache.",
   "eaa192350a5a77de": "Checkout rápido de worktree",
@@ -21786,10 +21769,6 @@
   "88a0f175a2ee5030": "beta compartilhar convidado convite link colega acompanhar t3 connect túnel",
   "250a9fc4b7e8bbda": "beta workflow execuções duráveis automação etapas agendamento webhook pasta",
   "ad9c3407cab83d7a": "workflow histórico retenção excluir antigas execuções ignoradas webhook history retention skipped runs",
-  "ab8f35e31aabf233": "beta compactar compactação contexto janela de contexto resumir pausa codex claude pi opencode",
-  "d2f2aa0fd4e21fc9": "tab complete autocompletar completar prever próximo prompt mensagem claude codex texto fantasma",
-  "c6fcc247fc1ddb08": "Redefinir a sugestão do próximo prompt para o padrão",
-  "68cb5aca87d53d1d": "beta mcp servidor gateway login entrar oauth token claude codex conector proxy",
   "6c09c8eca7fa5da8": "Hosts de dispositivos Simlock (alfa)",
   "f64cfb78d6194173": "beta alpha simlock callstack simulador emulador ios android pool lease gateway",
   "53893f6abff70b43": "beta rápido worktree checkout clonar apfs copy-on-write cache macos velocidade",
@@ -23754,6 +23733,8 @@
   "f52e87345a345e4a": [["server"], " precisa de login no T3 Code"],
   "40444c5493b45927": "O agente precisa deste login para usar o servidor. Você vai concluí-lo no seu navegador.",
   "a12ba629b93d7100": ["Detalhes de ", ["label"]],
+  "4674823505f89562": "Os agentes acessam servidores MCP HTTP pelo T3 Code, que faz o login neles e mantém o login fora da configuração do agente. Servidores conectados em outro lugar fazem login de novo aqui. Threads abertas mudam quando o agente reinicia.",
+  "889c35cc22f62748": "Gateway MCP",
   "46d479d1b152442f": [["server"], " salvo"],
   "d4a54e392cc7b9aa": [["server"], " adicionado"],
   "f59c4eab59b5c8dd": "Adicionar um servidor MCP",
@@ -23832,6 +23813,7 @@
   "4002187b09b9de57": "Nem Claude, Codex, Grok Build, Kiro, Antigravity nem fx citam algum na configuração.",
   "3a47c1420ef44a91": "Todos os agentes",
   "6d094f19f872ffda": "Ferramentas",
+  "68cb5aca87d53d1d": "beta mcp servidor gateway login entrar oauth token claude codex conector proxy",
   "d0a704131bf21945": "ferramentas tools mcp servidor adicionar editar remover entrar sair oauth gateway conector token revogar",
   "152ac21fae301582": "importar mcp servidores claude codex grok cursor kiro antigravity configuração",
   "ec7b0cdfbad3781b": "Pesquisas recentes",
@@ -24363,7 +24345,6 @@
   "42b160509203f90d": "Mostrar janela",
   "4e4aef4304d3d46b": "Voltar para a janela principal",
   "fdce7a834dd0dc4e": "Abrir em janela separada",
-  "3c308ae0ad70a2b1": "Clique com o botão direito em uma thread para abri-la em sua própria janela.",
   "d5955ff43dc976f4": "Janelas destacadas de thread",
   "0419a86dcbff1088": "beta popout destacar flutuante independente thread janela",
   "e777e0b0e69bb860": "A API da área de transferência não está disponível ao copiar os detalhes do erro.",
@@ -24649,9 +24630,11 @@
   "a04b8b310b86dada": "Copiar só o código",
   "f118db00d1f20f49": "Copiar link do painel direito ou da thread",
   "906ff163a619191c": "Usar um código de pareamento em vez disso",
+  "c6fcc247fc1ddb08": "Redefinir a sugestão do próximo prompt para o padrão",
   "2354a8fa6832f30f": ["Reativar ", ["server"], " para os agentes no T3 Code"],
   "6e033e6754f40bdd": "Ativar",
   "ab997b43212e2afa": "Este host de dispositivos não existe mais.",
+  "d2f2aa0fd4e21fc9": "tab complete autocompletar completar prever próximo prompt mensagem claude codex texto fantasma",
   "9632291b725b9bb8": "verificações falharam",
   "0fea61175bfe6347": "verificações aprovadas",
   "2cabb35678b1b97f": "verificações ainda falhando",
@@ -24840,117 +24823,45 @@
     ],
     ")"
   ],
-  "8d57cc63381c466a": [
+  "7f077a6f7a5a8548": [
+    "Prepara o contexto enquanto o agente trabalha com ",
+    ["providers"],
+    ". Nos testes com o Codex, as pausas caíram de 7–8 segundos para cerca de 20 ms. O Codex requer compactação remota v2 e aplica as alterações no próximo turno."
+  ],
+  "7ce4baaec52762dd": "Volte para a janela principal para iniciar um chat paralelo.",
+  "75564189a4660dd1": "Localizar no terminal",
+  "0a669d9783403000": "Abrir diff",
+  "bfe8496c33b2169d": "Compactação em segundo plano",
+  "ab8f35e31aabf233": "beta compactar compactação contexto janela de contexto resumir pausa codex claude pi opencode",
+  "44f4b38d4af447bd": [
+    "Atualizar ",
     [
-      "count",
+      "providers",
       "plural",
       {
-        "one": ["Tried to run ", ["count"], " command"],
-        "other": ["Tried to run ", ["count"], " commands"]
+        "one": [["providers"], " provedor"],
+        "other": [["providers"], " provedores"]
+      }
+    ],
+    " em ",
+    [
+      "machines",
+      "plural",
+      {
+        "one": [["machines"], " máquina"],
+        "other": [["machines"], " máquinas"]
       }
     ]
   ],
-  "2746d9dd0c6645f8": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Read command output ", ["count"], " time"],
-        "other": ["Read command output ", ["count"], " times"]
-      }
-    ]
-  ],
-  "ec7fc41365d2bcc7": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to read command output ", ["count"], " time"],
-        "other": ["Tried to read command output ", ["count"], " times"]
-      }
-    ]
-  ],
-  "91d36fe7583c01f2": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Stopped ", ["count"], " command"],
-        "other": ["Stopped ", ["count"], " commands"]
-      }
-    ]
-  ],
-  "e68ac3e03a63f0f8": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to stop ", ["count"], " command"],
-        "other": ["Tried to stop ", ["count"], " commands"]
-      }
-    ]
-  ],
-  "677cb7dffbb5a928": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Listed commands ", ["count"], " time"],
-        "other": ["Listed commands ", ["count"], " times"]
-      }
-    ]
-  ],
-  "ec05cab355c9d86d": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to list commands ", ["count"], " time"],
-        "other": ["Tried to list commands ", ["count"], " times"]
-      }
-    ]
-  ],
-  "f7fc2cda8cdaf0e3": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Made ", ["count"], " copy"],
-        "other": ["Made ", ["count"], " copies"]
-      }
-    ]
-  ],
-  "e674bf7054686e15": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to make ", ["count"], " copy"],
-        "other": ["Tried to make ", ["count"], " copies"]
-      }
-    ]
-  ],
-  "1ab61787c279e55a": "Worth knowing",
-  "ad3bf8bfaabafcd4": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " thing worth knowing"],
-        "other": [["count"], " things worth knowing"]
-      }
-    ]
-  ],
-  "84e2fc42469a2641": "Worth knowing",
-  "7005e256dc4cabe1": "Why",
-  "c317fa79a76d4963": "Source",
-  "f47b3a43fabab92a": "Ask agent",
-  "4fc630d6b2bf647f": "Restore",
-  "81d7f15911cd9a60": ["Worth knowing, ", ["title"]],
-  "56d96d5f5b2a0751": "T3 Connect account",
-  "5b3ad4996c7f1f39": "Sign in with your account server to authorize T3 Connect.",
-  "d05bb27c9e7c1c80": "Thread's model",
-  "0c1a8ba51f3eda0e": "Worth knowing model",
-  "5945ba60efe0c2ca": "observer side agent heads up you should know findings provider",
-  "6c2a05e3b1b15264": "observer side agent heads up you should know flag missed skipped assumptions findings"
+  "1fc9a5b50f2757e7": "Não foi possível abrir a janela da thread",
+  "9bcd5d376f71671d": "Esta aba do navegador está na janela principal",
+  "8d5cae422ef84b98": "Voltar para a janela principal para ver o navegador",
+  "33f48a29f21532b7": "Thread: abrir em janela separada",
+  "4d8fc9313e363b2d": "Abra uma thread em sua própria janela pelo menu do título ou pelo menu do botão direito.",
+  "00965e5fc25107db": ["Interromper (", ["shortcut"], ")"],
+  "d01cbbcbbb3545c6": "Mover para cima",
+  "020d18c320e5dd3f": "Mover para baixo",
+  "f706aecb14cff5d5": ["Entrada: ", ["tokens"], ", ", ["cached"], " em cache"],
+  "4dfea773d58f15a8": ["Entrada: ", ["tokens"]],
+  "a9de1f058a7e1f55": ["Saída: ", ["tokens"]]
 }

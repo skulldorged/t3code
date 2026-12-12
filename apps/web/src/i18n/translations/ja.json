@@ -51,11 +51,6 @@
     ["organization"],
     " のポリシーでは、プロジェクトのワークツリーレイアウトコマンドは許可されていません。"
   ],
-  "7f077a6f7a5a8548": [
-    "エージェントが ",
-    ["providers"],
-    " で作業中にコンテキストを準備します。Codex のテストでは待ち時間が 7～8 秒から 約 20 ミリ秒に短縮されました。Codex にはリモート圧縮 v2 が必要で、変更は次のターンで反映されます。"
-  ],
   "5d32a2f2dc3fa825": "デフォルトを使用",
   "9166fb07e13f1ba7": "戻ってきたとき",
   "6df173423afc9e8e": "キャッシュの期限切れ前 (ベータ)",
@@ -7756,21 +7751,13 @@
   "3d32d7cc87a9b89c": "プロセス実行中",
   "e26c6e922d1a8753": "最後のコマンドが失敗しました",
   "b37ce41edd72b91c": "ターミナル",
-  "75564189a4660dd1": "ターミナル内を検索",
-  "7ddf4a6c388df5f9": "単一",
-  "8439849a7c713585": "上下に分割",
-  "bceed73aed25e9b6": "左右に分割",
-  "d3b0cba53b777347": [["terminal"], " を閉じる (", ["shortcut"], ")"],
-  "b628586cd575faab": [["terminal"], " を閉じる"],
-  "e7a3239dc21174b3": ["ターミナルを水平に分割 (グループあたり最大 ", ["max"], " 個)"],
-  "2dabec80d98ce6b2": ["ターミナルを水平に分割 (", ["shortcut"], ")"],
-  "aaafb6a4f3355d07": "ターミナルを水平に分割",
-  "129d1cbe6990b980": ["ターミナルを垂直に分割 (グループあたり最大 ", ["max"], " 個)"],
-  "300065c53d4e60d0": ["ターミナルを垂直に分割 (", ["shortcut"], ")"],
-  "e2efa801a5814a3b": "ターミナルを垂直に分割",
   "bd22b36110d6dd8f": ["新しいターミナル (", ["shortcut"], ")"],
   "455a49ba1fb24aef": "新しいターミナル",
+  "8439849a7c713585": "上下に分割",
+  "bceed73aed25e9b6": "左右に分割",
   "fdfcc21ec56c7f4f": "アイドル",
+  "d3b0cba53b777347": [["terminal"], " を閉じる (", ["shortcut"], ")"],
+  "b628586cd575faab": [["terminal"], " を閉じる"],
   "9b1326a11cfe3308": "このスレッドにはまだターミナルセッションがありません。",
   "f49a87f1d9610d58": "ワークツリースレッドの開始時と、そのフォルダーの復元時に実行されます",
   "98afc858aabb8604": "スレッドのワークツリーが削除されるときに実行されます",
@@ -10903,7 +10890,6 @@
     }
   ],
   "55b936e3014e16c8": "差分を開く",
-  "0a669d9783403000": "差分を開く",
   "61ec59d311a6d89f": "キュー内",
   "faafe7a671300409": "実行中",
   "38d6f9a6c39ef905": "待機中",
@@ -17445,9 +17431,6 @@
   "bb45f1f3e73b1a88": "混在",
   "1fdf38562bbcf86e": "Claude または Codex のターンの後、空の入力欄に次のメッセージの予測を表示します。Tab で使用します。毎回、プランでキャッシュされたリクエストが 1 つ追加されます。Codex 0.165 以降が必要です。Claude のスレッドは再起動時に更新されます。",
   "ab8c13ed56c1c28b": "次のプロンプトを提案",
-  "bfe8496c33b2169d": "バックグラウンド圧縮",
-  "4674823505f89562": "エージェントは T3 Code を経由して HTTP MCP サーバーに接続します。T3 Code がサインインを行い、その情報をエージェントの設定に含めません。他の場所でサインインしたサーバーは、ここで改めてサインインします。開いているスレッドは、エージェントの再起動時に切り替わります。",
-  "889c35cc22f62748": "MCP ゲートウェイ",
   "a9a30551ce8c448f": "Simlock デバイスホスト",
   "852caba091be79ab": "Mac では、すべてのファイルを書き込む代わりに、T3 ホームフォルダーにキャッシュしたチェックアウトから新しいワークツリーを複製します。できない場合は Git の通常のチェックアウトを使います。オフにするとキャッシュは削除されます。",
   "eaa192350a5a77de": "高速ワークツリーチェックアウト",
@@ -20903,10 +20886,6 @@
   "88a0f175a2ee5030": "ベータ 共有 ゲスト 招待 リンク チームメイト 閲覧 T3 Connect トンネル beta share guest",
   "250a9fc4b7e8bbda": "ベータ ワークフロー 永続 実行 自動化 ステップ スケジュール webhook フォルダー beta workflow",
   "ad9c3407cab83d7a": "ワークフロー 履歴 保持 削除 古い スキップ 実行 webhook workflow history retention skipped runs",
-  "ab8f35e31aabf233": "ベータ 圧縮 コンテキスト コンテキストウィンドウ 要約 停止 compact Codex Claude Pi OpenCode",
-  "d2f2aa0fd4e21fc9": "tab complete Tab 補完 オートコンプリート 次のプロンプト 次のメッセージを予測 Claude Codex ゴーストテキスト",
-  "c6fcc247fc1ddb08": "次のプロンプトの提案をデフォルトにリセット",
-  "68cb5aca87d53d1d": "ベータ mcp サーバー ゲートウェイ サインイン oauth トークン claude codex コネクタ プロキシ",
   "6c09c8eca7fa5da8": "Simlock デバイスホスト (アルファ版)",
   "f64cfb78d6194173": "ベータ アルファ simlock callstack シミュレーター エミュレーター iOS Android プール リース ゲートウェイ simulator",
   "53893f6abff70b43": "ベータ 高速 ワークツリー チェックアウト クローン APFS コピーオンライト キャッシュ macOS 速度 fast worktree",
@@ -22770,6 +22749,8 @@
   "f52e87345a345e4a": [["server"], " は T3 Code でのサインインが必要です"],
   "40444c5493b45927": "エージェントがこのサーバーを使うにはサインインが必要です。ブラウザでサインインを完了してください。",
   "a12ba629b93d7100": [["label"], " の詳細"],
+  "4674823505f89562": "エージェントは T3 Code を経由して HTTP MCP サーバーに接続します。T3 Code がサインインを行い、その情報をエージェントの設定に含めません。他の場所でサインインしたサーバーは、ここで改めてサインインします。開いているスレッドは、エージェントの再起動時に切り替わります。",
+  "889c35cc22f62748": "MCP ゲートウェイ",
   "46d479d1b152442f": [["server"], " を保存しました"],
   "d4a54e392cc7b9aa": [["server"], " を追加しました"],
   "f59c4eab59b5c8dd": "MCP サーバーを追加",
@@ -22847,6 +22828,7 @@
   "4002187b09b9de57": "Claude、Codex、Grok Build、Kiro、Antigravity、fx のいずれの設定にもサーバーがありません。",
   "3a47c1420ef44a91": "すべてのエージェント",
   "6d094f19f872ffda": "ツール",
+  "68cb5aca87d53d1d": "ベータ mcp サーバー ゲートウェイ サインイン oauth トークン claude codex コネクタ プロキシ",
   "d0a704131bf21945": "ツール tools mcp サーバー 追加 編集 削除 サインイン サインアウト oauth ゲートウェイ コネクタ トークン 取り消し",
   "152ac21fae301582": "インポート 取り込み mcp サーバー claude codex grok cursor kiro antigravity 設定",
   "ec7b0cdfbad3781b": "最近の検索",
@@ -23374,7 +23356,6 @@
   "42b160509203f90d": "ウィンドウを表示",
   "4e4aef4304d3d46b": "メインウィンドウに戻る",
   "fdce7a834dd0dc4e": "別ウィンドウで開く",
-  "3c308ae0ad70a2b1": "スレッドを右クリックすると、別ウィンドウで開けます。",
   "d5955ff43dc976f4": "スレッドのポップアウトウィンドウ",
   "0419a86dcbff1088": "beta ポップアウト 分離 フローティング 独立 スレッド ウィンドウ",
   "e777e0b0e69bb860": "エラー詳細のコピー中にクリップボード API を利用できません。",
@@ -23644,9 +23625,11 @@
   "a04b8b310b86dada": "コードのみコピー",
   "f118db00d1f20f49": "右パネルまたはスレッドへのリンクをコピー",
   "906ff163a619191c": "代わりにペアリングコードを使う",
+  "c6fcc247fc1ddb08": "次のプロンプトの提案をデフォルトにリセット",
   "2354a8fa6832f30f": ["T3 Code のエージェントで ", ["server"], " を再びオンにする"],
   "6e033e6754f40bdd": "オンにする",
   "ab997b43212e2afa": "このデバイスホストはもう存在しません。",
+  "d2f2aa0fd4e21fc9": "tab complete Tab 補完 オートコンプリート 次のプロンプト 次のメッセージを予測 Claude Codex ゴーストテキスト",
   "9632291b725b9bb8": "チェック失敗",
   "0fea61175bfe6347": "チェック成功",
   "2cabb35678b1b97f": "チェックが失敗したまま",
@@ -23823,117 +23806,43 @@
     ],
     ")"
   ],
-  "8d57cc63381c466a": [
+  "7f077a6f7a5a8548": [
+    "エージェントが ",
+    ["providers"],
+    " で作業中にコンテキストを準備します。Codex のテストでは待ち時間が 7～8 秒から 約 20 ミリ秒に短縮されました。Codex にはリモート圧縮 v2 が必要で、変更は次のターンで反映されます。"
+  ],
+  "7ce4baaec52762dd": "サイドチャットを開始するには、メインウィンドウに戻ってください。",
+  "75564189a4660dd1": "ターミナル内を検索",
+  "0a669d9783403000": "差分を開く",
+  "bfe8496c33b2169d": "バックグラウンド圧縮",
+  "ab8f35e31aabf233": "ベータ 圧縮 コンテキスト コンテキストウィンドウ 要約 停止 compact Codex Claude Pi OpenCode",
+  "44f4b38d4af447bd": [
     [
-      "count",
+      "machines",
       "plural",
       {
-        "one": ["Tried to run ", ["count"], " command"],
-        "other": ["Tried to run ", ["count"], " commands"]
+        "other": [["machines"], " 台のマシン"]
       }
-    ]
-  ],
-  "2746d9dd0c6645f8": [
+    ],
+    "で",
     [
-      "count",
+      "providers",
       "plural",
       {
-        "one": ["Read command output ", ["count"], " time"],
-        "other": ["Read command output ", ["count"], " times"]
+        "other": [["providers"], " 個のプロバイダー"]
       }
-    ]
+    ],
+    "を更新"
   ],
-  "ec7fc41365d2bcc7": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to read command output ", ["count"], " time"],
-        "other": ["Tried to read command output ", ["count"], " times"]
-      }
-    ]
-  ],
-  "91d36fe7583c01f2": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Stopped ", ["count"], " command"],
-        "other": ["Stopped ", ["count"], " commands"]
-      }
-    ]
-  ],
-  "e68ac3e03a63f0f8": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to stop ", ["count"], " command"],
-        "other": ["Tried to stop ", ["count"], " commands"]
-      }
-    ]
-  ],
-  "677cb7dffbb5a928": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Listed commands ", ["count"], " time"],
-        "other": ["Listed commands ", ["count"], " times"]
-      }
-    ]
-  ],
-  "ec05cab355c9d86d": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to list commands ", ["count"], " time"],
-        "other": ["Tried to list commands ", ["count"], " times"]
-      }
-    ]
-  ],
-  "f7fc2cda8cdaf0e3": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Made ", ["count"], " copy"],
-        "other": ["Made ", ["count"], " copies"]
-      }
-    ]
-  ],
-  "e674bf7054686e15": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to make ", ["count"], " copy"],
-        "other": ["Tried to make ", ["count"], " copies"]
-      }
-    ]
-  ],
-  "1ab61787c279e55a": "Worth knowing",
-  "ad3bf8bfaabafcd4": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " thing worth knowing"],
-        "other": [["count"], " things worth knowing"]
-      }
-    ]
-  ],
-  "84e2fc42469a2641": "Worth knowing",
-  "7005e256dc4cabe1": "Why",
-  "c317fa79a76d4963": "Source",
-  "f47b3a43fabab92a": "Ask agent",
-  "4fc630d6b2bf647f": "Restore",
-  "81d7f15911cd9a60": ["Worth knowing, ", ["title"]],
-  "56d96d5f5b2a0751": "T3 Connect account",
-  "5b3ad4996c7f1f39": "Sign in with your account server to authorize T3 Connect.",
-  "d05bb27c9e7c1c80": "Thread's model",
-  "0c1a8ba51f3eda0e": "Worth knowing model",
-  "5945ba60efe0c2ca": "observer side agent heads up you should know findings provider",
-  "6c2a05e3b1b15264": "observer side agent heads up you should know flag missed skipped assumptions findings"
+  "1fc9a5b50f2757e7": "スレッドのウィンドウを開けませんでした",
+  "9bcd5d376f71671d": "このブラウザタブはメインウィンドウにあります",
+  "8d5cae422ef84b98": "メインウィンドウに戻ってブラウザを表示",
+  "33f48a29f21532b7": "スレッド: 別ウィンドウで開く",
+  "4d8fc9313e363b2d": "タイトルのメニューまたは右クリックメニューから、スレッドを別ウィンドウで開けます。",
+  "00965e5fc25107db": ["中断 (", ["shortcut"], ")"],
+  "d01cbbcbbb3545c6": "上へ移動",
+  "020d18c320e5dd3f": "下へ移動",
+  "f706aecb14cff5d5": ["入力: ", ["tokens"], ", ", ["cached"], " キャッシュ済み"],
+  "4dfea773d58f15a8": ["入力: ", ["tokens"]],
+  "a9de1f058a7e1f55": ["出力: ", ["tokens"]]
 }
