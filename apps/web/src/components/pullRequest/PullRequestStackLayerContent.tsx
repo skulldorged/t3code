@@ -2,6 +2,7 @@ import type { ChangeRequestTerminology } from "@t3tools/client-runtime/source-co
 import type { PullRequestStack } from "@t3tools/contracts";
 import { useGT, useMessages, select } from "gt-react";
 import { cn } from "~/lib/utils";
+import { textDirection } from "~/textDirection";
 import { Badge } from "../ui/badge";
 import { changeRequestTermKind } from "./changeRequestTerm";
 import { resolvePullRequestState } from "./pullRequestPresentation";
@@ -80,7 +81,12 @@ export function PullRequestStackLayerContent({
         ) : null}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate leading-4">{layer.title || layer.headBranch}</span>
+        <span
+          className="block truncate leading-4"
+          dir={layer.title ? textDirection(layer.title) : undefined}
+        >
+          {layer.title || layer.headBranch}
+        </span>
         <span className="mt-0.5 flex min-w-0 gap-1.5 font-mono text-meta text-muted-foreground">
           <span>#{layer.number}</span>
           <span className="truncate">{layer.headBranch}</span>
