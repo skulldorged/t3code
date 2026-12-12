@@ -160,34 +160,40 @@ export function useSubagentProvider(
 
 export type SubagentProvider = ReturnType<typeof useSubagentProvider>;
 
-/** The provider's icon, then its name and the given labels as one truncating line. */
-export function SubagentProviderSegment(props: {
-  readonly provider: SubagentProvider;
-  readonly labels: ReadonlyArray<string>;
-}) {
-  const { provider, showBadge, driver } = props.provider;
-  const name = provider ? resolveProviderInstanceDisplayName(provider) : null;
-  return (
-    <View className="min-w-0 shrink flex-row items-center gap-1.5">
-      {showBadge && provider ? (
-        <ProviderInstanceIcon
-          provider={provider.driver}
-          iconUrl={provider.iconUrl}
-          size={12}
-          displayName={resolveProviderInstanceDisplayName(provider)}
-          accentColor={provider.accentColor}
-          showBadge
-        />
-      ) : driver === undefined ? (
-        <SymbolView name="robot" size={11} tintColorClassName="accent-icon-muted" />
-      ) : (
-        <ProviderIcon provider={driver} iconUrl={provider?.iconUrl} size={12} />
-      )}
-      <Text className="min-w-0 shrink text-xs text-foreground-muted" numberOfLines={1}>
-        {[...(name === null ? [] : [name]), ...props.labels].join(" · ")}
-      </Text>
-    </View>
-  );
+function useSubagentProviderPresentation(
+  environmentId: EnvironmentId,
+  subagent: Pick<
+    SubagentRowSubagent,
+    "driver" | "model" | "modelSelection" | "providerInstanceId" | "remoteChild"
+  >,
+) {
+  const { provider, showBadge, driver } = useSubagentProvider(environmentId, subagent);
+  const modelSlug = subagent.model ?? subagent.modelSelection?.model ?? null;
+  const catalogModel =
+    modelSlug === null
+      ? undefined
+      : provider?.models.find((candidate) => candidate.slug === modelSlug);
+  const shortModelName =
+    modelSlug === null
+      ? null
+      : ((catalogModel ? resolveModelShortName(catalogModel, provider?.driver) : undefined) ??
+        catalogModel?.name ??
+        formatModelSlugName(modelSlug));
+  const effort = formatSubagentEffort({
+    modelSlug,
+    modelSelection: subagent.modelSelection,
+    provider,
+  });
+  return {
+    provider,
+    showBadge,
+    driver,
+    compactModelLabel: shortModelName
+      ? effort
+        ? `${shortModelName} ${effort}`
+        : shortModelName
+      : null,
+  };
 }
 
 function SubagentStatusGlyph({ status }: { readonly status: OrchestrationV2Subagent["status"] }) {
@@ -235,8 +241,10 @@ export function SubagentTimelineRow(props: {
     props.canOpenRemote,
     messages,
   );
-  const { provider, showBadge, driver } = useSubagentProvider(props.environmentId, props.subagent);
-  const compactModelLabel = compactSubagentModelLabel(props.subagent, provider);
+  const { provider, showBadge, driver, compactModelLabel } = useSubagentProviderPresentation(
+    props.environmentId,
+    props.subagent,
+  );
   return (
     <View className="min-w-0 flex-1 flex-row items-center gap-2 pr-1">
       <WorkLogIconSlot>
@@ -286,23 +294,34 @@ export function SubagentTimelineRow(props: {
   );
 }
 
-function compactSubagentModelLabel(
-  subagent: Pick<SubagentRowSubagent, "model" | "modelSelection">,
-  provider: SubagentProvider["provider"],
-): string | null {
-  const modelSlug = subagent.model ?? subagent.modelSelection?.model ?? null;
-  if (modelSlug === null) return null;
-  const catalogModel = provider?.models.find((candidate) => candidate.slug === modelSlug);
-  const shortModelName =
-    (catalogModel ? resolveModelShortName(catalogModel, provider?.driver) : undefined) ??
-    catalogModel?.name ??
-    formatModelSlugName(modelSlug);
-  const effort = formatSubagentEffort({
-    modelSlug,
-    modelSelection: subagent.modelSelection,
-    provider,
-  });
-  return effort ? `${shortModelName} ${effort}` : shortModelName;
+/** The provider's icon, then its name and the given labels as one truncating line. */
+export function SubagentProviderSegment(props: {
+  readonly provider: SubagentProvider;
+  readonly labels: ReadonlyArray<string>;
+}) {
+  const { provider, showBadge, driver } = props.provider;
+  const name = provider ? resolveProviderInstanceDisplayName(provider) : null;
+  return (
+    <View className="min-w-0 shrink flex-row items-center gap-1.5">
+      {showBadge && provider ? (
+        <ProviderInstanceIcon
+          provider={provider.driver}
+          iconUrl={provider.iconUrl}
+          size={12}
+          displayName={resolveProviderInstanceDisplayName(provider)}
+          accentColor={provider.accentColor}
+          showBadge
+        />
+      ) : driver === undefined ? (
+        <SymbolView name="robot" size={11} tintColorClassName="accent-icon-muted" />
+      ) : (
+        <ProviderIcon provider={driver} iconUrl={provider?.iconUrl} size={12} />
+      )}
+      <Text className="min-w-0 shrink text-xs text-foreground-muted" numberOfLines={1}>
+        {[...(name === null ? [] : [name]), ...props.labels].join(" · ")}
+      </Text>
+    </View>
+  );
 }
 
 /** Provider, model and workspace, as segments of a metadata line the caller lays out. */

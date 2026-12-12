@@ -1,4 +1,3 @@
-import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import {
   AuthOrchestrationReadScope,
   EnvironmentHttpApi,
@@ -6,13 +5,8 @@ import {
   type OrchestrationProjectShell,
 } from "@t3tools/contracts";
 import { dedupeHistoryPageBodies } from "@t3tools/shared/orchestrationV2DedupedBodies";
-import {
-  compactHistoryPageForWire,
-  projectThreadProjectionForWire,
-} from "@t3tools/shared/wireProjection";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import * as Result from "effect/Result";
 import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
@@ -51,6 +45,10 @@ import {
 } from "./ShellStream.ts";
 import { encodeThreadSnapshotBody } from "./threadSnapshotBody.ts";
 import { boundedSnapshotResponseFields } from "./ThreadStream.ts";
+import {
+  compactHistoryPageForWire,
+  projectThreadProjectionForWire,
+} from "@t3tools/shared/wireProjection";
 
 const isInvalidThreadHistoryCursorError = Schema.is(InvalidThreadHistoryCursorError);
 
@@ -392,4 +390,4 @@ export const layer = HttpApiBuilder.group(
         }),
       );
   }),
-).pipe(Layer.provide(NodeCrypto.layerDigest));
+);

@@ -143,6 +143,13 @@ export const SURFACE_LAUNCHER_ENTRIES: ReadonlyArray<{
     shortcut: "M",
     hint: msg("Available from a thread."),
   },
+  {
+    kind: "subagents",
+    label: msg("Subagents"),
+    icon: Bot,
+    shortcut: "A",
+    hint: msg("No subagents in this thread yet."),
+  },
 ];
 
 export interface SurfaceLauncherAction {

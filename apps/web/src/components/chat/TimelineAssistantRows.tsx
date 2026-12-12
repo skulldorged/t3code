@@ -1,3 +1,9 @@
+import {
+  MESSAGE_HEADING_LEVEL,
+  MessageAuthorHeading,
+  useCarriedTextFade,
+} from "./TimelineRowParts";
+import { type TimelineRow, TimelineRowActivityCtx, TimelineRowCtx } from "./timelineRowContext";
 import { ReadAloudButton, toastReadAloudError } from "./ReadAloudButton";
 import {
   clearReadAloudHover,
@@ -5,12 +11,6 @@ import {
   jumpReadAloudOnClick,
   readAloudHighlightRoot,
 } from "../../speech/readAloudHighlight";
-import {
-  MESSAGE_HEADING_LEVEL,
-  MessageAuthorHeading,
-  useCarriedTextFade,
-} from "./TimelineRowParts";
-import { type TimelineRow, TimelineRowActivityCtx, TimelineRowCtx } from "./timelineRowContext";
 import { shouldPreserveAssistantLineBreaks } from "@t3tools/shared/assistantInsights";
 import { MessageId, type TurnItemId } from "@t3tools/contracts";
 import { canForkProjectedAssistantItem } from "@t3tools/client-runtime/state/thread-workflows";
@@ -59,13 +59,9 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
         <MessageAuthorHeading>T3 Code</MessageAuthorHeading>
         <div
           data-thread-find-text="true"
-          ref={(element) => {
-            textRef.current = element;
-            const releaseReadAloud = readAloudHighlightRoot(readAloudId)(element);
-            return () => {
-              textRef.current = null;
-              releaseReadAloud?.();
-            };
+          ref={(node) => {
+            textRef.current = node;
+            return readAloudHighlightRoot(readAloudId)(node);
           }}
           onMouseMove={(event) => hoverReadAloudWord(readAloudId, event.nativeEvent)}
           onMouseLeave={() => clearReadAloudHover(readAloudId)}

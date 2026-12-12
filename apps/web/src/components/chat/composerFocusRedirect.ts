@@ -43,13 +43,7 @@ export const TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR = [
 export function eventPathContainsSelector(event: Event, selector: string): boolean {
   const path = event.composedPath();
   if (path.length === 0) {
-    const target =
-      event.target instanceof Element
-        ? event.target
-        : event.target instanceof Node
-          ? event.target.parentElement
-          : null;
-    return target !== null && target.closest(selector) !== null;
+    return event.target instanceof Element && event.target.closest(selector) !== null;
   }
   let lastElement: Element | null = null;
   for (const target of path) {

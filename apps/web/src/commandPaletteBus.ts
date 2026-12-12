@@ -1,4 +1,3 @@
-import { openLayerMatches } from "./lib/openLayers";
 import type { EnvironmentId, PullRequestLinkedThreadsResult } from "@t3tools/contracts";
 import type { Project } from "./types";
 
@@ -7,6 +6,7 @@ import {
   dispatchCommandPalette,
   isCommandPaletteMounted,
   isCommandPalettePopupMounted,
+  useCommandPaletteStore,
 } from "./commandPaletteStore";
 
 export interface CommandPaletteLinkedThreads {
@@ -50,9 +50,6 @@ export function openCommandPalette(detail: CommandPaletteOpenDetail = {}): void 
 
 /** True while the palette popup is open. */
 export function isCommandPaletteOpen(): boolean {
-  // The mount counter spares plain keystrokes a document query; a palette
-  // playing its close animation is closed, so shortcuts work again.
-  return (
-    isCommandPalettePopupMounted() && openLayerMatches("[data-command-palette]:not([data-closed])")
-  );
+  // A palette playing its close animation is closed: shortcuts work again.
+  return isCommandPalettePopupMounted() && useCommandPaletteStore.getState().open;
 }

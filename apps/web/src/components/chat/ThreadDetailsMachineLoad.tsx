@@ -91,6 +91,7 @@ function DiskTooltip({
     summaryDetail = gt`${{ used: totalUsed }} / ${{ total: totalCapacity }} used (${{ percent: storage.allUsedPercent }}%)`;
   } else if (singleDiskMatchesGauge) {
     summaryHeadline = gt`${{ free: totalFree }} free of ${{ total: totalCapacity }}`;
+    // oxlint-disable-next-line t3code/no-dot-separated-text -- Main's translated disk summary string.
     summaryDetail = gt`${{ percent: storage.allUsedPercent }}% used · 1 disk · ${{ name: storage.disks[0]!.displayName }}`;
   } else {
     summaryHeadline = gt`${{ free: primaryFree }} free of ${{ total: primaryTotal }}`;
@@ -103,7 +104,8 @@ function DiskTooltip({
         <>
           <span className="text-error-foreground">
             {warningFree !== null
-              ? gt`Almost out of disk space · ${{ free: warningFree }} free`
+              ? // oxlint-disable-next-line t3code/no-dot-separated-text -- Main's translated disk pressure warning.
+                gt`Almost out of disk space · ${{ free: warningFree }} free`
               : gt`Almost out of disk space`}
           </span>
           <span className="text-muted-foreground">
@@ -113,14 +115,15 @@ function DiskTooltip({
       ) : diskPressure === "elevated" ? (
         <span className="text-warning-foreground">
           {warningFree !== null
-            ? gt`Running low on disk space · ${{ free: warningFree }} free`
+            ? // oxlint-disable-next-line t3code/no-dot-separated-text -- Main's translated disk pressure warning.
+              gt`Running low on disk space · ${{ free: warningFree }} free`
             : gt`Running low on disk space`}
         </span>
       ) : null}
       <div
         className={
           hasWarning
-            ? "mt-1.5 flex flex-col gap-0.5 border-t border-border/60 pt-1.5"
+            ? "mt-1.5 flex flex-col gap-0.5 border-t border-divider pt-1.5"
             : "flex flex-col gap-0.5"
         }
       >
@@ -128,13 +131,13 @@ function DiskTooltip({
         <span className="text-muted-foreground">{summaryDetail}</span>
       </div>
       {showDiskBreakdown ? (
-        <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-3 gap-y-0.5 border-t border-border/60 pt-1.5 tabular-nums">
+        <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-3 gap-y-0.5 border-t border-divider pt-1.5 tabular-nums">
           {storage.disks.map((disk) => (
             <div key={disk.mount} className="col-span-3 grid grid-cols-subgrid items-baseline">
               <span className="flex min-w-0 items-baseline gap-1.5">
                 <span className="truncate text-foreground">{disk.displayName}</span>
                 {disk.isT3Storage ? (
-                  <span className="shrink-0 text-3xs text-muted-foreground">T3</span>
+                  <span className="shrink-0 text-caption text-muted-foreground">T3</span>
                 ) : null}
               </span>
               <span className="whitespace-nowrap text-end text-foreground/80">
@@ -192,7 +195,7 @@ export function ThreadDetailsMachineLoad({
   return (
     <ThreadDetailsSection title={gt`Machine load`} variant="usage">
       {/* One grid, so the meters share a column and every value ends on the same edge. */}
-      <div className="grid grid-cols-[calc(1rem+--spacing(2.5))_max-content_minmax(1.5rem,1fr)_minmax(0,max-content)] gap-x-2.5">
+      <div className="grid grid-cols-[calc(1rem+--spacing(2.5))_max-content_minmax(3rem,1fr)_minmax(0,max-content)] gap-x-2.5">
         <LoadRow
           label={gt({ context: "machine load row label" })`CPU`}
           icon={<CpuIcon className="size-4 shrink-0" aria-hidden />}
@@ -222,7 +225,7 @@ export function ThreadDetailsMachineLoad({
             snapshot.totalMemoryBytes > 0 ? percentOf(usedMemory / snapshot.totalMemoryBytes) : null
           }
           tone={toneOf(pressure?.memory)}
-          value={usedOfTotalForms(usedMemory, snapshot.totalMemoryBytes)}
+          value={memoryForms(usedMemory, snapshot.totalMemoryBytes)}
           tooltip={
             pressure?.memory === undefined || pressure.memory === "none"
               ? gt`${{ available: formatBytes(snapshot.availableMemoryBytes) }} available`
@@ -235,7 +238,10 @@ export function ThreadDetailsMachineLoad({
             icon={<HardDriveIcon className="size-4 shrink-0" aria-hidden />}
             fill={storage.primary.usedPercent}
             tone={toneOf(pressure?.disk)}
-            value={usedOfTotalForms(storage.primary.usedBytes, storage.primary.totalBytes)}
+            value={[
+              gt`${{ free: formatBytes(storage.primary.freeBytes) }} free`,
+              `${storage.primary.usedPercent}%`,
+            ]}
             ariaValue={gt`${{ used: formatBytes(storage.primary.usedBytes) }} of ${{ total: formatBytes(storage.primary.totalBytes) }} used, ${{ free: formatBytes(storage.primary.freeBytes) }} free`}
             tooltip={
               <DiskTooltip
@@ -252,7 +258,7 @@ export function ThreadDetailsMachineLoad({
 }
 
 /** "16.8 GB / 62.8 GB", then "16.8 / 62.8 GB" when both share a unit, then the percent used. */
-function usedOfTotalForms(used: number, total: number): readonly string[] {
+function memoryForms(used: number, total: number): readonly string[] {
   const usedText = formatBytes(used);
   const totalText = formatBytes(total);
   const full = `${usedText} / ${totalText}`;
@@ -290,7 +296,6 @@ function LoadRow(props: {
   readonly tone: LoadTone;
   /** Longest first; the row shows the first that fits. */
   readonly value: string | readonly string[];
-  /** What a screen reader hears in place of the first form. */
   readonly ariaValue?: string;
   readonly tooltip: ReactNode;
 }) {
@@ -331,7 +336,7 @@ function LoadRow(props: {
         </span>
       </TooltipTrigger>
       <TooltipPopup side="left" sideOffset={12}>
-        <div className="flex flex-col gap-0.5 text-foreground">{props.tooltip}</div>
+        <span className="text-foreground">{props.tooltip}</span>
       </TooltipPopup>
     </Tooltip>
   );

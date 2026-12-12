@@ -50,11 +50,10 @@ import {
 import { Spinner } from "~/components/ui/spinner";
 import { cn } from "~/lib/utils";
 import { useOpenPrLink } from "~/lib/openPullRequestLink";
-import { useLayoutPaneFocusedRef } from "~/layout/layoutPaneContext";
+import { usePaneCommands } from "~/layout/paneCommands";
 import {
   buildMenuItems,
   buildSyncMenuItems,
-  commitPushShortcutPressActs,
   formatGitActionElapsed,
   GIT_ACTION_SUCCESS_VISIBLE_MS,
   hasUsableGitMenuContent,
@@ -126,8 +125,7 @@ import {
 } from "~/diffPanelStore";
 import { useClientSettings } from "~/hooks/useSettings";
 import { primaryServerKeybindingsAtom, serverEnvironment } from "~/state/server";
-import { resolveShortcutCommand, shortcutLabelForCommand } from "~/keybindings";
-import { isTerminalFocused } from "~/lib/terminalFocus";
+import { shortcutLabelForCommand } from "~/keybindings";
 import { threadEnvironment } from "~/state/threads";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { vcsActionManager, vcsEnvironment, vcsStatusRevalidation } from "~/state/vcs";
@@ -587,8 +585,8 @@ function CheckoutGitActionsControl({
       (commitFilesStatus !== null && !hasFullCommitFiles && rawCommitFilesError === null));
   const commitFilesError = isCommitFilesLoading ? null : rawCommitFilesError;
   const hasCurrentCommitFiles = hasFullCommitFiles && rawCommitFilesError === null;
-  // Changed-file paths resolve against the worktree root from the same status snapshot.
-  const workingTreeRoot = commitFilesStatus?.workingTree.rootPath ?? null;
+  // Changed-file paths resolve against the worktree root from this status snapshot.
+  const workingTreeRoot = (commitFilesStatus ?? gitStatusForActions)?.workingTree.rootPath ?? null;
   const initAction = useVcsInitAction(sourceControlScope);
   const runImmediateGitAction = useGitStackedAction(sourceControlScope);
   const pullAction = useVcsPullAction(sourceControlScope);
@@ -942,30 +940,18 @@ function CheckoutGitActionsControl({
     void runGitActionWithToast({ action: "push" });
   };
 
-  const runCommitPushFromShortcut = useEffectEvent(() => runCommitPush(true));
-  const paneFocusedRef = useLayoutPaneFocusedRef();
   const handlesCommitPushShortcut =
     (presentation !== undefined || onShortcutHostChange !== undefined) && isRepo;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to window keydown for the mounted git control's commit and push shortcuts
-  useEffect(() => {
-    if (!listenForShortcuts || !handlesCommitPushShortcut) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      const press = {
-        paneFocused: paneFocusedRef.current,
-        defaultPrevented: event.defaultPrevented,
-        repeat: event.repeat,
-      };
-      if (!commitPushShortcutPressActs(press)) return;
-      const command = resolveShortcutCommand(event, keybindings, {
-        context: { terminalFocus: isTerminalFocused() },
-      });
-      if (command !== "git.commitPush") return;
-      event.preventDefault();
-      runCommitPushFromShortcut();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handlesCommitPushShortcut, keybindings, listenForShortcuts, paneFocusedRef]);
+  usePaneCommands(
+    {
+      "git.commitPush": (event) => {
+        if (event.repeat) return false;
+        event.preventDefault();
+        runCommitPush(true);
+      },
+    },
+    { enabled: listenForShortcuts && handlesCommitPushShortcut },
+  );
 
   const openDialogForMenuItem = (item: GitActionMenuItem) => {
     if (!canWriteSourceControl || item.disabled) return;
@@ -1230,11 +1216,17 @@ function CheckoutGitActionsControl({
           <TooltipPopup side="top">{changesBaseLabel}</TooltipPopup>
         </Tooltip>
       ) : null}
-      <span className="shrink-0 text-diff-addition">
-        +{formatDiffCount(changesTotals?.insertions ?? 0)}
-      </span>
-      <span className="shrink-0 text-diff-deletion">
-        -{formatDiffCount(changesTotals?.deletions ?? 0)}
+      <span
+        role="group"
+        aria-label={gt`${{ additions: changesTotals?.insertions ?? 0 }} additions, ${{ deletions: changesTotals?.deletions ?? 0 }} deletions`}
+        className="flex shrink-0 items-center gap-1"
+      >
+        <span aria-hidden="true" className="shrink-0 text-diff-addition">
+          +{formatDiffCount(changesTotals?.insertions ?? 0)}
+        </span>
+        <span aria-hidden="true" className="shrink-0 text-diff-deletion">
+          -{formatDiffCount(changesTotals?.deletions ?? 0)}
+        </span>
       </span>
     </span>
   );
@@ -1512,24 +1504,24 @@ function CheckoutGitActionsControl({
               ) : null}
               <span
                 role="group"
-                aria-label={gt`${{ additions: changesTotals?.insertions ?? 0 }} additions, ${{ deletions: changesTotals?.deletions ?? 0 }} deletions`}
+                aria-label={gt`${{ additions: changesTotals.insertions }} additions, ${{ deletions: changesTotals.deletions }} deletions`}
                 className="ms-auto flex shrink-0 items-baseline gap-2 ps-2 font-mono tabular-nums"
               >
                 <span
                   aria-hidden="true"
                   className={
-                    changesTotals?.insertions ? "text-diff-addition" : "text-muted-foreground"
+                    changesTotals.insertions ? "text-diff-addition" : "text-muted-foreground"
                   }
                 >
-                  +{formatDiffCount(changesTotals?.insertions ?? 0)}
+                  +{formatDiffCount(changesTotals.insertions)}
                 </span>
                 <span
                   aria-hidden="true"
                   className={
-                    changesTotals?.deletions ? "text-diff-deletion" : "text-muted-foreground"
+                    changesTotals.deletions ? "text-diff-deletion" : "text-muted-foreground"
                   }
                 >
-                  -{formatDiffCount(changesTotals?.deletions ?? 0)}
+                  -{formatDiffCount(changesTotals.deletions)}
                 </span>
               </span>
             </span>
@@ -1544,9 +1536,9 @@ function CheckoutGitActionsControl({
             setIsCommitDialogOpen(open);
             if (!open) setExcludedFiles(new Set());
           }}
-          gitStatus={commitFilesStatus}
+          gitStatus={hasCurrentCommitFiles ? commitFilesStatus : null}
           isDefaultRef={commitDialogIsDefaultRef}
-          filesLoading={isCommitFilesLoading}
+          isLoadingFiles={isCommitFilesLoading}
           filesError={commitFilesError}
           onRetryFiles={() => {
             commitFilesStatusQuery.refresh();

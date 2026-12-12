@@ -86,10 +86,10 @@ export function handoffServerBrowserFrame(
 }
 
 const RESIZE_THROTTLE_MS = 150;
-// Shrink hysteresis avoids reconnecting the WS/CDP stream on small layout jitter.
-const CAP_SHRINK_HYSTERESIS = 0.85;
 // How long a page this viewer resized may take to send a frame at its new size.
 const RESIZE_HOLD_MS = 1_000;
+// Shrink hysteresis avoids reconnecting the WS/CDP stream on small layout jitter.
+const CAP_SHRINK_HYSTERESIS = 0.85;
 // Reuse nearby probes when a slow link would return the tap's answer after it ends.
 const PROBE_REUSE_PX = 24;
 const PROBE_REUSE_MS = 10_000;
@@ -1291,8 +1291,8 @@ export function ServerBrowserSurface(props: {
         </div>
       ) : null}
       {visible && unavailable !== null ? (
-        <div className="visible absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-background p-4 text-center">
-          <p role="alert" className="max-w-sm text-sm text-muted-foreground">
+        <div className="visible absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 surface-card-fill p-4 text-center">
+          <p role="alert" className="max-w-sm text-body text-muted-foreground">
             {unavailable}
           </p>
           <Button variant="secondary" size="sm" onClick={() => setUnavailable(null)}>

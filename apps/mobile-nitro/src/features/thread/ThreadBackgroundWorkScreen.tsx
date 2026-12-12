@@ -249,6 +249,7 @@ export function BackgroundWorkLine(props: {
               fontSize={12}
               color={theme.muted}
               numberOfLines={1}
+              iosRenderer="label"
               ellipsizeMode="tail"
               layout={{ flex: 1, minWidth: 0 }}
             >

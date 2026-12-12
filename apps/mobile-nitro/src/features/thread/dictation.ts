@@ -24,8 +24,8 @@ export type Dictation = {
   /** The draft already had text when this recording began. */
   readonly draftHadText: boolean;
   readonly start: () => void;
-  readonly stop: () => void;
   readonly cancel: () => void;
+  readonly stop: () => void;
   /** A send tapped while dictating waits for the transcript. */
   readonly sendQueued: boolean;
   /** The queued send's transcript is in the draft; claim it with `takeQueuedSend`. */

@@ -69,9 +69,9 @@ interface CodexSetupSectionProps {
   readonly enabled: boolean;
   readonly readOnly?: boolean;
   readonly renderRow?: (props: ComponentProps<typeof SettingsRow>) => ReactNode;
+  readonly onModeChange: (mode: "managed" | "existing") => void;
   readonly autoStart?: boolean;
   readonly onAutoStartConsumed?: () => void;
-  readonly onModeChange: (mode: "managed" | "existing") => void;
   readonly onSignInCancelled?: (() => void) | undefined;
 }
 

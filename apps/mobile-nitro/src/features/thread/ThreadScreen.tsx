@@ -403,7 +403,7 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
   const thread = useAtomValue(environmentThreadDetails.quietThreadAtom(threadRef));
   const syncingMessages = useSyncingMessages(threadRef, thread !== null);
   const shell = useAtomValue(environmentThreadShells.threadShellAtom(threadRef));
-  const providers = useAtomValue(serverEnvironment.providersValueAtom(environmentId)) ?? [];
+  const providers = useAtomValue(serverEnvironment.providersValueAtom(environmentId));
   const windowsHost =
     useAtomValue(serverEnvironment.configValueAtom(environmentId))?.environment.platform.os ===
     "windows";
@@ -654,6 +654,10 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
   const { totalCount: linkedPullRequests, hasOverflow: hasLinkedPullRequestOverflow } =
     gitMenu.linkedPullRequests;
   const hasSubagents = useThreadHasSubagents(inspectorPreview === undefined ? threadRef : null);
+  const openAgents = () => {
+    if (canUseInspectorColumn) toggleInspectorMode("agents");
+    else navigation.push("ThreadAgents", threadRef);
+  };
   const m = useMessages();
   const hasDevin = useAtomValue(
     serverEnvironment.configValueAtom(environmentId),
@@ -707,6 +711,16 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
             ...(environmentLabel === undefined ? {} : { subtitle: environmentLabel }),
             disabled: !canOperate,
             onPress: () => void openInDevin(),
+          },
+        ]
+      : []),
+    ...(hasSubagents
+      ? [
+          {
+            id: "thread-agents",
+            title: m(msg("Agents")),
+            icon: "person.2",
+            onPress: openAgents,
           },
         ]
       : []),
@@ -1192,7 +1206,7 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
           providerSubagentStatus: null,
         };
       }
-      const latestRun = deriveThreadActivityRun(projection);
+      const latestRun = deriveThreadActivityRun(projection, providers ?? undefined);
       const runtime = deriveThreadStructureRuntime(projection);
       const runlessWorkStartedAt = deriveRunlessWorkStartedAt(projection);
       return {
@@ -1202,10 +1216,10 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
           resolveThreadWorkingStartedAt({ latestRun, runtime }) ?? runlessWorkStartedAt,
         providerSubagentStatus: deriveProviderSubagentStatus(projection),
       };
-    }, [projection]);
+    }, [projection, providers]);
 
   const pendingMessage = useAtomValue(threadPendingMessageAtom(scopedThreadKey(threadRef)));
-  const pendingEntry = useMemo(
+  const outboxEntry = useMemo(
     () => (pendingMessage === null ? null : pendingMessageEntry(pendingMessage)),
     [pendingMessage],
   );
@@ -1223,6 +1237,14 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
       ),
     [items],
   );
+  // The outbox retires its stand-in once the thread list counts the message, which lands before
+  // this thread's own detail does; keep showing it until the detail lists a message too.
+  const listsMessage = userMessages.length > 0;
+  const [heldEntry, setHeldEntry] = useState(outboxEntry);
+  if (listsMessage ? heldEntry !== null : outboxEntry !== null && heldEntry !== outboxEntry) {
+    setHeldEntry(listsMessage ? null : outboxEntry);
+  }
+  const pendingEntry = listsMessage ? null : (outboxEntry ?? heldEntry);
   const retryablePreparation = useMemo(
     () =>
       projection !== null &&
@@ -1561,7 +1583,7 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
 
   const providerSubagentProvider =
     isProviderSubagent && shell
-      ? (providers.find((candidate) => candidate.instanceId === shell.modelSelection.instanceId) ??
+      ? (providers?.find((candidate) => candidate.instanceId === shell.modelSelection.instanceId) ??
         null)
       : null;
   const providerSubagentModel =
@@ -1641,6 +1663,8 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
                         inspectorPreview?.onBackToAgents?.();
                       } else if (id === "maximize") {
                         inspectorPreview?.onMaximize();
+                      } else if (id === "agents") {
+                        openAgents();
                       } else if (id === "host-pressure" && hostPressure !== null) {
                         showThreadHostPressureNote(hostPressure);
                       } else if (id === "activity") {

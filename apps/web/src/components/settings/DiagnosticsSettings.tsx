@@ -74,7 +74,6 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 /** Shown in place of a total the process monitor could not measure. */
 const UNAVAILABLE_VALUE = "-";
-
 function RelativeTimeNoWrap(props: { value: DateTime.Utc }) {
   const relative = useRelativeTimeState(DateTime.formatIso(props.value));
   if (relative.status !== "relative") return null;

@@ -199,6 +199,7 @@ export function RenderedMarkdownFind(props: {
   const loading = props.loading === true;
   const searching = open && query.length > 0 && !loading;
   const indexes = props.rowText !== undefined;
+  const findBarRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const previousFocus = useRef<Element | null>(null);
   // Set by the reader's own searches and steps; text that only changes must not scroll.
@@ -404,7 +405,10 @@ export function RenderedMarkdownFind(props: {
   const openFind = () => {
     // A jump of a list that is gone, such as the last file's, never ends.
     jump.current = null;
-    if (document.activeElement !== inputRef.current) previousFocus.current = document.activeElement;
+    // The bar unmounts on close, so focus in it (a step button) is never the place to return to.
+    if (!findBarRef.current?.contains(document.activeElement)) {
+      previousFocus.current = document.activeElement;
+    }
     setFind((current) => ({ ...current, open: true, focusId: current.focusId + 1 }));
   };
   const closeFind = () => {
@@ -450,7 +454,9 @@ export function RenderedMarkdownFind(props: {
         // after a mode change. The file tree beside the preview has its own search.
         when: () => {
           const focused = document.activeElement;
-          const host = surface.closest('[role="dialog"], [data-preview-panel-mode]');
+          const host = surface.closest(
+            '[role="dialog"], [data-preview-panel-mode], [data-layout-pane-id]',
+          );
           return (
             host?.contains(focused) === true &&
             focused?.closest("[data-file-browser-panel]") == null
@@ -488,7 +494,7 @@ export function RenderedMarkdownFind(props: {
     <div className="flex min-h-0 min-w-0 flex-1 flex-col" onKeyDown={handleKeyDown}>
       {open ? (
         // In the layout, not over it: a narrow panel's bar would cover matches in the first lines.
-        <div className="flex shrink-0 justify-end px-3 pt-2">
+        <div ref={findBarRef} className="flex shrink-0 justify-end px-3 pt-2">
           <InputGroup
             variant="popover"
             size="lg"
@@ -531,7 +537,7 @@ export function RenderedMarkdownFind(props: {
                 <span
                   role="status"
                   className={cn(
-                    "min-w-10 text-center text-xs tabular-nums",
+                    "min-w-10 text-center text-meta tabular-nums",
                     cannotStep && !counting ? "text-destructive" : "text-muted-foreground",
                   )}
                 >

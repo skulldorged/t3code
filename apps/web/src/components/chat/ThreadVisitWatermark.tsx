@@ -16,14 +16,23 @@ import { environmentThreadShells, threadEnvironment } from "../../state/threads"
 import { findLayoutTab, type LayoutTab } from "../../layout/layoutModel";
 import { useLayoutStore } from "../../layout/layoutStore";
 
-// A thread pop-out is viewed through its own window, so each window has its own tracker.
-const threadVisitTrackers = new WeakMap<
-  Window,
-  {
-    readonly lone: ReturnType<typeof createThreadVisitTracker>;
-    readonly byTabId: Map<string, ReturnType<typeof createThreadVisitTracker>>;
-  }
->();
+// A thread pop-out is viewed through its own window, so each window has its own viewing state.
+const documentViewedAtoms = new WeakMap<Window, Atom.Atom<boolean>>();
+function documentViewedAtomFor(view: Window) {
+  const existing = documentViewedAtoms.get(view);
+  if (existing) return existing;
+  const isViewed = () => {
+    const activity = getDocumentActivity(view);
+    return activity.visible && activity.focused;
+  };
+  const atom = Atom.make((get) => {
+    get.addFinalizer(subscribeDocumentActivity(() => get.setSelf(isViewed()), view));
+    return isViewed();
+  }).pipe(Atom.withLabel("document-viewed"));
+  documentViewedAtoms.set(view, atom);
+  return atom;
+}
+const threadVisitTrackers = new WeakMap<Window, ReturnType<typeof makeVisitTracker>>();
 
 // A scheduled wake can take effect without a newer server update, so the
 // tracker is told when one does and can clear Woke at once.
@@ -47,10 +56,6 @@ const wakeAwareVisitShell = Atom.family((key: string) => {
 });
 
 function makeVisitTracker(view: Window) {
-  const isViewed = () => {
-    const activity = getDocumentActivity(view);
-    return activity.visible && activity.focused;
-  };
   return createThreadVisitTracker({
     dispatchedVisits: new Map(),
     threadShellAtom: (ref) => wakeAwareVisitShell(threadKey(ref)),
@@ -58,25 +63,25 @@ function makeVisitTracker(view: Window) {
     visit: threadEnvironment.visit,
     markLocalVisit: (ref, visitedAt) =>
       useUiStateStore.getState().markThreadVisited(scopedThreadKey(ref), visitedAt),
-    viewingAtom: Atom.make((get) => {
-      get.addFinalizer(subscribeDocumentActivity(() => get.setSelf(isViewed()), view));
-      return isViewed();
-    }).pipe(Atom.withLabel("document-viewed")),
+    viewingAtom: documentViewedAtomFor(view),
   });
 }
 
 // By id: switching threads replaces the tab object, and a tracker per object sent each visit twice.
-function trackerForTab(view: Window, tabId: string | null) {
-  let trackers = threadVisitTrackers.get(view);
-  if (!trackers) {
-    trackers = { lone: makeVisitTracker(view), byTabId: new Map() };
-    threadVisitTrackers.set(view, trackers);
+const trackersByTabId = new Map<string, ReturnType<typeof makeVisitTracker>>();
+function trackerFor(view: Window, tabId: string | null) {
+  if (tabId === null || view !== window) {
+    let tracker = threadVisitTrackers.get(view);
+    if (!tracker) {
+      tracker = makeVisitTracker(view);
+      threadVisitTrackers.set(view, tracker);
+    }
+    return tracker;
   }
-  if (tabId === null) return trackers.lone;
-  let tracker = trackers.byTabId.get(tabId);
+  let tracker = trackersByTabId.get(tabId);
   if (!tracker) {
     tracker = makeVisitTracker(view);
-    trackers.byTabId.set(tabId, tracker);
+    trackersByTabId.set(tabId, tracker);
   }
   return tracker;
 }
@@ -103,7 +108,9 @@ export function ThreadVisitWatermark(props: { readonly threadRef: ScopedThreadRe
   const onScreen = useLayoutStore(
     (state) => tabThreadKey === null || state.onScreenThreadKeys.has(tabThreadKey),
   );
-  useAtomMount(trackerForTab(view, tabId)(visible && onScreen ? props.threadRef : null));
+  useAtomMount(
+    trackerFor(view, tabId)(view !== window || (visible && onScreen) ? props.threadRef : null),
+  );
   useThreadHtmlPreviewTheme(props.threadRef);
   return null;
 }

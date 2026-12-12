@@ -363,10 +363,6 @@ import {
   PullRequestThreadDialogHost,
   RevertConfirmHost,
 } from "./chat/ChatOverlayHosts";
-import {
-  citeAssistantSelection,
-  hasCitableAssistantSelection,
-} from "./chat/AssistantSelectionToolbar";
 import type { AssistantCitationRequest } from "./chat/AssistantCitationSource";
 import { useCitedHistory } from "./chat/citationProcedure";
 import type {
@@ -886,6 +882,7 @@ export default function ChatView(props: ChatViewProps) {
   const [composerTrayControlsHost, setComposerTrayControlsHost] = useState<HTMLDivElement | null>(
     null,
   );
+  const [composerBannerHost, setComposerBannerHost] = useState<HTMLDivElement | null>(null);
   const [composerRequestCardHost, setComposerRequestCardHost] = useState<HTMLDivElement | null>(
     null,
   );
@@ -1350,6 +1347,11 @@ export default function ChatView(props: ChatViewProps) {
     recovery: activeThreadShell?.limitRecovery,
     snoozedUntil: activeThreadShell?.snoozedUntil,
   });
+  // The run whose limit rows client-runtime hides (deriveUsageLimitNoticeRows).
+  const usageLimitRunId =
+    serverRuntime?.status === "failed" && serverRuntime.lastErrorClass === "usage_limit"
+      ? (serverLatestRun?.runId ?? null)
+      : null;
   const timelineThreadError =
     limitRecoveryRun !== null && visibleThreadError === serverRuntime?.lastError
       ? null
@@ -1889,6 +1891,7 @@ export default function ChatView(props: ChatViewProps) {
         ? presentProviderStarting({
             instanceId: dispatchedProviderEntry.instanceId,
             driver: dispatchedProviderEntry.driverKind,
+            displayName: dispatchedProviderEntry.snapshot.displayName,
             phase: dispatchedProviderStartup.phase,
           })
         : null;
@@ -2393,9 +2396,7 @@ export default function ChatView(props: ChatViewProps) {
     activeThreadRef &&
     activePreviewMiniPlayer &&
     previewMiniPlayerVisible &&
-    (activePreviewMiniPlayer.source.kind === "device" ||
-      activePreviewMiniPlayer.source.kind === "agent-desktop" ||
-      canOperatePreview)
+    (activePreviewMiniPlayer.source.kind === "device" || canOperatePreview)
       ? activePreviewMiniPlayer
       : null;
   const canvasPreview = useThreadPreviewCanvasSource(activeThreadRef, shownPreviewMiniPlayer);
@@ -3484,7 +3485,8 @@ export default function ChatView(props: ChatViewProps) {
         !(composerRef.current?.isVoiceInputActive() ?? false) &&
         promptRef.current.trim().length === 0,
       composerRequiresModifier: composerRequiresModifier(settings.sendShortcut, promptRef.current),
-      assistantSelection: hasCitableAssistantSelection(),
+      assistantSelection:
+        ownerDocument.querySelector('[data-assistant-cite-action="enabled"]') !== null,
       isWeb: !isElectron,
       isDesktop: isElectron,
     };
@@ -3554,9 +3556,6 @@ export default function ChatView(props: ChatViewProps) {
         );
         const next = logicalProjectEnvironments[(index + 1) % logicalProjectEnvironments.length];
         if (next) onEnvironmentChangeStable(next.environmentId);
-      },
-      "chat.citeSelection": ({ event }) => {
-        if (!event.repeat) citeAssistantSelection();
       },
       "thread.steerQueuedMessage": ({ event }) => {
         if (event.isComposing || event.keyCode === 229) return false;
@@ -4101,11 +4100,14 @@ export default function ChatView(props: ChatViewProps) {
 
   const shownThreadSyncPhase = activeEnvironmentUnavailable ? null : delayedThreadSyncPhase;
   const hasThreadNow =
-    attentionNow !== null ||
-    worthKnowingNow !== null ||
-    workNow !== null ||
-    goalNow !== null ||
-    shownThreadSyncPhase !== null;
+    attentionNow !== null || workNow !== null || goalNow !== null || shownThreadSyncPhase !== null;
+  const showComposerTasks =
+    composerTasks?.type === "todo_list" &&
+    shouldShowComposerTasks({
+      steps: composerTasks.steps,
+      planRunSettled: isLatestRunSettled(activeActivityRun ?? activeLatestRun, activeRuntime),
+      isSendBusy,
+    });
   const queuedRunCount = serverProjection ? getUserQueuedThreadRuns(serverProjection).length : 0;
   // The queue control is mounted for every server thread but joins the footer only while it shows
   // something, by its own rule: an optimistic message stops counting once the server has it.
@@ -4277,11 +4279,6 @@ export default function ChatView(props: ChatViewProps) {
               activeThreadId={activeThread.id}
               isServerThread={isServerThread}
               activeThreadTitle={activeThread.title}
-              activeThreadLinkOrigin={
-                activeThreadShell?.linkOrigin == null
-                  ? null
-                  : (delegatedFromEnvironment?.label ?? activeThreadShell.linkOrigin.label)
-              }
               activeProject={activeProject ?? null}
               parentThreadLink={headerParentThreadLink}
               onOpenThread={onOpenRelatedThreadStable}
@@ -4348,6 +4345,7 @@ export default function ChatView(props: ChatViewProps) {
                   citationRequest={citationRequest}
                   citationHistory={citationHistory}
                   onCiteAssistantText={citeAssistantTextStable}
+                  getShortcutContext={getShortcutContextStable}
                   {...(sideChat.available && sideChatDisabledReason === null
                     ? { onAskAssistantTextInSideChat: askInSideChatStable }
                     : {})}
@@ -4398,6 +4396,7 @@ export default function ChatView(props: ChatViewProps) {
                   listRef={legendListRef}
                   runs={serverProjection?.runs ?? []}
                   latestRun={activeActivityRun}
+                  usageLimitRunId={usageLimitRunId}
                   announcedRun={announcedRun(activeActivityRun, serverProjection?.runs ?? [])}
                   detailBehindShell={isDetailBehindShell(
                     activeLatestRun,
@@ -4436,7 +4435,6 @@ export default function ChatView(props: ChatViewProps) {
                   resolvedTheme={resolvedTheme}
                   timestampFormat={timestampFormat}
                   workspaceRoot={activeWorkspaceRoot}
-                  delegatedTasks={serverProjection?.subagents ?? []}
                   skills={timelineSkills}
                   slashCommands={timelineSlashCommands}
                   anchorMessageId={timelineAnchorMessageId}
@@ -4493,7 +4491,7 @@ export default function ChatView(props: ChatViewProps) {
               className={
                 isDraftHeroState
                   ? "pointer-events-none absolute inset-0 z-20 flex flex-col justify-end pt-1.5 [container:draft-hero/size] sm:pt-2"
-                  : "pointer-events-none absolute inset-x-0 bottom-0 z-20 pt-1.5 sm:pt-2"
+                  : "pointer-events-none absolute inset-x-0 bottom-0 z-20 flex max-h-full flex-col pt-1.5 sm:pt-2"
               }
             >
               {isDraftHeroState ? null : (
@@ -4524,54 +4522,73 @@ export default function ChatView(props: ChatViewProps) {
               ) : null}
               <div
                 ref={draftHeroTransitionGroupRef}
-                className="chat-composer-lane relative z-10 w-full"
+                // Bounded to the pane down to the queue list, so the list shrinks and scrolls
+                // before a question card is pushed out the top.
+                className={cn(
+                  "chat-composer-lane relative z-10 w-full",
+                  !isDraftHeroState && "flex min-h-0 flex-col",
+                )}
               >
                 <div
                   data-chat-composer-stack="true"
                   data-sidebar-slide-track="center"
-                  className="group/composer-stack pointer-events-auto relative z-10 mx-auto w-full max-w-(--chat-content-max-width)"
+                  className="group/composer-stack pointer-events-auto relative z-10 mx-auto flex min-h-0 w-full max-w-(--chat-content-max-width) flex-col"
                 >
                   <div
                     ref={draftHeroComposerAnchorRef}
-                    className="relative z-10"
+                    className="relative z-10 flex min-h-0 flex-col"
                     style={
                       forceExpandedMobileComposer
                         ? { viewTransitionName: MOBILE_COMPOSER_VIEW_TRANSITION_NAME }
                         : undefined
                     }
                   >
-                    <ComposerSurface.Shell contextRow={showComposerContextStrip}>
+                    <ComposerSurface.Shell
+                      contextRow={showComposerContextStrip}
+                      className="min-h-0"
+                    >
+                      <div
+                        ref={setComposerBannerHost}
+                        data-composer-stack-role="notices"
+                        className="not-has-data-[composer-banner-surface=attached]:hidden"
+                      />
                       <div
                         ref={setComposerRequestCardHost}
                         data-chat-composer-request-host="true"
+                        data-composer-stack-role="request"
                         className="empty:hidden"
                       />
-                      {hasThreadNow ? (
-                        <ComposerBanner.Dock>
-                          <ThreadNow
-                            key={routeThreadKey}
-                            attention={attentionNow}
-                            worthKnowing={worthKnowingNow}
-                            work={workNow}
-                            syncPhase={shownThreadSyncPhase}
-                            goal={goalNow}
-                          />
-                        </ComposerBanner.Dock>
+                      {hasThreadNow || showComposerTasks ? (
+                        <div
+                          data-composer-stack-role="status"
+                          className="flex w-full min-w-0 flex-col not-has-data-[composer-banner-surface=attached]:not-has-data-[chat-composer-tasks]:hidden"
+                        >
+                          {hasThreadNow ? (
+                            <ComposerBanner.Dock>
+                              <ThreadNow
+                                key={routeThreadKey}
+                                attention={attentionNow}
+                                work={workNow}
+                                syncPhase={shownThreadSyncPhase}
+                                goal={goalNow}
+                              />
+                            </ComposerBanner.Dock>
+                          ) : null}
+                          {showComposerTasks && composerTasks?.type === "todo_list" ? (
+                            <ComposerTaskStatus
+                              key={composerTasks.planId}
+                              steps={composerTasks.steps}
+                            />
+                          ) : null}
+                        </div>
                       ) : null}
-                      {hasQueuedTurns ? queuedRunsControl : null}
-                      {composerTasks?.type === "todo_list" &&
-                      shouldShowComposerTasks({
-                        steps: composerTasks.steps,
-                        planRunSettled: isLatestRunSettled(
-                          activeActivityRun ?? activeLatestRun,
-                          activeRuntime,
-                        ),
-                        isSendBusy,
-                      }) ? (
-                        <ComposerTaskStatus
-                          key={composerTasks.planId}
-                          steps={composerTasks.steps}
-                        />
+                      {hasQueuedTurns ? (
+                        <div
+                          data-composer-stack-role="queue"
+                          className="flex min-h-0 flex-col empty:hidden"
+                        >
+                          {queuedRunsControl}
+                        </div>
                       ) : null}
                       <ComposerSurface.Host
                         inert={queuedRunEdit.isSaving}
@@ -4667,6 +4684,7 @@ export default function ChatView(props: ChatViewProps) {
                                               : projectCloneSendBlockReason))
                               }
                               isPreparingWorktree={isPreparingWorktree && !sendQueuesBehindSetup}
+                              scrollToEndShown={showScrollToBottom && !isThreadFindActive}
                               bannerItems={trayBannerItems}
                               resumeCompactionTokens={resumeCompactionTokens}
                               keepFullHistory={keepFullHistory}
@@ -4717,6 +4735,7 @@ export default function ChatView(props: ChatViewProps) {
                                 supportsPullRequests ? activeProjectRepository : null
                               }
                               threadPullRequests={(activeThreadShell ?? activeThread)?.pullRequests}
+                              bannerHost={composerBannerHost}
                               requestCardHost={composerRequestCardHost}
                               stashHost={composerStashHost}
                               trayControlsHost={composerTrayControlsHost}
@@ -4772,7 +4791,7 @@ export default function ChatView(props: ChatViewProps) {
                           )}
                         </div>
                       </ComposerSurface.Host>
-                      <div className="min-h-0">
+                      <div className="min-h-0 shrink-0">
                         <div
                           data-terminal-open={terminalUiState.terminalOpen ? "true" : undefined}
                           className="relative z-0"
@@ -4840,7 +4859,7 @@ export default function ChatView(props: ChatViewProps) {
                     </ComposerSurface.Shell>
                     <div
                       aria-hidden
-                      className="h-[calc(env(safe-area-inset-bottom)+1rem)] sm:h-[calc(env(safe-area-inset-bottom)+1.125rem)]"
+                      className="h-[calc(env(safe-area-inset-bottom)+1rem)] shrink-0 sm:h-[calc(env(safe-area-inset-bottom)+1.125rem)]"
                     />
                   </div>
                 </div>

@@ -58,37 +58,27 @@ export function ThreadHeader(props: {
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor, { reportFailure: false });
   const filesVisible = props.inspectorMode === "files" && panes.auxiliaryPaneVisible;
   const agentsVisible = props.inspectorMode === "agents" && panes.auxiliaryPaneVisible;
-  const primaryActions: AppBarAction[] = [];
-  if (props.hasThreadCwd) {
-    primaryActions.push({
-      accessibilityLabel: filesVisible ? gt`Close files` : gt`Open files`,
-      icon: "folder",
-      selected: filesVisible,
-      disabled: !props.gitControls.canOpenFiles,
-      separateBackground: false,
-      onPress: filesVisible ? toggleAuxiliaryPane : props.onOpenFilesInspector,
-    });
-  }
-  // The activity button covers agents, side chats and previews; where an inspector pane can show
-  // them it opens there, and agents alone get their own button when nothing else is active.
-  const openAgentsInspector = props.onOpenAgentsInspector;
+  const primaryActions: AppBarAction[] = props.hasThreadCwd
+    ? [
+        {
+          accessibilityLabel: filesVisible ? gt`Close files` : gt`Open files`,
+          icon: "folder",
+          selected: filesVisible,
+          disabled: !props.gitControls.canOpenFiles,
+          separateBackground: false,
+          onPress: filesVisible ? toggleAuxiliaryPane : props.onOpenFilesInspector,
+        },
+      ]
+    : [];
   if (props.activityAction) {
-    primaryActions.push(
-      openAgentsInspector
-        ? {
-            ...props.activityAction,
-            selected: agentsVisible,
-            onPress: agentsVisible ? toggleAuxiliaryPane : openAgentsInspector,
-          }
-        : props.activityAction,
-    );
-  } else if (props.hasSubagents && openAgentsInspector) {
+    primaryActions.push(props.activityAction);
+  } else if (props.hasSubagents && props.onOpenAgentsInspector) {
     primaryActions.push({
       accessibilityLabel: gt`Agents`,
       icon: "person.2",
       selected: agentsVisible,
       separateBackground: false,
-      onPress: agentsVisible ? toggleAuxiliaryPane : openAgentsInspector,
+      onPress: agentsVisible ? toggleAuxiliaryPane : props.onOpenAgentsInspector,
     });
   }
   const overflowActions: AppBarAction[] = [];

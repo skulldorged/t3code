@@ -18,8 +18,9 @@ import type {
 import {
   dedupeSubagentBodies,
   dedupeTurnItemBodies,
-} from "./orchestrationV2DedupedBodies.ts";
-import { MCP_APP_OUTPUT_KEY, readMcpAppReference } from "./mcpApp.ts";
+} from "@t3tools/shared/orchestrationV2DedupedBodies";
+import { MCP_APP_OUTPUT_KEY, readMcpAppReference } from "@t3tools/shared/mcpApp";
+import { graphemeCutIndex, trimCutPrefix } from "./String.ts";
 import {
   commandIndicatesFailure,
   commandRunsTests,
@@ -41,16 +42,15 @@ const MAX_WIRE_CHECKPOINT_FILES = 200;
 const MAX_DETAIL_STRING_BYTES = 32_768;
 const MAX_DYNAMIC_VALUE_BYTES = 16_384;
 const MAX_ON_DEMAND_BYTES = 256 * 1024;
-const COMPACT_REASONING_THRESHOLD_CHARS = 240;
-const COMPACT_REASONING_PREVIEW_CHARS = 200;
-const COMPACT_SUBAGENT_PROMPT_PREVIEW_CHARS = 280;
-const COMPACT_SUBAGENT_RESULT_PREVIEW_CHARS = 320;
 const utf8 = new TextEncoder();
 
 function utf8ByteLength(value: string): number {
   return utf8.encode(value).byteLength;
 }
-
+const COMPACT_REASONING_THRESHOLD_CHARS = 240;
+const COMPACT_REASONING_PREVIEW_CHARS = 200;
+const COMPACT_SUBAGENT_PROMPT_PREVIEW_CHARS = 280;
+const COMPACT_SUBAGENT_RESULT_PREVIEW_CHARS = 320;
 // Same link shape clients strip from subagent card text.
 const MARKDOWN_LINK = /!?\[([^\]]+)\]\((?:\\.|[^\\()]|\((?:\\.|[^\\()])*\))*\)/g;
 const TRUNCATION_MARKER = "\n… output truncated for transport";
@@ -69,18 +69,18 @@ function isSettledTurnItemStatus(status: OrchestrationV2TurnItemStatus): boolean
   );
 }
 
-const previewGraphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-
 function cutPreviewGraphemes(text: string, limit: number): string {
-  const boundaries = [0];
-  for (const { index, segment } of previewGraphemes.segment(text)) {
-    if (index + segment.length > limit) break;
-    boundaries.push(index + segment.length);
+  const characters = Array.from(text);
+  let utf16 = 0;
+  let end = 0;
+  while (end < characters.length) {
+    const length = characters[end]!.length;
+    if (utf16 + length > limit) break;
+    utf16 += length;
+    end += 1;
   }
-  // Segmenter splits some dependent vowel signs (Myanmar ါ) off their letter; drop the letter too.
-  let end = boundaries.pop() ?? 0;
-  while (end > 0 && /^\p{M}/u.test(text.slice(end, end + 2))) end = boundaries.pop() ?? 0;
-  return `${text.slice(0, end).trimEnd()}…`;
+  const cut = end < characters.length ? graphemeCutIndex(characters, end) : end;
+  return `${trimCutPrefix(characters.slice(0, cut).join(""), characters[cut] ?? "")}…`;
 }
 
 function compactSingleLinePreview(value: string, maxChars: number): string {

@@ -318,12 +318,12 @@ export function ThreadDetailsContext({
   const gt = useGT();
   const m = useMessages();
   const locale = useLocale();
-  const formattingLocale = useFormattingLocale();
   const [collapsed, setCollapsed] = useLocalStorage(
     "thread-details:collapsed:Context breakdown",
     true,
     Schema.Boolean,
   );
+  const formattingLocale = useFormattingLocale();
   if (!usage) {
     return (
       <ThreadDetailsSection title={gt`Context window`} variant="usage">
@@ -339,7 +339,8 @@ export function ThreadDetailsContext({
   const maxTokens = usage.maxTokens != null && usage.maxTokens > 0 ? usage.maxTokens : null;
   const used = maxTokens !== null ? Math.max(0, Math.min(100, usage.usedPercentage ?? 0)) : null;
   const usedTokens = formatContextWindowTokens(usage.usedTokens, formattingLocale);
-  const maxTokensFormatted = maxTokens !== null ? formatContextWindowTokens(maxTokens, formattingLocale) : null;
+  const maxTokensFormatted =
+    maxTokens !== null ? formatContextWindowTokens(maxTokens, formattingLocale) : null;
   const contextLabel =
     maxTokensFormatted !== null
       ? used !== null
@@ -639,7 +640,9 @@ function StatusRow({
       >
         {icon}
         <span className="min-w-0 truncate">{label}</span>
-        <span className="ms-auto shrink-0 text-muted-foreground tabular-nums">{value}</span>
+        <span className="ms-auto shrink-0 whitespace-nowrap text-muted-foreground tabular-nums">
+          {value}
+        </span>
         {description ? (
           <span id={descriptionId} hidden>
             {description}

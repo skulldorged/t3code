@@ -199,6 +199,7 @@ export function AnnotatableCodeView({
   }
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- queued comments live in the composer draft store; a refreshed diff moves the lines they quote, so their label and excerpt follow
   useEffect(() => {
+    if (!composerDraftTarget) return;
     let moved = false;
     const next = reviewComments.map((comment) => {
       const file = files.find((candidate) => candidate.filePath === comment.filePath);
@@ -214,7 +215,7 @@ export function AnnotatableCodeView({
       moved = true;
       return { ...comment, ...relocated };
     });
-    if (moved && composerDraftTarget) setReviewComments(composerDraftTarget, next);
+    if (moved) setReviewComments(composerDraftTarget, next);
   }, [composerDraftTarget, files, reviewComments, sectionId, setReviewComments]);
 
   const draftEntry = draft ? draftAnnotation(draft.comment) : null;
@@ -278,9 +279,12 @@ export function AnnotatableCodeView({
 
   const submitEntry = (entryId: string, text: string) => {
     if (draft?.comment.id !== entryId || !composerDraftTarget) return;
-    const comment = { ...draft.comment, text: text.trim() };
-    addReviewComment(composerDraftTarget, { ...comment, createdAt: new Date().toISOString() });
-    onCommentAdded?.(comment.id);
+    addReviewComment(composerDraftTarget, {
+      ...draft.comment,
+      text: text.trim(),
+      createdAt: new Date().toISOString(),
+    });
+    onCommentAdded?.(draft.comment.id);
     setSelectedLines(null);
     setDraft(null);
     setDraftText("");

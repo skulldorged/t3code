@@ -77,6 +77,7 @@ export class VoiceInputSession {
   readonly controller: VoiceInputController;
   private readonly dependencies: VoiceInputSessionDependencies;
   private target: VoiceInputTarget | null = null;
+
   private pendingSend: {
     readonly ownerKey: string;
     readonly send: () => void;

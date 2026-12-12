@@ -57,14 +57,16 @@ import {
   type WizardNavigation,
 } from "./AddProviderInstanceDialog.logic";
 import { AddProviderInstanceWizardSteps } from "./AddProviderInstanceWizardSteps";
-import { ChatGptConnectionButton } from "./ChatGptConnectionButton";
 import { AddManagedCodexAccountDialog } from "./CodexSetupSection";
 import { MultipleAccountsNote } from "./MultipleAccountsNote";
 import { ProviderAccentColorPicker } from "./ProviderAccentColorPicker";
 import { providerClients } from "./providerDriverMeta";
 import { ProviderEnvironmentSection } from "./ProviderInstanceCard";
 import { ProviderSettingsForm, deriveProviderSettingsFields } from "./ProviderSettingsForm";
-import { ProviderWizardSetupStep, readAntigravityAuthMethod } from "./ProviderSetupSection";
+import {
+  ProviderWizardAntigravitySetupStep,
+  readAntigravityAuthMethod,
+} from "./ProviderSetupSection";
 import { ProviderWizardAuthenticationStep } from "./ProviderWizardAuthenticationStep";
 import { useSecretSources } from "./SecretSourceInput";
 import { SettingsGroup } from "./SettingsGroup";
@@ -513,12 +515,10 @@ export function AddProviderInstanceDialog({
 
         {createdInstanceId ? (
           isAntigravity ? (
-            <ProviderWizardSetupStep
+            <ProviderWizardAntigravitySetupStep
               environmentId={environmentId}
               environmentLabel={environmentLabel}
               instanceId={createdInstanceId}
-              displayName={driverOption.label}
-              managedRuntime
               binaryPath={
                 typeof configDraft.binaryPath === "string"
                   ? configDraft.binaryPath.trim()

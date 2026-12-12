@@ -52,7 +52,7 @@ describe("chat canvas model", () => {
       resolveChatCanvasModel({
         measurements: measurements(1100, 300),
         detailsCardMeasurement:
-          fullContentHeight === null ? null : { threadRef, width: 280, fullContentHeight },
+          fullContentHeight === null ? null : { threadRef, width: 272, fullContentHeight },
         threadRef,
         preview: {
           key: "browser:one",

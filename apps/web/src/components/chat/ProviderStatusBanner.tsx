@@ -1,6 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { serverEnvironment } from "../../state/server";
+import { useAtomCommand } from "../../state/use-atom-command";
+import { RefreshIcon } from "../ui/refresh-icon";
 import {
-  AuthProvidersManageScope,
   type EnvironmentId,
   isManagedDriverAllowed,
   type ProviderInstanceId,
@@ -15,18 +18,12 @@ import {
   KeyRoundIcon,
   TriangleAlertIcon,
 } from "lucide-react";
-import { useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "../ui/button";
-import { RefreshIcon } from "../ui/refresh-icon";
 import { InlineCodeText } from "../InlineCodeText";
 import { m, type MessageResolver } from "../../i18n/messages";
 import { welcomeGuidesInstance } from "../../onboarding/welcomePage.logic";
 import { formatProviderDriverKindLabel } from "../../providerModels";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
-import { environmentPresentations } from "../../state/presentation";
-import { serverEnvironment } from "../../state/server";
-import { readEnvironmentScope } from "../../state/session";
-import { useAtomCommand } from "../../state/use-atom-command";
 import type { ComposerBannerStackItem } from "./ComposerBannerStack";
 
 function getIncompatibleVersion(status: ServerProvider) {
@@ -165,6 +162,8 @@ export function getProviderStatusMessage(
  */
 export function providerStatusBannerItem({
   environmentId,
+  environmentLabel,
+  canManageProviders = true,
   onDismiss,
   onOpenProviderSetup,
   onOpenTerminal,
@@ -172,6 +171,8 @@ export function providerStatusBannerItem({
   resolve = m,
 }: {
   environmentId: EnvironmentId;
+  environmentLabel?: string | null;
+  canManageProviders?: boolean;
   onDismiss: () => void;
   onOpenProviderSetup?: (instanceId: ProviderInstanceId) => void;
   /** Offered for a signed-out provider whose sign-in runs in its CLI. */
@@ -186,13 +187,9 @@ export function providerStatusBannerItem({
 
   const providerName = status.displayName?.trim() || formatProviderDriverKindLabel(status.driver);
   const { instanceId } = status;
-  // Welcome refuses Set up without this, so the banner offers it only with it.
-  const canManageProviders = readEnvironmentScope(environmentId, AuthProvidersManageScope);
   const setup = canManageProviders ? welcomeSetupFor(status) : null;
   if (setup !== null) {
-    const computer =
-      appAtomRegistry.get(environmentPresentations.presentationsAtom).get(environmentId)?.entry
-        .target.label ?? resolve(msg("this computer"));
+    const computer = environmentLabel?.trim() || resolve(msg("this computer"));
     return {
       id: `provider-status:${bannerKey}`,
       variant: "info",
@@ -206,8 +203,7 @@ export function providerStatusBannerItem({
           ? resolve(msg("Install it and sign in. It takes about a minute."))
           : resolve(msg("Sign in to use it here.")),
       actions: (
-        <ProviderStatusWelcomeSetupButton
-          key={`${environmentId}:${instanceId}`}
+        <ProviderWelcomeSetupButton
           environmentId={environmentId}
           instanceId={instanceId}
           providerName={providerName}
@@ -291,7 +287,7 @@ export function providerStatusBannerItem({
   };
 }
 
-function ProviderStatusWelcomeSetupButton({
+function ProviderWelcomeSetupButton({
   environmentId,
   instanceId,
   providerName,
@@ -321,7 +317,7 @@ function ProviderStatusWelcomeSetupButton({
     }
   };
   return (
-    <Button size="xs" variant="ghost-muted" onClick={openSetup}>
+    <Button size="xs" onClick={openSetup}>
       {gt`Set up ${{ provider: providerName }}`}
     </Button>
   );

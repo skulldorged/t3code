@@ -97,6 +97,15 @@ function renderExplicitProjectIcon(
 export function ProjectFavicon(input: ProjectFaviconProps) {
   const members = input.project.memberProjects;
   if (members && members.length > 1) {
+    if (input.defer) {
+      return (
+        <DeferredAutomaticProjectFavicon
+          {...input}
+          fallbackProjects={input.fallbackProjects ?? members}
+          renderActivated={() => <ProjectGroupFavicon {...input} members={members} index={0} />}
+        />
+      );
+    }
     return <ProjectGroupFavicon {...input} members={members} index={0} />;
   }
   return <CheckoutFavicon {...input} />;
@@ -105,7 +114,14 @@ export function ProjectFavicon(input: ProjectFaviconProps) {
 function CheckoutFavicon(input: ProjectFaviconProps) {
   const explicit = renderExplicitProjectIcon(input.project, input.className);
   if (explicit !== null) return explicit;
-  if (input.defer) return <DeferredAutomaticProjectFavicon {...input} />;
+  if (input.defer) {
+    return (
+      <DeferredAutomaticProjectFavicon
+        {...input}
+        renderActivated={() => <AutomaticProjectFavicon {...input} />}
+      />
+    );
+  }
   return <AutomaticProjectFavicon {...input} />;
 }
 
@@ -117,9 +133,9 @@ type ProjectGroupFaviconProps = ProjectFaviconProps & {
 function ProjectGroupFavicon(input: ProjectGroupFaviconProps) {
   const { members, index, ...props } = input;
   const member = members[index];
-  if (!member) return <CheckoutFavicon {...props} />;
+  if (!member) return <CheckoutFavicon {...props} defer={false} />;
   if (member.projectIcon || member.faviconPath) {
-    return <CheckoutFavicon {...props} project={member} />;
+    return <CheckoutFavicon {...props} project={member} defer={false} />;
   }
   return <ProjectGroupAutomaticFavicon {...input} member={member} />;
 }
@@ -141,6 +157,9 @@ function ProjectGroupAutomaticFavicon(
   return <ProjectGroupFavicon {...props} members={members} index={index + 1} />;
 }
 
+const PROJECT_FAVICON_IMAGE_CLASS =
+  "size-3.5 shrink-0 rounded-[25%] object-contain outline -outline-offset-1 outline-(--project-icon-rim)";
+
 function previewProjectIcon(input: ProjectFaviconProps): ReactNode {
   const candidates = input.fallbackProjects
     ? [input.project, ...input.fallbackProjects]
@@ -155,11 +174,7 @@ function previewProjectIcon(input: ProjectFaviconProps): ReactNode {
     });
     if (cached && !isProjectFaviconFallbackUrl(cached)) {
       return (
-        <img
-          src={cached}
-          alt=""
-          className={cn("size-3.5 shrink-0 rounded-[25%] object-contain", input.className)}
-        />
+        <img src={cached} alt="" className={cn(PROJECT_FAVICON_IMAGE_CLASS, input.className)} />
       );
     }
   }
@@ -172,10 +187,12 @@ function previewProjectIcon(input: ProjectFaviconProps): ReactNode {
   );
 }
 
-function DeferredAutomaticProjectFavicon(input: ProjectFaviconProps) {
+function DeferredAutomaticProjectFavicon(
+  input: ProjectFaviconProps & { readonly renderActivated: () => ReactNode },
+) {
   const [activated, setActivated] = useState(() => typeof IntersectionObserver === "undefined");
   if (activated) {
-    return <AutomaticProjectFavicon {...input} />;
+    return input.renderActivated();
   }
   return (
     <span
@@ -346,10 +363,7 @@ function ProjectFaviconImage({
         <img
           src={displayedSrc}
           alt=""
-          className={cn(
-            "size-3.5 shrink-0 rounded-[25%] object-contain outline -outline-offset-1 outline-(--project-icon-rim)",
-            className,
-          )}
+          className={cn(PROJECT_FAVICON_IMAGE_CLASS, className)}
           onError={() => handleLoadError(displayedSrc)}
         />
       ) : null}

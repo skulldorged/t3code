@@ -3,6 +3,9 @@ import { AudioPreview } from "../files/AudioPreview";
 import { cdp, page, userEvent } from "vite-plus/test/browser";
 import { RegistryContext } from "@effect/atom-react";
 import {
+  CheckpointId,
+  CheckpointRef,
+  CheckpointScopeId,
   ComposerContextId,
   EnvironmentId,
   MessageId,
@@ -34,11 +37,15 @@ import { Atom, AsyncResult, AtomRegistry } from "effect/reactivity";
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
 import "~/index.css";
+import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { environmentThreadDetails, threadEnvironment } from "../../state/threads";
 import { act, fakeTimers, render, stubGlobal } from "../../../test/render";
+import { RevertConfirmHost, openRevertConfirm } from "./ChatOverlayHosts";
 import { MessagesTimeline } from "./MessagesTimeline";
 import { LayoutPaneContext, type LayoutPaneState } from "../../layout/layoutPaneContext";
 import { ScrollToEndButton } from "./TimelineOverlays";
+import { ViewedImagesTimelineRow } from "./TimelineWorkEntryRow";
+import { TimelineRowCtx } from "./timelineRowContext";
 import { useTimelineFollow } from "./useTimelineFollow";
 import { TimelineApprovalCard } from "./TimelinePendingApprovalRow";
 import { usePendingThreadRequests } from "./usePendingThreadRequests";
@@ -349,6 +356,61 @@ it("guards timeline approval shortcuts, arrow-cycles actions, and keeps disabled
     }
     expect(onRespond).not.toHaveBeenCalled();
   }
+});
+
+it("opens Edit on the first destination prompt and only offers a conversation rewind", async () => {
+  const props = baseProps();
+  const runs = ["failed", "destination", "later"].map((id) => RunId.make(id));
+  const entries = runs.map((runId) => message(runId, { runId, inputIntent: "turn_start" }, runId));
+  const onConfirm = vi.fn();
+  const capturedAt = DateTime.makeUnsafe(CREATED_AT);
+  const projection = {
+    checkpointScopes: [],
+    checkpoints: [
+      {
+        id: CheckpointId.make("before-destination"),
+        scopeId: CheckpointScopeId.make("root"),
+        threadId: ThreadId.make("thread"),
+        runId: null,
+        nodeId: NodeId.make("destination"),
+        parentCheckpointId: null,
+        ordinalWithinScope: 1,
+        appRunOrdinal: null,
+        ref: CheckpointRef.make("refs/t3/baseline"),
+        status: "ready" as const,
+        files: [],
+        capturedAt,
+        conversationOnly: true as const,
+      },
+    ],
+  };
+  await using screen = await renderElement(
+    <RegistryContext value={appAtomRegistry}>
+      <MessagesTimeline
+        {...props}
+        timelineEntries={entries}
+        supportsConversationRollback
+        availableRevertTurnCounts={new Map(runs.map((id, index) => [id, index + 1]))}
+        onRevertToTurnCount={(turnCount, messageId) =>
+          openRevertConfirm(props.routeThreadKey, { turnCount, messageId })
+        }
+      />
+      <RevertConfirmHost
+        threadKey={props.routeThreadKey}
+        environmentId={ENVIRONMENT_ID}
+        projection={projection}
+        worktreePath="/worktree"
+        taskFolderPath={null}
+        onConfirm={onConfirm}
+      />
+    </RegistryContext>,
+  );
+  const edits = screen.getByRole("button", { name: "Edit from here" });
+  await expect.element(edits.nth(1)).toBeEnabled();
+  await edits.first().click();
+  await expect.element(page.getByRole("button", { name: "Revert files too" })).toBeDisabled();
+  await page.getByRole("button", { name: "Revert and keep changes" }).click();
+  expect(onConfirm).toHaveBeenCalledWith(1, MessageId.make("destination"), false);
 });
 
 describe("MessagesTimeline work rows", () => {
@@ -857,15 +919,15 @@ describe("MessagesTimeline work rows", () => {
       />
     );
     await using screen = await renderElement(timeline(parent));
-    const group = screen.getByRole("button", { name: "2 subagents" });
-    await group.click();
-    await expect.element(group).toHaveAttribute("aria-expanded", "true");
+    // The redesign draws each subagent as its own row, without a group disclosure; keyed by
+    // thread, a fork's rows mount fresh, so no per-row state carries over from the parent.
+    const rows = () => [...screen.container.querySelectorAll('[data-v2-item-type="subagent"]')];
+    await vi.waitFor(() => expect(rows()).toHaveLength(2));
+    const parentRows = rows();
 
     await screen.rerender(timeline(fork));
-    await expect.element(group).toHaveAttribute("aria-expanded", "false");
-
-    await screen.rerender(timeline(parent));
-    await expect.element(group).toHaveAttribute("aria-expanded", "true");
+    await vi.waitFor(() => expect(rows()).toHaveLength(2));
+    expect(rows().some((row) => parentRows.includes(row))).toBe(false);
   });
 
   it("wraps fetched file reads and highlights more lines as they scroll into view", async () => {
@@ -2277,6 +2339,161 @@ describe("MessagesTimeline attachments", () => {
     await vi.waitFor(() => expect(one!.isConnected).toBe(false));
   });
 
+  it("opens a viewed image as a gallery of the images beside it", async () => {
+    stubbedAsset.url =
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+    onTestFinished(() => {
+      stubbedAsset.url = "";
+    });
+    const onImageExpand = vi.fn<ComponentProps<typeof MessagesTimeline>["onImageExpand"]>();
+    await using screen = await renderElement(
+      <TimelineRowCtx
+        value={
+          {
+            threadRef: { environmentId: ENVIRONMENT_ID, threadId: ThreadId.make("thread-1") },
+            workspaceRoot: "/repo",
+            onImageExpand,
+          } as never
+        }
+      >
+        <ViewedImagesTimelineRow
+          row={{
+            kind: "viewed-images",
+            id: "viewed",
+            createdAt: CREATED_AT,
+            images: ["/repo/first.png", "/repo/second.png", "/repo/third.png"].map((path) => ({
+              path,
+              pending: false,
+            })),
+          }}
+        />
+      </TimelineRowCtx>,
+    );
+    await screen.getByRole("button", { name: "Preview second.png" }).click();
+    expect(onImageExpand).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        index: 1,
+        images: ["first.png", "second.png", "third.png"].map((name) =>
+          expect.objectContaining({ name }),
+        ),
+      }),
+    );
+  });
+
+  it("shows viewed images below the working window while a turn is running and opens the lightbox", async () => {
+    using _turnWorkFold = withTurnWorkFold();
+    stubbedAsset.url =
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+    onTestFinished(() => {
+      stubbedAsset.url = "";
+    });
+    const threadId = ThreadId.make("thread-1");
+    const runId = RunId.make("run-viewed");
+    const onImageExpand = vi.fn<ComponentProps<typeof MessagesTimeline>["onImageExpand"]>();
+    const at = DateTime.makeUnsafe(CREATED_AT);
+    const items = [
+      {
+        id: TurnItemId.make("prompt"),
+        threadId,
+        runId,
+        nodeId: null,
+        providerThreadId: null,
+        providerTurnId: null,
+        nativeItemRef: null,
+        parentItemId: null,
+        ordinal: 0,
+        status: "completed" as const,
+        title: null,
+        startedAt: at,
+        completedAt: at,
+        updatedAt: at,
+        type: "user_message" as const,
+        messageId: MessageId.make("prompt"),
+        text: "Inspect these screenshots",
+        attachments: [],
+        inputIntent: "turn_start" as const,
+        createdBy: "user" as const,
+        creationSource: "web" as const,
+      },
+      {
+        id: TurnItemId.make("read-first"),
+        threadId,
+        runId,
+        nodeId: null,
+        providerThreadId: null,
+        providerTurnId: null,
+        nativeItemRef: null,
+        parentItemId: null,
+        ordinal: 1,
+        status: "completed" as const,
+        title: null,
+        startedAt: at,
+        completedAt: at,
+        updatedAt: at,
+        type: "dynamic_tool" as const,
+        toolName: "Read",
+        viewedImagePath: "/repo/first.png",
+        input: { file_path: "/repo/first.png" },
+      },
+      {
+        id: TurnItemId.make("read-second"),
+        threadId,
+        runId,
+        nodeId: null,
+        providerThreadId: null,
+        providerTurnId: null,
+        nativeItemRef: null,
+        parentItemId: null,
+        ordinal: 2,
+        status: "running" as const,
+        title: null,
+        startedAt: at,
+        completedAt: null,
+        updatedAt: at,
+        type: "dynamic_tool" as const,
+        toolName: "Read",
+        viewedImagePath: "/repo/second.png",
+        input: { file_path: "/repo/second.png" },
+      },
+    ].map((item, position) => ({
+      position,
+      visibility: "local" as const,
+      sourceThreadId: threadId,
+      sourceItemId: item.id,
+      item,
+    }));
+    const entries = deriveTimelineEntriesFromVisibleTurnItems({
+      visibleTurnItems: items,
+      optimisticMessages: [],
+    });
+    const props = baseProps();
+    await using screen = await renderTimeline(entries, {
+      ...props,
+      isWorking: true,
+      runningRunId: runId,
+      latestRun: {
+        runId,
+        status: "running",
+        startedAt: CREATED_AT,
+        completedAt: null,
+      },
+      activeTurnStartedAt: CREATED_AT,
+      workspaceRoot: "/repo",
+      onImageExpand,
+    });
+    await vi.waitFor(() => {
+      expect(screen.container.querySelector('[aria-label="Preview first.png"]')).not.toBeNull();
+      expect(screen.container.querySelector('[aria-label="Loading image"]')).not.toBeNull();
+    });
+    await screen.getByRole("button", { name: "Preview first.png" }).click();
+    expect(onImageExpand).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        index: 0,
+        images: [expect.objectContaining({ name: "first.png" })],
+      }),
+    );
+  });
+
   it("shows the quoted lines of a file comment on a .diff file", async () => {
     const comment = {
       version: 1 as const,
@@ -2361,6 +2578,126 @@ describe("MessagesTimeline thread find", () => {
       await click(button);
     }
     expect(onLoadGap.mock.calls).toEqual([["hidden-row"], ["after-gap"]]);
+  });
+  it("prefetches earlier turns when scrolling up toward the top without clicking Load earlier turns", async () => {
+    setup();
+    const replies = Array.from({ length: 16 }, (_, index) =>
+      message(
+        `Turn ${index + 1}\n\n${"body line\n\n".repeat(4)}`,
+        { role: index % 2 === 0 ? "user" : "assistant" },
+        `auto-top-${index}`,
+      ),
+    );
+    const onLoadEarlier = vi.fn();
+    await using screen = await renderElement(
+      <div style={{ height: 480, width: 720 }}>
+        <MessagesTimeline
+          {...baseProps()}
+          routeThreadKey="environment-local:thread-auto-top"
+          timelineEntries={replies}
+          historyControls={{
+            hasMoreHistory: true,
+            loading: false,
+            error: null,
+            onLoadEarlier,
+          }}
+        />
+      </div>,
+    );
+    const scroller = await vi.waitFor(() => {
+      const node = screen.container.querySelector<HTMLElement>(".messages-timeline-scroll");
+      expect(node).not.toBeNull();
+      expect(node!.scrollTop).toBeGreaterThan(200);
+      expect(screen.container.querySelector('[data-in-view="true"]')).not.toBeNull();
+      return node!;
+    });
+    expect(onLoadEarlier).not.toHaveBeenCalled();
+
+    // Scroll upward into the prefetch zone while staying well below the top wall.
+    const nextTop = Math.max(120, Math.min(scroller.scrollTop - 300, 500));
+    await act(() => {
+      scroller.scrollTop = nextTop;
+      scroller.dispatchEvent(new Event("scroll"));
+    });
+    await vi.waitFor(() => {
+      expect(onLoadEarlier).toHaveBeenCalledTimes(1);
+    });
+    expect(scroller.scrollTop).toBeGreaterThan(0);
+  });
+  it("prefetches a detached history gap when scrolling down toward it", async () => {
+    setup();
+    const entries = Array.from({ length: 16 }, (_, index) =>
+      v2Item("user_message", {
+        id: `gap-scroll-${index}`,
+        messageId: MessageId.make(`gap-scroll-${index}`),
+        ordinal: index < 12 ? index + 1 : index + 100,
+        text: `Message ${index + 1}\n\n${"detail line\n\n".repeat(4)}`,
+        startedAt: DateTime.makeUnsafe(new Date(Date.UTC(2026, 8, 27, 12, index, 0)).toISOString()),
+        updatedAt: DateTime.makeUnsafe(new Date(Date.UTC(2026, 8, 27, 12, index, 0)).toISOString()),
+        createdBy: "user",
+        inputIntent: "turn_start",
+      }),
+    );
+    const timelineEntries = deriveTimelineEntriesFromVisibleTurnItems({
+      visibleTurnItems: entries,
+      optimisticMessages: [],
+    });
+    const threadKey = "environment-local:thread-auto-gap-down";
+    const rememberedRowId = timelineEntries[2]!.id;
+    const gapRowId = timelineEntries[12]!.id;
+    rememberTimelinePosition(
+      threadKey,
+      { rowId: rememberedRowId, offsetWithinRow: 0, scrollOffset: 0, atEnd: false },
+      false,
+    );
+    const onLoadGap = vi.fn(async () => {});
+    const onIsAtEndChange = vi.fn();
+    const listRef = createRef<LegendListRef | null>();
+    await using screen = await renderElement(
+      <div style={{ height: 480, width: 720 }}>
+        <MessagesTimeline
+          {...baseProps()}
+          listRef={listRef}
+          routeThreadKey={threadKey}
+          liveFollowEnabled={false}
+          onIsAtEndChange={onIsAtEndChange}
+          timelineEntries={timelineEntries}
+          historyControls={{
+            hasMoreHistory: false,
+            loading: false,
+            error: null,
+            onLoadEarlier: () => {},
+            gaps: [{ seamItemId: "gap-scroll-12", ordinal: 112 }],
+            onLoadGap,
+          }}
+        />
+      </div>,
+    );
+    const { scroller, gapOffset } = await vi.waitFor(() => {
+      const node = screen.container.querySelector<HTMLElement>(".messages-timeline-scroll");
+      const row = screen.container.querySelector(`[data-timeline-row-id="${rememberedRowId}"]`);
+      const measuredGapOffset = listRef.current?.getState().positionByKey(gapRowId);
+      expect(node).not.toBeNull();
+      expect(row).not.toBeNull();
+      expect(
+        Math.abs(row!.getBoundingClientRect().top - node!.getBoundingClientRect().top),
+      ).toBeLessThanOrEqual(2);
+      expect(screen.container.querySelector('[data-in-view="true"]')).not.toBeNull();
+      expect(measuredGapOffset).toBeGreaterThan(node!.scrollTop + node!.clientHeight);
+      return { scroller: node!, gapOffset: measuredGapOffset! };
+    });
+    expect(onLoadGap).not.toHaveBeenCalled();
+
+    // Scroll once into the prefetch range before the gap seam and assert it triggers without reaching it.
+    const targetTop = Math.max(scroller.scrollTop + 40, gapOffset - scroller.clientHeight - 200);
+    expect(targetTop + scroller.clientHeight).toBeLessThan(gapOffset);
+    await act(() => {
+      scroller.scrollTop = targetTop;
+      scroller.dispatchEvent(new Event("scroll"));
+    });
+    await vi.waitFor(() => {
+      expect(onLoadGap).toHaveBeenCalledWith("gap-scroll-12");
+    });
   });
   it("reveals find's match, not the remembered row, on a thread it switches to", async () => {
     setup();
@@ -3499,5 +3836,261 @@ describe("MessagesTimeline work rows", () => {
         "Could not rename the worktree branch, so it stays t3/tmp.",
       ),
     );
+  });
+});
+
+it("renders lone in-progress tools on settled failed turns in WorkGroupSection", async () => {
+  setup();
+  const threadId = ThreadId.make("failed-lone-running-thread");
+  const at = (second: number) => DateTime.makeUnsafe(`2026-09-20T12:00:0${second}.000Z`);
+  const makeItem = (runId: RunId, id: string, ordinal: number, fields: Record<string, unknown>) =>
+    ({
+      position: ordinal,
+      visibility: "local",
+      sourceThreadId: threadId,
+      sourceItemId: TurnItemId.make(id),
+      item: {
+        id: TurnItemId.make(id),
+        threadId,
+        runId,
+        nodeId: null,
+        providerThreadId: null,
+        providerTurnId: null,
+        nativeItemRef: null,
+        parentItemId: null,
+        ordinal,
+        status: "completed",
+        title: null,
+        startedAt: at(ordinal),
+        completedAt: at(ordinal),
+        updatedAt: at(ordinal),
+        ...fields,
+      },
+    }) as never;
+
+  const foldedRunId = RunId.make("failed-folded-run");
+  const foldedEntries = deriveTimelineEntriesFromVisibleTurnItems({
+    visibleTurnItems: [
+      makeItem(foldedRunId, "prompt-1", 0, {
+        type: "user_message",
+        messageId: MessageId.make("prompt-1"),
+        createdBy: "user",
+        creationSource: "web",
+        inputIntent: "turn_start",
+        text: "Check workspace",
+        attachments: [],
+      }),
+      makeItem(foldedRunId, "cmd-before-error", 1, {
+        type: "command_execution",
+        status: "running",
+        completedAt: null,
+        input: "pwd",
+        output: "",
+      }),
+      makeItem(foldedRunId, "failure-1", 2, {
+        type: "error",
+        status: "failed",
+        failure: {
+          class: "provider_error",
+          message: "The provider stopped this turn.",
+          code: null,
+          retryable: true,
+        },
+      }),
+    ],
+    optimisticMessages: [],
+  });
+
+  const props = baseProps();
+  await using screen = await renderElement(
+    <MessagesTimeline
+      {...props}
+      timelineEntries={foldedEntries}
+      latestRun={{
+        runId: foldedRunId,
+        status: "failed",
+        startedAt: DateTime.formatIso(at(0)),
+        completedAt: DateTime.formatIso(at(2)),
+      }}
+      isWorking={false}
+    />,
+  );
+  await expect.element(screen.getByText("The provider stopped this turn.")).toBeVisible();
+  expect(screen.container.querySelector('[data-work-entry-id="cmd-before-error"]')).toBeNull();
+
+  await click(screen.button(/^Worked/));
+  await vi.waitFor(() => {
+    const row = screen.container.querySelector('[data-work-entry-id="cmd-before-error"]');
+    expect(row).not.toBeNull();
+    expect(row?.textContent).toContain("pwd");
+  });
+
+  const trailingRunId = RunId.make("failed-trailing-run");
+  const trailingEntries = deriveTimelineEntriesFromVisibleTurnItems({
+    visibleTurnItems: [
+      makeItem(trailingRunId, "prompt-2", 0, {
+        type: "user_message",
+        messageId: MessageId.make("prompt-2"),
+        createdBy: "user",
+        creationSource: "web",
+        inputIntent: "turn_start",
+        text: "Inspect status",
+        attachments: [],
+      }),
+      makeItem(trailingRunId, "cmd-preceding", 1, {
+        type: "command_execution",
+        status: "completed",
+        input: "echo start",
+        output: "",
+        exitCode: 0,
+      }),
+      makeItem(trailingRunId, "reply-2", 2, {
+        type: "assistant_message",
+        messageId: MessageId.make("reply-2"),
+        text: "Checking status.",
+        streaming: false,
+      }),
+      makeItem(trailingRunId, "cmd-trailing-running", 3, {
+        type: "command_execution",
+        status: "running",
+        completedAt: null,
+        input: "git status",
+        output: "",
+      }),
+      makeItem(trailingRunId, "failure-2", 4, {
+        type: "error",
+        status: "failed",
+        failure: {
+          class: "provider_error",
+          message: "The provider stopped this turn.",
+          code: null,
+          retryable: true,
+        },
+      }),
+    ],
+    optimisticMessages: [],
+  });
+
+  await screen.rerender(
+    <MessagesTimeline
+      {...props}
+      routeThreadKey={`${props.routeThreadKey}-trailing`}
+      timelineEntries={trailingEntries}
+      latestRun={{
+        runId: trailingRunId,
+        status: "failed",
+        startedAt: DateTime.formatIso(at(0)),
+        completedAt: DateTime.formatIso(at(4)),
+      }}
+      isWorking={false}
+    />,
+  );
+  await vi.waitFor(() => {
+    const row = screen.container.querySelector('[data-work-entry-id="cmd-trailing-running"]');
+    expect(row).not.toBeNull();
+    expect(row?.textContent).toContain("git status");
+  });
+});
+
+it("renders structured failed-turn errors once in readable foreground contrast with expandable diagnostics and keeps short errors plain", async () => {
+  using _turnWorkFold = withTurnWorkFold();
+  const at = (seconds: number) => DateTime.makeUnsafe(1_760_000_000_000 + seconds * 1_000);
+  const makeItem = (
+    runId: RunId,
+    id: string,
+    ordinal: number,
+    item: Record<string, unknown>,
+  ): OrchestrationV2ProjectedTurnItem => ({
+    position: ordinal,
+    sourceThreadId: ThreadId.make("thread-readable-errors"),
+    sourceItemId: TurnItemId.make(id),
+    visibility: "local",
+    item: {
+      id: TurnItemId.make(id),
+      threadId: ThreadId.make("thread-readable-errors"),
+      runId,
+      nodeId: null,
+      providerThreadId: null,
+      providerTurnId: null,
+      parentItemId: null,
+      ordinal,
+      status: "completed",
+      startedAt: at(ordinal),
+      completedAt: at(ordinal + 1),
+      updatedAt: at(ordinal + 1),
+      ...item,
+    } as OrchestrationV2ProjectedTurnItem["item"],
+  });
+  const gatewayRun = RunId.make("run-gateway-503");
+  const shortRun = RunId.make("run-short-error");
+  const failureText =
+    'API Error: 503 auth_unavailable: no auth available (providers=claude, model=claude-fable-5-2; last upstream error: token: [REDACTED] "error_description": "Refresh token: [REDACTED]; check Claude auth/key session and cooldown state via /v0/management/auth-files. This is a server-side issue, usually temporary — try again in a moment. If it persists, check your inference gateway (100.126.231.125:8317).';
+  const syntheticReplyText =
+    'API Error: 503 auth_unavailable: no auth available (providers=claude, model=claude-fable-5-2; last upstream error: token: [REDACTED] "error_description": "Refresh token: [REDACTED]); check Claude auth/key session and cooldown state via /v0/management/auth-files. This is a server-side issue, usually temporary — try again in a moment. If it persists, check your inference gateway (100.126.231.125:8317).';
+
+  const entries = deriveTimelineEntriesFromVisibleTurnItems({
+    visibleTurnItems: [
+      makeItem(gatewayRun, "u1", 0, {
+        type: "user_message",
+        messageId: MessageId.make("u1"),
+        createdBy: "user",
+        creationSource: "web",
+        inputIntent: "turn_start",
+        text: "Run check",
+        attachments: [],
+      }),
+      makeItem(gatewayRun, "a1-dup", 1, {
+        type: "assistant_message",
+        messageId: MessageId.make("a1-dup"),
+        text: syntheticReplyText,
+        streaming: false,
+      }),
+      makeItem(gatewayRun, "e1", 2, {
+        type: "error",
+        status: "failed",
+        failure: { class: "provider_error", message: failureText, code: "api_error_503" },
+      }),
+      makeItem(shortRun, "u2", 3, {
+        type: "user_message",
+        messageId: MessageId.make("u2"),
+        createdBy: "user",
+        creationSource: "web",
+        inputIntent: "turn_start",
+        text: "hey",
+        attachments: [],
+      }),
+      makeItem(shortRun, "e2", 4, {
+        type: "error",
+        status: "failed",
+        failure: { class: "provider_error", message: "Connection closed.", code: null },
+      }),
+    ],
+    optimisticMessages: [],
+  });
+
+  await using screen = await renderTimeline(entries, {
+    latestRun: {
+      runId: shortRun,
+      status: "failed",
+      startedAt: DateTime.formatIso(at(3)),
+      completedAt: DateTime.formatIso(at(4)),
+    },
+    isWorking: false,
+  });
+
+  await vi.waitFor(() => {
+    expect(screen.text()).toContain("API Error: 503 auth_unavailable: no auth available");
+    expect(screen.text()).toContain("Connection closed.");
+  });
+  expect(screen.text().split("API Error: 503 auth_unavailable: no auth available").length - 1).toBe(
+    1,
+  );
+  expect(screen.text()).toContain("This is a server-side issue, usually temporary");
+  expect(screen.text()).not.toContain("/v0/management/auth-files");
+  expect(screen.buttons("Show details")).toHaveLength(1);
+
+  await screen.button("Show details").click();
+  await vi.waitFor(() => {
+    expect(screen.text()).toContain("/v0/management/auth-files");
   });
 });

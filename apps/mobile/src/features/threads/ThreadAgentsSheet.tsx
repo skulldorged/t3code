@@ -6,7 +6,6 @@ import {
   subagentThreadTarget,
   type SubagentThreadTarget,
   type ThreadSubagentOverviewRow,
-  type ThreadTurnSubagents,
 } from "@t3tools/client-runtime/state/thread-subagents";
 import type { SubagentWorkflowGroup } from "@t3tools/client-runtime/state/subagentRuntime";
 import {
@@ -22,8 +21,8 @@ import { deriveSubagentElapsedMs } from "@t3tools/shared/orchestrationTiming";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import * as DateTime from "effect/DateTime";
-import * as Haptics from "expo-haptics";
 import { Atom } from "effect/reactivity";
+import * as Haptics from "expo-haptics";
 import { part, plural, T, useGT, useMessages, Var } from "gt-react-native";
 import { use, useMemo } from "react";
 import { Keyboard, ScrollView, StyleSheet, View } from "react-native";
@@ -32,10 +31,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppBar } from "../../components/ui/AppBar";
 import { ListSection } from "../../components/ui/ListSection";
 import { SheetHeader } from "../../components/ui/SheetHeader";
-import { SheetPane } from "../../components/ui/SheetPane";
 import type { AppBarAction } from "../../components/ui/AppBar.types";
 import { Button } from "../../components/ui/Button";
-import { AgentDesktopButton } from "../agentDesktop/agent-desktop-button";
+import { SheetPane } from "../../components/ui/SheetPane";
 import { BrowserPreviewButton } from "../browser/browser-preview-button";
 import { DevicePreviewButton } from "../devices/device-preview-button";
 import { AppText as Text } from "../../components/ui/AppText";
@@ -47,7 +45,6 @@ import {
   environmentThreadShells,
   threadFamilies,
 } from "../../state/threads";
-import { useAgentDesktopState } from "../../state/agentDesktop";
 import { useThreadDevicePreviewCount } from "../../state/device";
 import { useChildThreadInputs, useSideChats } from "../../state/entities";
 import { useThreadServerBrowserTabCount } from "../../state/preview";
@@ -101,9 +98,6 @@ type ThreadAgentsSheetProps = StaticScreenProps<AgentsTarget> & {
   readonly presentation?: "sheet" | "inspector";
 };
 
-const EMPTY_TURN_SUBAGENTS_ATOM = Atom.make<ThreadTurnSubagents | null>(null).pipe(
-  Atom.withLabel("mobile-thread-turn-subagents:empty"),
-);
 const EMPTY_SUBAGENTS_SOURCE_ATOM = Atom.make<Pick<
   OrchestrationV2ThreadProjection,
   "runs" | "subagents"
@@ -126,14 +120,6 @@ function useMountThreadFamily(target: AgentsTarget | null, scope: "badge" | "she
   );
 }
 
-export function useThreadTurnSubagents(target: AgentsTarget | null): ThreadTurnSubagents | null {
-  return useAtomValue(
-    target === null
-      ? EMPTY_TURN_SUBAGENTS_ATOM
-      : environmentThreadDetails.turnSubagentsAtom(target),
-  );
-}
-
 function useThreadActivity(target: AgentsTarget) {
   const { environmentId, threadId } = target;
   const ref = useMemo(() => ({ environmentId, threadId }), [environmentId, threadId]);
@@ -146,9 +132,6 @@ function useThreadActivity(target: AgentsTarget) {
     ...target,
     enabled: config?.environment.capabilities.serverBrowser === true,
   });
-  const desktops = useAgentDesktopState(target.environmentId).desktops.filter((desktop) =>
-    desktop.threadIds.includes(target.threadId),
-  );
   return {
     turn: useAtomValue(environmentThreadDetails.turnSubagentsAtom(target)),
     sideChats: useSideChats(target),
@@ -156,7 +139,6 @@ function useThreadActivity(target: AgentsTarget) {
     guestShare: useThreadGuestShare(ref),
     deviceCount,
     browserCount,
-    desktops,
   };
 }
 
@@ -168,7 +150,7 @@ export function useThreadActivityAction(target: AgentsTarget): AppBarAction | nu
   const subagentCount = activity.turn?.subagents.length ?? 0;
   const liveCount = activity.turn?.liveCount ?? 0;
   const sideChatCount = activity.sideChats.length;
-  const previewCount = activity.deviceCount + activity.browserCount + activity.desktops.length;
+  const previewCount = activity.deviceCount + activity.browserCount;
   if (
     !needsAttention &&
     subagentCount === 0 &&
@@ -265,12 +247,12 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
   const insets = useSafeAreaInsets();
   const gt = useGT();
   const messages = useMessages();
-  const { sideChats, childRequests, guestShare, deviceCount, browserCount, desktops } =
-    useThreadActivity(target);
-  const canOperate = useEnvironmentScope(target.environmentId, AuthOrchestrationOperateScope);
-
   useMountThreadFamily(target, "sheet");
 
+  const { sideChats, childRequests, guestShare, deviceCount, browserCount } =
+    useThreadActivity(target);
+  const canOperate = useEnvironmentScope(target.environmentId, AuthOrchestrationOperateScope);
+  const hasPreviews = deviceCount > 0 || browserCount > 0;
   const subagentsSource = useAtomValue(environmentThreadDetails.subagentsSourceAtom(target));
   const descendantShells = useAtomValue(environmentThreadShells.descendantSubagentsAtom(target));
   const overview = deriveThreadSubagentsOverview({
@@ -287,7 +269,6 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
   ];
   const reach = useLinkedThreadReach(target.environmentId, reachSubagents);
   const hasLiveAgent = overview.liveCount > 0;
-  const hasPreviews = deviceCount > 0 || browserCount > 0 || desktops.length > 0;
   const unlistedRequests = childRequests.filter(
     (child) =>
       !sideChats.some(
@@ -391,7 +372,7 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
       contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 8 }}
     >
       {sections.length > 0 ? (
-        <Text accessibilityRole="header" className="text-xs text-foreground-muted">
+        <Text accessibilityRole="header" className="pt-4 text-xs text-foreground-muted">
           {gt`Agents`}
         </Text>
       ) : null}
@@ -480,20 +461,6 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
               }}
             />
           ) : null}
-          {desktops.length > 0 ? (
-            <AgentDesktopButton
-              count={desktops.length}
-              compact={false}
-              onPress={() =>
-                navigation.navigate("ThreadAgentDesktop", {
-                  ...target,
-                  // Open the desktop that is asking for help, else the newest one.
-                  desktopId: (desktops.findLast((desktop) => desktop.request) ?? desktops.at(-1)!)
-                    .id,
-                })
-              }
-            />
-          ) : null}
         </View>
       ) : null}
       <ThreadGuestShareBar threadRef={target} canOperateThread={canOperate} />
@@ -508,7 +475,7 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
   if (isInspector) {
     return (
       <SheetPane surface="screen">
-        <AppBar title={gt`Thread activity`} subtitle={subtitle} />
+        <AppBar title={gt`Agents`} subtitle={subtitle} />
         <ScreenContent insetHorizontal>{content}</ScreenContent>
       </SheetPane>
     );

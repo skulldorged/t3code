@@ -121,15 +121,15 @@ export function followPreviewSessions(
       state.serverEpoch,
       openerTabIds,
     );
-    if (panelTabId && !state.sessions[panelTabId]) {
-      // The preview store picks its own fallback tab, which can differ from the panel's.
-      const next = selectActiveRightPanelSurface(
-        useRightPanelStore.getState().byThreadKey,
-        threadRef,
-      );
-      if (next?.kind === "preview" && next.resourceId)
-        setActivePreviewTab(threadRef, next.resourceId);
-    }
+  }
+  if (panelTabId && !state.sessions[panelTabId]) {
+    // The preview store picks its own fallback tab, which can differ from the panel's.
+    const next = selectActiveRightPanelSurface(
+      useRightPanelStore.getState().byThreadKey,
+      threadRef,
+    );
+    if (next?.kind === "preview" && next.resourceId)
+      setActivePreviewTab(threadRef, next.resourceId);
   }
   const miniPlayer = usePreviewMiniPlayerStore.getState();
   const source = miniPlayer.byThreadKey[scopedThreadKey(threadRef)]?.source;
@@ -529,9 +529,9 @@ export function startAgentOpenedPreviews(): () => void {
   });
   return () => {
     stopIndex();
-    stopDeviceWatches();
     stopReopening();
     stopConfigs();
+    stopDeviceWatches();
     for (const stop of followed.values()) stop();
   };
 }

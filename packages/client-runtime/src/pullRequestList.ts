@@ -279,8 +279,8 @@ export function filterPullRequestList<
   query: string,
   localSearchHosts: ReadonlySet<string>,
   connectedEnvironmentIds?: ReadonlySet<string>,
-  projectRefs?: ReadonlyArray<ScopedProjectRef>,
   coveredRepositories?: ReadonlyMap<string, ReadonlySet<string>>,
+  projectRefs?: ReadonlyArray<ScopedProjectRef>,
 ) {
   const normalize = (value: string) => value.toLowerCase();
   const parsed = parsePullRequestQuery(query);

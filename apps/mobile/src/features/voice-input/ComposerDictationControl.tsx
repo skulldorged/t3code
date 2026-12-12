@@ -1,6 +1,6 @@
 import type { VoiceInputPhase, VoiceInputState } from "@t3tools/client-runtime/voice-input";
 import { useGT } from "gt-react-native";
-import { memo, useEffect, useEffectEvent, useRef, useState, type ReactNode, type Ref } from "react";
+import { memo, useEffect, useEffectEvent, useRef, type ReactNode, type Ref } from "react";
 import {
   AccessibilityInfo,
   Linking,
@@ -8,7 +8,6 @@ import {
   Pressable,
   Text as SystemText,
   View,
-  type LayoutChangeEvent,
   type ViewInstance,
 } from "react-native";
 import Animated, {
@@ -87,9 +86,6 @@ function settled(
 
 const TOOLBAR_ENTERING = toolbarMorph(true);
 const TOOLBAR_EXITING = toolbarMorph(false);
-const WAVEFORM_BAR_HEIGHT = 32;
-const WAVEFORM_MIN_BAR_HEIGHT = 2;
-const WAVEFORM_BAR_SPACING = 5;
 const WAVEFORM_SPRING = {
   stiffness: 340,
   damping: 30,
@@ -189,14 +185,13 @@ export function ComposerDictationToolbar(props: {
 
 const WaveformBar = memo(function WaveformBar(props: {
   readonly audioLevels: SharedValue<ReadonlyArray<number>>;
-  readonly sampleIndex: number;
+  readonly distance: number;
   readonly height: number;
-  /** Scales the level, so the compact waveform can taper toward its edges. */
-  readonly falloff?: number;
 }) {
-  const { audioLevels, sampleIndex, height, falloff = 1 } = props;
+  const { audioLevels, distance, height } = props;
   const animatedStyle = useAnimatedStyle(() => {
-    const amplitude = (audioLevels.value[sampleIndex] ?? 0) * falloff;
+    const level = audioLevels.value[VOICE_WAVEFORM_SAMPLE_COUNT - 1 - distance] ?? 0;
+    const amplitude = level * (1 - distance * 0.1);
     return {
       opacity: withTiming(0.28 + amplitude * 0.72, DICTATION_TIMING),
       transform: [{ scaleY: withSpring((2 + amplitude * (height - 2)) / height, WAVEFORM_SPRING) }],
@@ -214,9 +209,10 @@ const WaveformBar = memo(function WaveformBar(props: {
 export const CompactVoiceWaveform = memo(function CompactVoiceWaveform(props: {
   readonly audioLevels: SharedValue<ReadonlyArray<number>>;
   readonly compact?: boolean;
+  readonly height?: number | undefined;
 }) {
   const radius = props.compact === false ? VOICE_WAVEFORM_SAMPLE_COUNT - 1 : 3;
-  const height = props.compact === false ? 24 : 14;
+  const height = props.compact === false ? Math.min(24, props.height ?? 24) : 14;
   return (
     <View
       accessibilityElementsHidden
@@ -224,63 +220,28 @@ export const CompactVoiceWaveform = memo(function CompactVoiceWaveform(props: {
       className="shrink flex-row items-center justify-center gap-[3px] overflow-hidden"
       style={{ height }}
     >
-      {Array.from({ length: radius * 2 + 1 }, (_, index) => {
-        const distance = Math.abs(index - radius);
-        return (
-          <WaveformBar
-            key={index}
-            audioLevels={props.audioLevels}
-            height={height}
-            sampleIndex={VOICE_WAVEFORM_SAMPLE_COUNT - 1 - distance}
-            falloff={1 - distance * 0.1}
-          />
-        );
-      })}
-    </View>
-  );
-});
-
-export const VoiceWaveform = memo(function VoiceWaveform(props: {
-  readonly audioLevels: SharedValue<ReadonlyArray<number>>;
-  readonly height?: number;
-}) {
-  const height = Math.max(
-    WAVEFORM_MIN_BAR_HEIGHT,
-    Math.min(WAVEFORM_BAR_HEIGHT, props.height ?? WAVEFORM_BAR_HEIGHT),
-  );
-  const [barCount, setBarCount] = useState(0);
-  const handleLayout = (event: LayoutChangeEvent) => {
-    setBarCount(
-      Math.max(
-        1,
-        Math.min(
-          VOICE_WAVEFORM_SAMPLE_COUNT,
-          Math.floor(event.nativeEvent.layout.width / WAVEFORM_BAR_SPACING),
-        ),
-      ),
-    );
-  };
-
-  return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      className="min-w-0 flex-1 flex-row items-center justify-between overflow-hidden"
-      style={{ height }}
-      onLayout={handleLayout}
-    >
-      {Array.from({ length: barCount }, (_, index) => (
+      {Array.from({ length: radius * 2 + 1 }, (_, index) => (
         <WaveformBar
           key={index}
           audioLevels={props.audioLevels}
           height={height}
-          sampleIndex={VOICE_WAVEFORM_SAMPLE_COUNT - barCount + index}
+          distance={Math.abs(index - radius)}
         />
       ))}
     </View>
   );
 });
 
+export function VoiceWaveform(props: {
+  readonly audioLevels: SharedValue<ReadonlyArray<number>>;
+  readonly height?: number;
+}) {
+  return (
+    <View className="flex-1 items-center justify-center">
+      <CompactVoiceWaveform audioLevels={props.audioLevels} compact={false} height={props.height} />
+    </View>
+  );
+}
 const LEVEL_PILL_WIDTH = 160;
 const LEVEL_PILL_BAR_HEIGHT = 20;
 
@@ -542,8 +503,8 @@ export function ComposerDictationPrimaryAction({
 }
 
 /**
- * Single-slot dictation button for the send pill: mic when idle or errored, stop while
- * recording, and a non-tappable spinner while preparing or finishing.
+ * Single-slot dictation button: mic when idle or errored, stop while recording,
+ * and a non-tappable spinner while preparing or finishing.
  */
 export function ComposerDictationButton(props: {
   readonly size?: "regular" | "large";
@@ -556,7 +517,6 @@ export function ComposerDictationButton(props: {
   readonly onCancel: () => void;
 }) {
   const gt = useGT();
-  const { scale } = useAndroidControlSizing();
   if (!props.isAvailable) return null;
 
   const phase = props.state.phase;
@@ -564,38 +524,22 @@ export function ComposerDictationButton(props: {
   const busy = phase === "preparing" || phase === "transcribing" || phase === "post-processing";
   const recording = phase === "recording";
 
-  if (busy) {
-    const large = props.size === "large";
-    return (
-      <View
-        accessible
-        accessibilityLabel={props.statusLabel ?? gt`Preparing voice input`}
-        accessibilityLiveRegion="polite"
-        accessibilityState={{ busy: true }}
-        className="items-center justify-center"
-        style={{
-          width: Math.round((large ? 40 : 34) * scale),
-          height: Math.round((large ? 42 : 34) * scale),
-        }}
-      >
-        <AppActivityIndicator size="small" colorClassName="accent-icon-muted" />
-      </View>
-    );
-  }
-
   return (
     <ComposerSendPillSlot
+      kind="mic"
       size={props.size}
       accessibilityLabel={
-        recording
-          ? gt`Stop voice input`
-          : openSettings
-            ? gt`Open microphone settings`
-            : gt`Start dictation`
+        busy
+          ? (props.statusLabel ?? gt`Preparing voice input`)
+          : recording
+            ? gt`Stop voice input`
+            : openSettings
+              ? gt`Open microphone settings`
+              : gt`Start dictation`
       }
-      disabled={!recording && props.disabled}
-      kind="mic"
+      disabled={busy || (!recording && props.disabled)}
       icon={recording ? "stop.fill" : "mic"}
+      busy={busy}
       onPress={
         recording
           ? props.onStop

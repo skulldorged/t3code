@@ -43,6 +43,7 @@ import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { waitForQuerySettled } from "../../state/waitForQuerySettled";
+import { Meter } from "../ui/meter";
 import { CommandBlock } from "../CommandBlock";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { ProviderAuthCredentialsForm } from "../settings/ProviderAuthenticationSection";
@@ -576,13 +577,14 @@ export function SetupAgentRow({
     const installing = isInstallRunning(install);
     const installedLine =
       phase === "signIn" || phase === "terminalSignIn"
-        ? gt`Installed · up next`
+        ? // oxlint-disable-next-line t3code/no-dot-separated-text -- Main's translated Welcome status string, asserted by WelcomePage test.
+          gt`Installed · up next`
         : gt({ context: "agent setup status" })`Up next`;
     const detail =
       state === "ready" ? (
         <span className="inline-flex items-center gap-1.5">
           <ReadyMark />
-          {provider.auth.label ? <span>· {provider.auth.label}</span> : null}
+          {provider.auth.label ? <span>{provider.auth.label}</span> : null}
         </span>
       ) : installing ? (
         <InstallProgressText install={install} />
@@ -642,6 +644,7 @@ export function SetupAgentRow({
 function InstallProgressText({ install }: { readonly install: ProviderInstallState | null }) {
   const gt = useGT();
   if (install === null || install.totalBytes === null) return gt`Installing…`;
+  // oxlint-disable-next-line t3code/no-dot-separated-text -- Main's translated Welcome install progress string, asserted by WelcomePage test.
   return gt`Installing · ${{ downloaded: megabytes(install.downloadedBytes) }} of ${{ total: megabytes(install.totalBytes) }} MB`;
 }
 
@@ -772,7 +775,7 @@ function StepItem({
           status === "done"
             ? "text-success-foreground"
             : status === "current"
-              ? "bg-foreground text-background"
+              ? "bg-foreground text-label text-background"
               : "border border-divider text-muted-foreground",
         )}
       >
@@ -924,7 +927,8 @@ function StepBody({
         return (
           <StepTitle done>
             {provider.version
-              ? gt`Installed · ${{ version: provider.version }}`
+              ? // oxlint-disable-next-line t3code/no-dot-separated-text -- Main's translated Welcome installed version string, asserted by WelcomePage test.
+                gt`Installed · ${{ version: provider.version }}`
               : gt({ context: "agent setup step" })`Installed`}
           </StepTitle>
         );
@@ -956,14 +960,12 @@ function StepBody({
         <>
           {title}
           {running && install?.totalBytes ? (
-            <div className="mt-2 h-0.5 w-48 max-w-full rounded-full bg-border">
-              <div
-                className="h-0.5 rounded-full bg-foreground"
-                style={{
-                  width: `${Math.min(100, Math.round((install.downloadedBytes / install.totalBytes) * 100))}%`,
-                }}
-              />
-            </div>
+            <Meter
+              aria-hidden
+              value={install.downloadedBytes}
+              max={install.totalBytes}
+              className="mt-2 w-48 max-w-full"
+            />
           ) : null}
           {failed ? (
             <p role="alert" className="mt-0.5 text-destructive">
@@ -1085,7 +1087,6 @@ function StepBody({
           <StepTitle done>
             {gt`${{ host }} opened`}{" "}
             <span className="text-muted-foreground">
-              ·{" "}
               <InlineButton tone="muted" onClick={() => openPage(step.url)}>
                 <T>Open again</T>
               </InlineButton>

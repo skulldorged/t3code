@@ -84,7 +84,7 @@ export function getCommandPaletteOpener(): HTMLElement | null {
 
 let mountedPopups = 0;
 
-/** True while the palette popup is in the DOM, including its closing animation. */
+/** True while the palette popup is on screen, including its closing animation. */
 export function isCommandPalettePopupMounted(): boolean {
   return mountedPopups > 0;
 }

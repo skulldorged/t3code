@@ -888,7 +888,14 @@ function AutoSettleDaysInput({
 }
 
 /** Restores every device setting from the settings and appearance headers. */
-export function RestoreDeviceDefaultsButton({ onRestored }: { onRestored?: () => void }) {
+export function RestoreDeviceDefaultsButton({
+  onRestored,
+  labelBreakpoint = "sm",
+}: {
+  onRestored?: () => void;
+  /** The settings header's search overlay leaves room for the icon alone below md. */
+  labelBreakpoint?: "sm" | "md";
+}) {
   const gt = useGT();
   const { changedSettingLabels, restoreDefaults } = useSettingsRestore(onRestored);
   return (
@@ -902,7 +909,7 @@ export function RestoreDeviceDefaultsButton({ onRestored }: { onRestored?: () =>
           onClick={() => void restoreDefaults()}
         >
           <RotateCcwIcon className="size-3.5" />
-          <span className="max-sm:sr-only">
+          <span className={labelBreakpoint === "md" ? "max-md:sr-only" : "max-sm:sr-only"}>
             <T>Restore device defaults</T>
           </span>
         </Button>
@@ -1900,7 +1907,7 @@ export function DiffsSettingsPanel() {
       <SettingsSection id="pull-requests" title={gt`Pull requests`}>
         <SettingsRow
           {...setting("proactive-panels")}
-          description={gt`Open active subagents or the linked pull request, or Changes for larger edits.`}
+          description={gt`Open active subagents and linked pull requests first. Otherwise, open Changes for edits to at least 3 files or 50 lines.`}
           resetAction={
             settings.proactivePanelsEnabled !== DEFAULT_UNIFIED_SETTINGS.proactivePanelsEnabled ? (
               <SettingResetButton
@@ -2173,36 +2180,6 @@ export function ThreadsSettingsPanel() {
 
       <ProjectDefaultsSettings category="general" />
 
-      <SettingsSection id="worth-knowing" title={gt`Worth knowing`}>
-        <SettingsRow
-          serverScoped
-          settingKeys={["worthKnowingEnabled"]}
-          {...setting("worth-knowing")}
-          description={gt`While a run works, a separate model reads the thread's conversation every few steps and flags anything you might miss, as Claude Code's “You should know” does. Works with every provider.`}
-          resetAction={
-            settings.worthKnowingEnabled !== DEFAULT_UNIFIED_SETTINGS.worthKnowingEnabled ? (
-              <SettingResetButton
-                ariaLabel={gt`Reset worth knowing to default`}
-                onClick={() =>
-                  updateSettings({
-                    worthKnowingEnabled: DEFAULT_UNIFIED_SETTINGS.worthKnowingEnabled,
-                  })
-                }
-              />
-            ) : null
-          }
-          control={
-            <ScopedSwitch
-              settingKeys={["worthKnowingEnabled"]}
-              checked={settings.worthKnowingEnabled}
-              onCheckedChange={(checked) =>
-                updateSettings({ worthKnowingEnabled: Boolean(checked) })
-              }
-              aria-label={gt`Worth knowing`}
-            />
-          }
-        />
-      </SettingsSection>
       {!isProjectScope ? (
         <SettingsSection id="snooze" title={gt`Snooze`}>
           <SnoozePresetsRow />

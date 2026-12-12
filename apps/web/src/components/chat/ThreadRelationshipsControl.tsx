@@ -1,5 +1,4 @@
 import { formatModelSlugName, resolveSelectableModel } from "@t3tools/shared/model";
-import { resolveThreadOpenRoute } from "../../lib/sideChatPane";
 import { runInNewLayoutTab } from "../../layout/layoutStore";
 import { useAtomValue } from "@effect/atom-react";
 import { threadKey } from "@t3tools/client-runtime/state/entities";
@@ -48,7 +47,6 @@ import {
 } from "@t3tools/contracts";
 import { deriveSubagentElapsedMs } from "@t3tools/shared/orchestrationTiming";
 import { groupBy } from "effect/Array";
-import * as DateTime from "effect/DateTime";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import {
   BotIcon,
@@ -101,7 +99,7 @@ import { ThreadRelationshipIcon, threadRelationshipStatusLabel } from "./ThreadR
 import { ThreadLineageWorkflowRow } from "./ThreadLineageWorkflowRow";
 import { reconcileProjectedSubagent } from "./threadSubagentsPanel.logic";
 import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
-import { openSideThread } from "../../lib/sideChatPane";
+import { openSideThread, resolveThreadOpenRoute } from "../../lib/sideChatPane";
 import { useRightPanelStore } from "../../rightPanelStore";
 
 import { Menu, MenuItem, MenuItemLabel, MenuPopup, MenuTrigger } from "../ui/menu";
@@ -787,8 +785,14 @@ function useThreadLineage(props: {
         agent.childThreadId === null &&
         agent.status === "running",
     ).length ?? 0;
-  const hasProjectionSubagents = partitionProjectionSubagents(projection).eligible.length > 0;
 
+  const hasProjectionSubagents = partitionProjectionSubagents(projection).eligible.length > 0;
+  const hasSubagents =
+    active.length > 0 ||
+    previous.length > 0 ||
+    remoteActive.length > 0 ||
+    remotePrevious.length > 0 ||
+    hasProjectionSubagents;
   // Idle children can be omitted from the shell; opening one loads its own detail.
   // A child opens as a ghost tab beside this thread's tab; the parent opens as any thread does.
   const openThread = (threadId: ThreadId) => {
@@ -927,7 +931,6 @@ function useThreadLineage(props: {
       ...sideChats.filter(({ edge }) => edge.status !== "running"),
     ],
     unlinkedRunningCount,
-    hasProjectionSubagents,
     mergeTargetThreadId,
     latestMergeBackRun,
     canMerge,
@@ -948,6 +951,8 @@ function useThreadLineage(props: {
     familyShellById,
     threadScopeKey,
     setExpandedPreviousKey,
+    hasProjectionSubagents,
+    hasSubagents,
   };
 }
 
@@ -980,7 +985,6 @@ export function ThreadRelationshipsPanel(props: {
     groups,
     sideChats,
     unlinkedRunningCount,
-    hasProjectionSubagents,
     mergeTargetThreadId,
     latestMergeBackRun,
     canMerge,
@@ -1001,6 +1005,8 @@ export function ThreadRelationshipsPanel(props: {
     familyShellById,
     threadScopeKey,
     setExpandedPreviousKey,
+    hasProjectionSubagents,
+    hasSubagents,
   } = useThreadLineage(props);
   const gt = useGT();
   const m = useMessages();
@@ -1011,8 +1017,8 @@ export function ThreadRelationshipsPanel(props: {
   const hasRelatives =
     delegatedFrom !== undefined ||
     groups.some((group) => group.rows.length > 0) ||
-    hasProjectionSubagents ||
-    unlinkedRunningCount > 0;
+    unlinkedRunningCount > 0 ||
+    hasProjectionSubagents;
   const lineageVisible = (props.showLineage ?? true) && currentThread !== undefined && hasRelatives;
   const sideChatsVisible = (props.showSideChats ?? true) && sideChats.length > 0;
   const runningSideChats = sideChats.filter(({ edge }) => edge.status === "running").length;
@@ -1355,10 +1361,6 @@ export function ThreadRelationshipsPanel(props: {
     groups.reduce((sum, group) => sum + group.rows.length, 0) +
     unlinkedRunningCount;
 
-  const hasSubagents =
-    groups.some((group) => group.id !== "related" && group.rows.length > 0) ||
-    hasProjectionSubagents;
-
   return (
     <TooltipProvider>
       {lineageVisible ? (
@@ -1372,7 +1374,7 @@ export function ThreadRelationshipsPanel(props: {
           collapsedSummary={lineageItemCount > 0 ? lineageItemCount : undefined}
           action={
             hasSubagents || canDetach ? (
-              <>
+              <div className="flex items-center gap-0.5">
                 {hasSubagents ? (
                   <SharedTooltipTrigger
                     render={
@@ -1405,7 +1407,7 @@ export function ThreadRelationshipsPanel(props: {
                     </MenuPopup>
                   </Menu>
                 ) : null}
-              </>
+              </div>
             ) : undefined
           }
           data-thread-relationships-panel

@@ -52,13 +52,13 @@ import { useSearchableSetting } from "./settingsSearch";
 import { ConnectDeviceApprovalSettings } from "./ConnectDeviceApprovalSettings";
 import { EnvironmentIconMenu } from "./EnvironmentIconPicker";
 import { RenameEnvironmentDialog } from "./RenameEnvironmentDialog";
+import { EnvironmentsMap } from "./EnvironmentsMap";
 import { LinkedEnvironmentsSettings } from "./LinkedEnvironmentsSettings";
 import { type AddEnvironmentPrefill, addEnvironmentPrefillAtom } from "~/state/linkedThreadView";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { usePeerLinkHosts } from "~/state/peerLinks";
 import { LoadBalancingSettings } from "./LoadBalancingSettings";
-import { EnvironmentsMap } from "./EnvironmentsMap";
 import { PullRequestRoutingSettings } from "./PullRequestRoutingSettings";
 import { Input } from "../ui/input";
 import {
@@ -1975,12 +1975,12 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
               return (
                 <Fragment key={environment.environmentId}>
                   {showPinnedHeading ? (
-                    <div className="bg-muted/20 px-3 py-1.5 text-xs font-medium text-muted-foreground sm:px-4">
+                    <div className="px-3 py-1.5 text-meta text-muted-foreground surface-well first:rounded-t-card sm:px-4">
                       <T context="section heading for pinned environments">Pinned</T>
                     </div>
                   ) : null}
                   {showOtherHeading ? (
-                    <div className="bg-muted/20 px-3 py-1.5 text-xs font-medium text-muted-foreground sm:px-4">
+                    <div className="px-3 py-1.5 text-meta text-muted-foreground surface-well sm:px-4">
                       <T context="section heading for unpinned environments">Other environments</T>
                     </div>
                   ) : null}

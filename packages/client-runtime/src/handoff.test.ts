@@ -317,13 +317,19 @@ describe("switch notes", () => {
 
   it("labels the default variant sentinel when the catalog lacks the model", () => {
     expect(
-      resolveModelSwitchChange(
+      resolveSwitchNote(
         {
-          from: selection("retired", { variant: "t3:default" }),
-          to: selection("retired", { variant: "high" }),
+          from: selection("retired", from, "variant", "t3:default"),
+          to: selection("retired", from, "variant", "high"),
         },
         providers,
       ),
-    ).toEqual({ modelChanged: false, effort: { from: "Default", to: "high" } });
+    ).toMatchObject({
+      providerChanged: false,
+      modelChanged: false,
+      effortChanged: true,
+      from: { label: "Default" },
+      to: { label: "high" },
+    });
   });
 });

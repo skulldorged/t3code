@@ -9,6 +9,7 @@ import { beginLayoutTabDrag } from "../layout/layoutDrag";
 import {
   handlePaneTabClick,
   isLayoutTabSelected,
+  isTabToggleModifier,
   useIsLayoutTabSelected,
 } from "../layout/paneTabSelection";
 import { useLayoutStore } from "../layout/layoutStore";
@@ -78,7 +79,7 @@ import { cn } from "~/lib/utils";
 import { readLocalApi } from "~/localApi";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { Button } from "~/components/ui/button";
-import { Menu, MenuItem, MenuPopup, MenuTrigger } from "~/components/ui/menu";
+import { Menu, MenuPopup, MenuTrigger } from "~/components/ui/menu";
 import { useBrowserDefaults } from "~/browser/browserDefaults";
 import { ScrollArea } from "~/components/ui/scroll-area";
 import { scrollLeftByWheel, scrollTabStripFromRow } from "../motion/gesture";
@@ -98,6 +99,7 @@ import { PreviewPanelShell, type PreviewPanelMode } from "./preview/PreviewPanel
 import { PanelTabSlotsContext, usePanelTabActionsHost } from "./PanelTabBreadcrumb";
 import {
   PANE_BODY_UNDER_HEADER_CLASS,
+  PANE_GHOST_TAB_TITLE_CLASS,
   PANE_INACTIVE_TAB_TITLE_CLASS,
   PANE_TAB_TITLE_CLASS,
   PaneNotch,
@@ -106,6 +108,7 @@ import { previewBridge } from "./preview/previewBridge";
 import { dispatchPreviewAction } from "./preview/previewActionBus";
 import { preventThumbButtonFocus, takeThumbButtonNavigation } from "./preview/thumbButtons";
 import { observeResize } from "~/lib/observeResize";
+import { textDirection } from "~/textDirection";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import {
   previewFaviconOf,
@@ -222,12 +225,6 @@ const SURFACE_DISABLED_REASONS = {
   device: msg("Devices are only available from a thread."),
   subagents: msg("This thread has no subagents yet."),
   sideChat: msg("Side chats start after the first message."),
-} as const;
-
-const SUBAGENTS_TAB_STATE_LABELS = {
-  approval: msg("needs approval"),
-  user_input: msg("needs input"),
-  running: msg({ context: "side chat status" })`running`,
 } as const;
 
 type TabContextMenuAction =
@@ -607,7 +604,6 @@ function RightPanelTab(
   },
 ) {
   const gt = useGT();
-  const messages = useMessages();
   const {
     dragDisabled,
     previewUrl,
@@ -658,16 +654,6 @@ function RightPanelTab(
       ? scopeThreadRef(props.environmentId, surface.threadId)
       : null,
   );
-  const subagentsTabState =
-    surface.kind !== "subagents" ||
-    props.subagentsStatus === null ||
-    props.subagentsStatus === undefined
-      ? null
-      : props.subagentsStatus === "approval"
-        ? "approval"
-        : props.subagentsStatus === "user_input"
-          ? "user_input"
-          : "running";
   const layoutTab = useLayoutStore((state) =>
     layoutTabId === null
       ? null
@@ -743,7 +729,6 @@ function RightPanelTab(
               theme={theme}
               environmentId={environmentId}
               pullRequestStatusSeed={pullRequestStatusSeed}
-              subagentsStatus={props.subagentsStatus}
             />
           )}
           {pending ? (
@@ -803,7 +788,11 @@ function RightPanelTab(
               <button
                 type="button"
                 onDoubleClick={(event) => {
-                  if (!event.shiftKey && isPreviewFileSurface(surface)) {
+                  if (
+                    !event.shiftKey &&
+                    !isTabToggleModifier(event) &&
+                    isPreviewFileSurface(surface)
+                  ) {
                     onKeepFile(surface.relativePath);
                   }
                   if (!event.shiftKey && surface.kind === "device" && canRename) {
@@ -818,22 +807,31 @@ function RightPanelTab(
                 aria-label={
                   surface.kind === "terminal" && threadTitle
                     ? `${title}, ${threadTitle}`
-                    : subagentsTabState === null
-                      ? undefined
-                      : gt`${{ title }}, ${{ state: messages(SUBAGENTS_TAB_STATE_LABELS[subagentsTabState]) }}`
+                    : undefined
                 }
                 onPointerEnter={active ? undefined : () => preloadRightPanelSurface(surface.kind)}
                 onFocus={active ? undefined : () => preloadRightPanelSurface(surface.kind)}
-                onClick={(event) => onActivate(surface, event)}
+                onClick={(event) => {
+                  if (
+                    event.detail >= 2 &&
+                    !event.shiftKey &&
+                    !isTabToggleModifier(event) &&
+                    isPreviewFileSurface(surface)
+                  ) {
+                    onKeepFile(surface.relativePath);
+                  }
+                  onActivate(surface, event);
+                }}
               >
                 <span
+                  dir={textDirection(title)}
                   className={cn(
                     notched
                       ? active
                         ? PANE_TAB_TITLE_CLASS
                         : PANE_INACTIVE_TAB_TITLE_CLASS
                       : cn("truncate", active && "max-w-60"),
-                    isPreviewFileSurface(surface) && "italic",
+                    isPreviewFileSurface(surface) && PANE_GHOST_TAB_TITLE_CLASS,
                   )}
                 >
                   {title}
@@ -866,6 +864,7 @@ function RightPanelTab(
 const PANE_BODY_SURFACE_CLASS: Partial<Record<RightPanelSurface["kind"], string>> = {
   "pull-request": "bg-(--code-surface)",
   "pull-requests": "bg-transparent",
+  subagents: "bg-transparent",
   file: "bg-(--code-surface)",
   terminal: "bg-(--terminal-background)",
 };
@@ -1076,7 +1075,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       });
     }
     if (isPreviewFileSurface(surface) && props.onKeepFile) {
-      items.push({ id: "keep-open", label: gt`Keep open`, icon: "pin" });
+      items.push({ id: "keep-open", label: gt`Keep open` });
     }
     if (surface.kind === "device" && props.onRenameDevice)
       items.push({ id: "rename", label: gt`Rename`, icon: "pencil" });
@@ -1313,15 +1312,6 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             onAddBrowserInProfile={props.onAddBrowserInProfile}
             onClose={() => setAddSurfaceMenuOpen(false)}
           />
-          {props.agentDesktops?.map((desktop) => (
-            <MenuItem
-              key={`agent-desktop:${desktop.id}`}
-              onClick={() => props.onOpenAgentDesktop?.(desktop.id, desktop.title)}
-            >
-              <Monitor />
-              {gt`Desktop: ${{ title: desktop.title }}`}
-            </MenuItem>
-          ))}
         </MenuPopup>
       </Menu>
     ) : null;
@@ -1378,7 +1368,6 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
               theme={resolvedTheme}
               environmentId={props.environmentId}
               pullRequestStatusSeed={props.pullRequestStatusSeeds?.[surface.id]}
-              subagentsStatus={props.subagentsStatus}
               renaming={renamingDeviceId === surface.id}
               canRename={props.onRenameDevice !== undefined}
               ownsDesktopTitleBar={ownsDesktopTitleBar}

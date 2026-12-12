@@ -205,6 +205,7 @@ export function HostPressurePill(props: {
                 fontSize={13}
                 color={theme.muted}
                 numberOfLines={1}
+                iosRenderer="label"
                 layout={{ flexShrink: 1, minWidth: 0 }}
               >
                 {compactDetail}

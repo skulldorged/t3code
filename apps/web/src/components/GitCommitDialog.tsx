@@ -19,8 +19,8 @@ import {
   DialogTitle,
 } from "./ui/dialog";
 import { Label } from "./ui/label";
-import { Spinner } from "./ui/spinner";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "./ui/select";
+import { Spinner } from "./ui/spinner";
 import { Textarea } from "./ui/textarea";
 
 type CommitBranchTarget = "current" | "new";
@@ -74,6 +74,11 @@ function CommitFileRows({
               type="button"
               className="flex min-w-0 flex-1 text-left enabled:cursor-pointer"
               aria-label={gt`Open ${{ path: file.path }}`}
+              aria-description={
+                isExcluded
+                  ? undefined
+                  : gt`${{ additions: file.insertions }} additions, ${{ deletions: file.deletions }} deletions`
+              }
               disabled={!canOpenFiles}
               onClick={() => onOpenFile(file.path)}
             >
@@ -90,16 +95,22 @@ function CommitFileRows({
                 )}
               </span>
             </button>
-            <span
-              className={cn(
-                "shrink-0 font-mono text-meta tabular-nums",
-                isExcluded ? "text-dim-foreground" : "text-muted-foreground",
-              )}
-            >
-              {file.insertions > 0 ? `+${formatDiffCount(file.insertions)}` : ""}
-              {file.insertions > 0 && file.deletions > 0 ? " " : ""}
-              {file.deletions > 0 ? `−${formatDiffCount(file.deletions)}` : ""}
-            </span>
+            {file.insertions > 0 || file.deletions > 0 ? (
+              <span
+                role="group"
+                aria-label={gt`${{ additions: file.insertions }} additions, ${{ deletions: file.deletions }} deletions`}
+                className={cn(
+                  "shrink-0 font-mono text-meta tabular-nums",
+                  isExcluded ? "text-dim-foreground" : "text-muted-foreground",
+                )}
+              >
+                <span aria-hidden="true">
+                  {file.insertions > 0 ? `+${formatDiffCount(file.insertions)}` : ""}
+                  {file.insertions > 0 && file.deletions > 0 ? " " : ""}
+                  {file.deletions > 0 ? `−${formatDiffCount(file.deletions)}` : ""}
+                </span>
+              </span>
+            ) : null}
           </div>
         );
       })}
@@ -116,13 +127,13 @@ export function GitCommitDialog({
   onOpenChange,
   gitStatus,
   isDefaultRef,
+  isLoadingFiles = false,
+  filesError = null,
+  onRetryFiles,
   canWriteSourceControl,
   canChangeThreadBranch,
   canOpenFiles,
   folderName = null,
-  filesLoading = false,
-  filesError = null,
-  onRetryFiles,
   onSubmit,
   onOpenFile,
   retainedMessage = "",
@@ -133,17 +144,15 @@ export function GitCommitDialog({
   onOpenChange: (open: boolean) => void;
   gitStatus: VcsStatusResult | null;
   isDefaultRef: boolean;
+  isLoadingFiles?: boolean;
+  filesError?: string | null;
+  onRetryFiles?: () => void;
   canWriteSourceControl: boolean;
   /** A new branch also moves the thread onto it. */
   canChangeThreadBranch: boolean;
   canOpenFiles: boolean;
   /** The folder the commit runs in, named when a project has several. */
   folderName?: string | null;
-  /** The full changed-file list is still loading; the status may only carry totals. */
-  filesLoading?: boolean;
-  /** Loading the changed-file list failed. */
-  filesError?: string | null;
-  onRetryFiles?: () => void;
   onSubmit: (submission: GitCommitDialogSubmission) => void;
   onOpenFile: (path: string) => void;
   /** A message a failed commit left behind, offered again when the dialog reopens. */
@@ -174,12 +183,7 @@ export function GitCommitDialog({
     }
   }
 
-  const hasCurrentFiles =
-    !filesLoading &&
-    filesError === null &&
-    gitStatus !== null &&
-    gitStatus.workingTree.filesOmitted !== true;
-  const allFiles = hasCurrentFiles ? gitStatus.workingTree.files : [];
+  const allFiles = gitStatus?.workingTree.files ?? [];
   const selectedFiles = allFiles.filter((file) => !excludedFiles.has(file.path));
   const allSelected = selectedFiles.length === allFiles.length;
   const noneSelected = selectedFiles.length === 0;
@@ -300,14 +304,14 @@ export function GitCommitDialog({
                 </span>
               ) : null}
             </div>
-            {filesLoading ? (
-              <div className="flex items-center px-3 py-2">
+            {isLoadingFiles ? (
+              <div className="flex items-center py-2">
                 <Spinner size="sm" />
               </div>
             ) : filesError !== null ? (
               <div
                 role="alert"
-                className="flex items-center justify-between gap-2 rounded-card surface-card-settings px-3 py-2 text-body text-destructive-foreground"
+                className="flex items-center justify-between gap-2 rounded-card surface-card-settings px-3 py-2 text-meta text-destructive-foreground"
               >
                 <span className="min-w-0 break-words">{filesError}</span>
                 {onRetryFiles ? (

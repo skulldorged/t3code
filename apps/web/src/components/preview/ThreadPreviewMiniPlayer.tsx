@@ -74,7 +74,6 @@ import {
   useBrowserMiniPlayerSource,
   useHeldSourceSize,
 } from "./threadPreviewMiniPlayerState";
-export { useThreadPreviewCanvasSource } from "./threadPreviewMiniPlayerState";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 
 interface Props {

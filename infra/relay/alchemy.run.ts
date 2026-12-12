@@ -1,4 +1,4 @@
-// @effect-diagnostics anyUnknownInErrorContext:off layerMergeAllWithDependencies:off - Alchemy provider helpers expose framework-owned any requirements.
+// oxlint-disable effecttsgo/layer-merge-all-with-dependencies -- Alchemy provider helpers expose framework-owned any requirements.
 // Fork: the self-hosted relay keeps its database on argo (see src/db.ts) and
 // runs without Axiom tracing, so this stack provisions only Cloudflare.
 import * as Alchemy from "alchemy";

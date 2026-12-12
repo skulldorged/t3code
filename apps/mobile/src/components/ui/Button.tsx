@@ -70,9 +70,7 @@ export function Button(props: ButtonProps) {
           className={props.fullWidth ? "w-full" : "max-w-full"}
           contentClassName={cn("flex-row items-center justify-center gap-2", sizeClassName)}
         >
-          {props.leading ? (
-            props.leading
-          ) : props.icon ? (
+          {props.icon ? (
             <SymbolView name={props.icon} size={18} tintColor={surface.foregroundColor} />
           ) : null}
           <AppText
@@ -99,6 +97,7 @@ export function Button(props: ButtonProps) {
         sizeClassName,
         props.fullWidth ? "w-full" : "self-start",
         disabled ? "bg-subtle-strong" : containerClassName,
+        props.disabled && "opacity-50",
       )}
     >
       {props.loading ? (

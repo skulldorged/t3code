@@ -226,8 +226,8 @@ export function PullRequestsScreen(
         query,
         result.data.localSearchHosts,
         connectedEnvironmentIds,
-        projectRefs,
         coveredRepositories,
+        projectRefs,
       ),
     [
       result.entries,
@@ -235,8 +235,8 @@ export function PullRequestsScreen(
       query,
       result.data,
       connectedEnvironmentIds,
-      projectRefs,
       coveredRepositories,
+      projectRefs,
     ],
   );
   const facets = pullRequestListFacets(result.entries);

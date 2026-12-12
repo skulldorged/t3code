@@ -1,7 +1,11 @@
 import type { KeybindingCommand, ResolvedKeybindingsConfig } from "@t3tools/contracts";
 import { useEffect, useEffectEvent } from "react";
 import { isCommandPaletteOpen } from "../../commandPaletteBus";
-import { resolveChatShortcutCommand, type ShortcutMatchContext } from "../../keybindings";
+import {
+  resolveChatShortcutCommand,
+  resolveShortcutCommand,
+  type ShortcutMatchContext,
+} from "../../keybindings";
 import { isElementOfAnyWindow } from "../../lib/ownerWindow";
 import { isTerminalCloseConfirmPending } from "../../lib/terminalCloseConfirm";
 import {
@@ -167,7 +171,8 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
       return;
     }
     if (!input.enabled || isCommandPaletteOpen() || isModalDialogOpen()) return;
-    const inSideChatPane = sideChatOwnerFor(event.target) !== null;
+    const sideChatPane = sideChatOwnerFor(event.target);
+    const inSideChatPane = sideChatPane !== null;
     const terminalFocusOwner = getTerminalFocusOwner();
     if (event.defaultPrevented && terminalFocusOwner === null) return;
     let cachedShortcutContext: ReturnType<ChatShortcutsInput["getShortcutContext"]> | undefined;
@@ -180,7 +185,12 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
 
     if (focused && !inSideChatPane && shouldTypeToFocusComposer(event)) {
       const shortcutContext = getShortcutContext();
+      const claimsCiteSelection =
+        shortcutContext.assistantSelection &&
+        resolveShortcutCommand(event, keybindings, { context: shortcutContext }) ===
+          "chat.citeSelection";
       if (
+        !claimsCiteSelection &&
         !shortcutContext.terminalFocus &&
         !shortcutContext.modelPickerOpen &&
         input.composerRef.current?.insertTextAtEnd(event.key) === true
@@ -203,7 +213,11 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
     if (
       !command ||
       (!focused && !RELATED_CHAT_COMMANDS.has(command)) ||
-      (inSideChatPane && !SIDE_CHAT_PANE_COMMANDS.has(command))
+      (inSideChatPane && !SIDE_CHAT_PANE_COMMANDS.has(command)) ||
+      // A side chat with its own shortcuts copies its own thread.
+      (sideChatPane !== null &&
+        SIDE_CHAT_OWN_COMMANDS.has(command) &&
+        embeddedPanes.has(sideChatPane))
     )
       return;
     if (isRightPanelShortcutBlockedByContextMenu(command)) return;

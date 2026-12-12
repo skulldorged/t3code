@@ -29,8 +29,8 @@ import {
 import { Button } from "../../ui/Button.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
-import { useSafeArea } from "../../ui/safeArea.ts";
 import { SurfaceFrame } from "../../ui/SurfaceFrame.tsx";
+import { useSafeArea } from "../../ui/safeArea.ts";
 import { useTheme } from "../../ui/theme.ts";
 import { useScreenSize } from "./embedWidth.ts";
 import { MessageMarkdown } from "./MessageMarkdown.tsx";
@@ -513,13 +513,11 @@ function ScreenBoundCard(props: { readonly children: React.ReactNode }) {
     height - insets.top - insets.bottom - COMPOSER_RESERVE,
   );
   return (
-    <SurfaceFrame
-      tokens={theme.surfaceTokens.panel}
-      cornerRadius={20}
-      layout={{ maxHeight }}
-      contentLayout={{ gap: 10, padding: 16, flexShrink: 1, maxHeight: maxHeight - 2 }}
+    <View
+      layout={{ gap: 10, padding: 16, borderWidth: 1, maxHeight }}
+      style={{ background: theme.cardAlt, cornerRadius: 20, borderColor: theme.border }}
     >
       {props.children}
-    </SurfaceFrame>
+    </View>
   );
 }

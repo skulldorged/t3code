@@ -226,7 +226,6 @@ export function DevicePanel(props: {
     if (result._tag === "Failure") {
       settleOperation(formatEnvironmentQueryError(result.cause));
     } else {
-      // The server opened the device for the starting thread, so its tab opens there.
       if (!pickerClosed) {
         const target = {
           hostId: result.value.hostId,

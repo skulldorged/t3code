@@ -61,10 +61,9 @@ export function ThreadDetailsCard({
   useLayoutEffect(() => {
     if (mode !== "inline" || !popoverOpen) return;
     const panels = useRightPanelStore.getState();
-    panels.setThreadPanelOpen(threadRef, "popover", false);
-    panels.setThreadPanelOpen(threadRef, "inline", true);
-  }, [mode, popoverOpen, threadRef]);
-
+    panels.setThreadPanelOpen({ environmentId, threadId }, "popover", false);
+    panels.setThreadPanelOpen({ environmentId, threadId }, "inline", true);
+  }, [mode, popoverOpen, environmentId, threadId]);
   const [contentElement, setContentElement] = useState<HTMLDivElement | null>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the card's DOM height via ResizeObserver and reports it to the canvas
   useLayoutEffect(() => {

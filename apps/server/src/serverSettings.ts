@@ -1766,12 +1766,8 @@ const make = Effect.gen(function* () {
     start,
     ready: Deferred.await(startedDeferred),
     getSettings: getMaterializedSettings.pipe(
-      Effect.flatMap((settings) =>
-        Ref.get(legacyLayoutRef).pipe(
-          Effect.map((legacyLayout) =>
-            legacyLayout === undefined ? settings : { ...settings, layout: legacyLayout },
-          ),
-        ),
+      Effect.zipWith(Ref.get(legacyLayoutRef), (settings, legacyLayout) =>
+        legacyLayout === undefined ? settings : { ...settings, layout: legacyLayout },
       ),
     ),
     updateSettings: (patch) =>

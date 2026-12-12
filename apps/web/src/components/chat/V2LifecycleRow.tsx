@@ -613,21 +613,19 @@ function SubagentTimelineLink(props: {
         {detail === null ? null : detail.includes("/") && !detail.includes(" ") ? (
           <MiddleTruncate value={detail} showTitle={false} className="flex" />
         ) : (
-          <span className="block truncate">
-            <ChatMarkdown
-              inline
-              text={sliceThoughtPreviewSource(rawDetail ?? detail)}
-              cwd={undefined}
-              parseRawHtml={false}
-              extensions={{
-                preview: {
-                  fallback: detail,
-                  maxLength: SUBAGENT_DETAIL_PREVIEW_MAX_LENGTH,
-                  html: "text",
-                },
-              }}
-            />
-          </span>
+          <ChatMarkdown
+            inline
+            text={sliceThoughtPreviewSource(rawDetail ?? detail)}
+            cwd={undefined}
+            parseRawHtml={false}
+            extensions={{
+              preview: {
+                fallback: detail,
+                maxLength: SUBAGENT_DETAIL_PREVIEW_MAX_LENGTH,
+                html: "text",
+              },
+            }}
+          />
         )}
       </span>
       {agent?.model ? (

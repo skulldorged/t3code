@@ -208,10 +208,8 @@ class GlobalVoiceSession {
     if (voiceInputBlocksSubmission(controller.currentState)) return Promise.resolve();
     this.target = target;
     this.setPendingSend(null);
-    this.publish({
-      ...this.snapshot,
-      draftHadText: (target.readDraft()?.text.trim().length ?? 0) > 0,
-    });
+    const startText = target.readDraft()?.text ?? null;
+    this.publish({ ...this.snapshot, draftHadText: (startText?.trim().length ?? 0) > 0 });
     return controller.start();
   }
 

@@ -13,6 +13,7 @@ import {
   formatSubagentEffort,
   notificationChildThreadId,
 } from "@t3tools/client-runtime/state/thread-execution";
+import { describeWake, wakeText } from "@t3tools/client-runtime/work-log/wake";
 import {
   type SubagentThreadTarget,
   subagentThreadTarget,
@@ -77,7 +78,7 @@ import { msg, part, plural } from "gt-i18n";
 import { createContext, memo, useContext, useEffect, useRef, useState } from "react";
 import { useSecondClock } from "../../lib/useSecondClock.ts";
 import { type StackNavigationProp, useNavigation } from "nitro-ui-navigation";
-import { Image, renderRoot, Text, View, ViewController } from "nitro-ui-renderer";
+import { renderRoot, Text, View, ViewController } from "nitro-ui-renderer";
 import type { View as NativeView } from "nitro-ui-renderer/hybrids";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
@@ -93,12 +94,10 @@ import { Button } from "../../ui/Button.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { SurfaceFrame } from "../../ui/SurfaceFrame.tsx";
-import { imageLoaderFor } from "../../ui/RemoteImage.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { Shimmer } from "../../ui/Shimmer.tsx";
 import { type Theme, useTheme } from "../../ui/theme.ts";
 import { alert, prompt } from "../../ui/uikit.ts";
-import { openAttachment } from "../files/openAttachment.ts";
 import { ProviderIcon } from "../modelPicker/ProviderIcon.tsx";
 import { AgentRequestCard, isAgentRequestActivityGroup } from "./AgentRequestCards.tsx";
 import {
@@ -271,6 +270,7 @@ const COPY_LAYOUT_30 = {
 } as const;
 const FLEX_ONE = { flex: 1 } as const;
 const FLEX_SHRINK = { flexShrink: 1 } as const;
+
 const ICON_SLOT = { width: 20 } as const;
 const ICON_SLOT_TOP = { width: 20, paddingTop: 3 } as const;
 const CHEVRON_SLOT = { width: 16, alignItems: "center" } as const;
@@ -851,7 +851,13 @@ function WorkingFoldWarningsChip(props: {
       }}
     >
       <Icon name="exclamationmark.circle" size={12} color={theme.warningForeground} />
-      <Text fontSize={11} color={theme.warningForeground} numberOfLines={1} layout={FLEX_SHRINK}>
+      <Text
+        fontSize={11}
+        color={theme.warningForeground}
+        numberOfLines={1}
+        iosRenderer="label"
+        layout={FLEX_SHRINK}
+      >
         {label}
       </Text>
     </Pressable>
@@ -1303,7 +1309,11 @@ const WorkRow = memo(function WorkRow(props: {
   const notifiedThreadId =
     item.type === "notification" ? notificationChildThreadId(item.source) : undefined;
   const label =
-    readTitle || (row.groupStandIn?.label ?? workEntryRowLabel(row.workEntry, expanded, m));
+    readTitle ||
+    (row.groupStandIn?.label ??
+      (item.type === "notification"
+        ? wakeText(describeWake(item, m), m)
+        : workEntryRowLabel(row.workEntry, expanded, m)));
   const isSystemWarning = item.type === "system_notice" && row.icon === "warning";
   const usageLimit =
     item.type === "error" && item.failure.class === "usage_limit" && item.status !== "completed";
@@ -1319,7 +1329,7 @@ const WorkRow = memo(function WorkRow(props: {
       : isSystemWarning
         ? "exclamationmark.circle"
         : (toolIcon ?? ACTIVITY_SYMBOL[row.icon]);
-  const tone = usageLimit ? theme.warningForeground : destructive ? theme.closed : undefined;
+  const tone = usageLimit ? theme.warningForeground : destructive ? theme.danger : undefined;
   // A sign-in notice opens its sheet instead; signed in or turned off, it is an ordinary row again.
   const opensMcpSignIn = mcpSignIn !== null && !mcpSignIn.signedIn && !mcpSignIn.turnedOff;
   const canExpand = row.canExpand && notifiedThreadId === undefined && !opensMcpSignIn;
@@ -1367,10 +1377,11 @@ const WorkRow = memo(function WorkRow(props: {
       }}
       layout={readTarget !== null && readTitle ? WORK_READ_ROW : WORK_TOGGLE_ROW}
     >
-      {row.live && !expanded ? (
+      {row.live && !expanded && !isSystemWarning ? (
         <ShimmerWorkContent active label={label} icon={icon} iconSlot />
       ) : (
         <>
+          {" "}
           <View layout={ICON_SLOT}>
             <Icon
               name={icon}
@@ -1387,7 +1398,7 @@ const WorkRow = memo(function WorkRow(props: {
           </View>
           <Text
             fontSize={14}
-            color={tone ?? theme.muted}
+            color={tone ?? (row.live && !expanded ? theme.working : theme.secondary)}
             numberOfLines={expanded ? 0 : 1}
             layout={FLEX_ONE}
           >
@@ -1561,7 +1572,13 @@ function SubagentElapsedLabel(props: {
   );
   if (elapsedMs === null || elapsedMs === 0) return null;
   return (
-    <Text fontSize={12} color={theme.muted} numberOfLines={1} layout={{ flexShrink: 0 }}>
+    <Text
+      fontSize={12}
+      color={theme.muted}
+      numberOfLines={1}
+      iosRenderer="label"
+      layout={{ flexShrink: 0 }}
+    >
       {formatDuration(elapsedMs, m)}
     </Text>
   );
@@ -1579,9 +1596,9 @@ function SubagentStatusGlyph(props: {
       {isActiveSubagentStatus(props.status) ? (
         <ActivityIndicator layout={{ width: 14, height: 14 }} />
       ) : props.status === "completed" ? (
-        <Icon name="checkmark" size={12} color={theme.online} />
+        <Icon name="checkmark" size={12} color={theme.done} />
       ) : props.status === "failed" ? (
-        <Icon name="xmark" size={12} color={theme.closed} />
+        <Icon name="xmark" size={12} color={theme.danger} />
       ) : (
         <View
           layout={{ width: 6, height: 6 }}
@@ -1608,22 +1625,16 @@ function Subagents(props: {
   const members = props.activities.flatMap(({ projectedItem }) =>
     projectedItem.item.type === "subagent" ? [projectedItem.item] : [],
   );
-  const resolvedMembers = members.map((item) => {
-    const live = liveAgents?.find((candidate) => candidate.id === item.subagentId);
-    return {
-      item,
-      live,
-      childThreadId: live?.childThreadId ?? item.childThreadId,
-      remoteChild: live?.remoteChild ?? item.remoteChild,
-    };
-  });
-  const reach = useLinkedThreadReach(threadRef.environmentId, resolvedMembers);
+  const reach = useLinkedThreadReach(threadRef.environmentId, members);
   return (
     <View layout={props.continuesWorkLog ? ACTIVITY_GROUP_CONT : ACTIVITY_GROUP_END}>
-      {resolvedMembers.map(({ item, live, childThreadId, remoteChild: remote }) => {
+      {members.map((item) => {
+        const live = liveAgents?.find((candidate) => candidate.id === item.subagentId);
         const status = live?.status ?? item.status;
         const startedAt = live?.startedAt ?? item.startedAt;
         const completedAt = live?.completedAt ?? item.completedAt;
+        const remote = live?.remoteChild ?? item.remoteChild;
+        const childThreadId = live?.childThreadId ?? item.childThreadId;
         const provider = providers?.find(
           (candidate) => candidate.instanceId === item.providerInstanceId,
         );
@@ -1650,7 +1661,6 @@ function Subagents(props: {
             : shortModelName
           : null;
         const title = formatSubagentDisplayTitle(item.title || m(msg("Subagent")));
-        // A task in a linked environment opens there, if this app is connected to it.
         const target = subagentThreadTarget(
           { childThreadId, remoteChild: remote },
           threadRef.environmentId,
@@ -1691,8 +1701,8 @@ function Subagents(props: {
                 fontWeight="medium"
                 color={theme.foreground}
                 numberOfLines={1}
-                ellipsizeMode="tail"
                 iosRenderer="label"
+                ellipsizeMode="tail"
                 layout={{ flexShrink: 1, minWidth: 0 }}
               >
                 {title}
@@ -1714,6 +1724,7 @@ function Subagents(props: {
                 fontSize={12}
                 color={theme.muted}
                 numberOfLines={1}
+                iosRenderer="label"
                 ellipsizeMode="tail"
                 layout={{ flexShrink: 1, maxWidth: 112 }}
               >

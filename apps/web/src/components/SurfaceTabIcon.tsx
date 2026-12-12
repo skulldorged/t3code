@@ -24,7 +24,6 @@ import {
   Files,
   Globe2,
   MessagesSquare,
-  Monitor,
   Smartphone,
   TerminalSquare,
   WorkflowIcon,
@@ -120,7 +119,6 @@ export function SurfaceIcon({
   theme,
   environmentId,
   pullRequestStatusSeed,
-  subagentsStatus,
 }: {
   surface: RightPanelSurface;
   previewUrl: string | null;
@@ -128,7 +126,6 @@ export function SurfaceIcon({
   theme: "light" | "dark";
   environmentId: EnvironmentId | null;
   pullRequestStatusSeed: PullRequestTabStatusSeed | undefined;
-  subagentsStatus?: "approval" | "user_input" | "running" | null | undefined;
 }) {
   switch (surface.kind) {
     case "preview":
@@ -169,20 +166,7 @@ export function SurfaceIcon({
         <PullRequestGlyph.link className="size-3.5 shrink-0 group-data-[active-tab=true]/tab:text-foreground" />
       );
     case "subagents":
-      return (
-        <>
-          <Bot className="size-3.5 shrink-0 group-data-[active-tab=true]/tab:text-foreground" />
-          {subagentsStatus ? (
-            <span
-              className={cn(
-                "absolute -top-0.5 -right-0.5 size-1.5 rounded-full",
-                subagentsStatus === "running" ? "bg-muted-foreground" : "bg-info",
-              )}
-              aria-hidden
-            />
-          ) : null}
-        </>
-      );
+      return <Bot className="size-3.5 shrink-0 group-data-[active-tab=true]/tab:text-foreground" />;
     case "thread":
       return <SideChatTabIcon environmentId={environmentId} threadId={surface.threadId} />;
     case "linked-thread":
@@ -200,10 +184,6 @@ export function SurfaceIcon({
         <AndroidIcon className="size-3.5 shrink-0 group-data-[active-tab=true]/tab:text-foreground" />
       ) : (
         <Smartphone className="size-3.5 shrink-0 group-data-[active-tab=true]/tab:text-foreground" />
-      );
-    case "agent-desktop":
-      return (
-        <Monitor className="size-3.5 shrink-0 group-data-[active-tab=true]/tab:text-foreground" />
       );
   }
 }

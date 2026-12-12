@@ -56,7 +56,6 @@ import { LiquidGlassView } from "nitro-ui-glass";
 import { type StackNavigationProp, useNavigation } from "nitro-ui-navigation";
 import { Text, View } from "nitro-ui-renderer";
 import { t3Platform } from "../../platform/native.ts";
-import { ActivityIndicator } from "../../ui/ActivityIndicator.tsx";
 import { Button } from "../../ui/Button.tsx";
 
 import { useIsSplitExpanded } from "../../navigation/splitView.ts";
@@ -117,6 +116,7 @@ import {
 import { useAppearanceTypography } from "../../ui/fonts.ts";
 import { Icon } from "../../ui/Icon.tsx";
 import { MenuOverlay } from "../../ui/MenuButton.tsx";
+import { ActivityIndicator } from "../../ui/ActivityIndicator.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { SurfaceFrame } from "../../ui/SurfaceFrame.tsx";
 import { useTheme } from "../../ui/theme.ts";
@@ -224,15 +224,13 @@ function ComposerSendPillSlot(props: {
   readonly onPress: () => void;
   readonly large?: boolean;
   readonly enabled?: boolean;
-  /** A spinner in place of the icon; presses do nothing. */
   readonly busy?: boolean;
   /** A native menu over the slot, opened by a long press. */
   readonly menu?: React.ReactNode;
 }) {
   const theme = useTheme();
   const pill = theme.surfaceTokens.pill;
-  const busy = props.busy === true;
-  const enabled = (props.enabled ?? true) && !busy;
+  const enabled = !props.busy && (props.enabled ?? true);
   const pillHeight = props.large ? 42 : 34;
   const slotWidth = props.large ? 40 : 34;
   const stopSquareSize = props.large ? 13 : 11;
@@ -249,7 +247,9 @@ function ComposerSendPillSlot(props: {
         alignItems: "center",
       }}
     >
-      {props.kind === "stop" ? (
+      {props.busy ? (
+        <ActivityIndicator layout={{ width: iconSize, height: iconSize }} />
+      ) : props.kind === "stop" ? (
         <View
           layout={{ width: stopSquareSize, height: stopSquareSize }}
           style={{
@@ -258,8 +258,6 @@ function ComposerSendPillSlot(props: {
             opacity: enabled ? 1 : 0.45,
           }}
         />
-      ) : busy ? (
-        <ActivityIndicator layout={{ width: iconSize, height: iconSize }} />
       ) : props.icon ? (
         <Icon
           name={props.icon}
@@ -268,89 +266,6 @@ function ComposerSendPillSlot(props: {
           opacity={enabled ? 1 : 0.58}
         />
       ) : null}
-      {props.menu}
-    </Pressable>
-  );
-}
-
-function RoundButton(props: {
-  readonly icon: string;
-  readonly onPress: () => void;
-  readonly filled: boolean;
-  readonly large?: boolean;
-  readonly enabled?: boolean;
-  /** A spinner in place of the icon; presses do nothing. */
-  readonly busy?: boolean;
-  readonly tone?: "danger";
-  /** A native menu over the button, opened by a long press. */
-  readonly menu?: React.ReactNode;
-}) {
-  const theme = useTheme();
-  const busy = props.busy === true;
-  const enabled = (props.enabled ?? true) && !busy;
-  const danger = props.tone === "danger";
-  const sendSize = props.large ? 42 : 30;
-  const sendIconSize = props.large ? 19 : 15;
-  const iconSize = props.large ? 20 : 18;
-  const accentFill =
-    props.filled && enabled && !danger ? theme.surfaceTokens.primaryFill : undefined;
-  return (
-    <Pressable
-      onPress={() => {
-        if (enabled) props.onPress();
-      }}
-      layout={{
-        width: props.filled && props.large ? 52 : BUTTON,
-        height: BUTTON,
-        justifyContent: "center",
-        alignItems: "center",
-      }}
-    >
-      {props.filled ? (
-        <View
-          layout={{
-            width: sendSize,
-            height: sendSize,
-            justifyContent: "center",
-            alignItems: "center",
-          }}
-          style={{
-            background:
-              !enabled && !busy
-                ? theme.composerSendDisabled
-                : danger
-                  ? theme.dangerBackground
-                  : (accentFill ?? theme.primary),
-            cornerRadius: sendSize / 2,
-          }}
-        >
-          {busy ? (
-            <ActivityIndicator layout={{ width: sendIconSize, height: sendIconSize }} />
-          ) : (
-            <Icon
-              name={props.icon}
-              size={sendIconSize}
-              color={
-                !enabled
-                  ? theme.tertiary
-                  : danger
-                    ? theme.danger
-                    : accentFill
-                      ? "#ffffff"
-                      : theme.primaryForeground
-              }
-            />
-          )}
-        </View>
-      ) : busy ? (
-        <ActivityIndicator layout={{ width: iconSize, height: iconSize }} />
-      ) : (
-        <Icon
-          name={props.icon}
-          size={iconSize}
-          color={enabled ? theme.iconMuted : theme.tertiary}
-        />
-      )}
       {props.menu}
     </Pressable>
   );
@@ -709,6 +624,9 @@ export function Composer(props: {
   const [usageOpenedAt, setUsageOpenedAt] = useState<number | null>(null);
   const [resuming, setResuming] = useState(false);
   const [uploading, setUploading] = useState(false);
+  // The handed-off text stays visible; this keeps it from being sent again or edited into the
+  // stored draft, which the opened thread's composer reads.
+  const [handingOff, setHandingOff] = useState(false);
   const { followUpBehavior, composerEnterBehavior } = useAtomValue(preferencesAtom);
   // The draft's fitted text height, whether it has its own row above the controls (apps/mobile's
   // expanded editor), and the width it had inline, so a draft that fits there collapses again.
@@ -900,7 +818,8 @@ export function Composer(props: {
     !operateDenied &&
     !modelUnavailable &&
     !savingEdit &&
-    !uploading;
+    !uploading &&
+    !handingOff;
   const canSend = hasContent && sendOpen && !dictating;
   // Dictation's send finishes the recording; the draft's content is checked once the transcript lands.
   const canSendDictation =
@@ -1040,10 +959,31 @@ export function Composer(props: {
       settle(failure, false);
       return;
     }
-    clearDraft();
-    editor.current?.blur();
     const context: OrchestrationMessageContext | undefined =
       records.length > 0 ? { version: 1, records } : undefined;
+    if (props.onSend) {
+      // The text stays until the receiver leaves this screen; the thread's composer reads the
+      // stored draft, so only that clears. Held until it answers, so a running upload finishes.
+      clearComposerDraft(composerKey);
+      setHandingOff(true);
+      const failure = await props.onSend(text, sending, context).catch((error: unknown) => {
+        // A failed save may follow the chat's queueing, so the text is not restored as a draft.
+        setHandingOff(false);
+        release();
+        setError(error instanceof Error ? error.message : String(error));
+        return undefined;
+      });
+      if (failure === undefined) return;
+      if (failure === null) {
+        release();
+        return;
+      }
+      setHandingOff(false);
+      settle(failure);
+      return;
+    }
+    clearDraft();
+    editor.current?.blur();
     if (sideChat) {
       const started = await startSideChat({
         source: props.threadRef,
@@ -1063,13 +1003,6 @@ export function Composer(props: {
         title: m(msg("Side chat")),
         subtitle: "",
       });
-      return;
-    }
-    if (props.onSend) {
-      // Held until it answers, so an upload already running finishes for its send.
-      const failure = await props.onSend(text, sending, context);
-      if (failure === null) release();
-      else settle(failure);
       return;
     }
     if (approvals.length > 0) {
@@ -1168,7 +1101,7 @@ export function Composer(props: {
     (compatibility.status === "unsupported" || compatibility.status === "broken")
       ? { message: compatibility.message, broken: compatibility.status === "broken" }
       : null;
-  const editable = !uploading && !savingEdit;
+  const editable = !uploading && !savingEdit && !handingOff;
   const offeredPromptSuggestion =
     draft.length === 0 &&
     editable &&
@@ -1204,7 +1137,16 @@ export function Composer(props: {
       insert();
       return;
     }
-    if (await addPastedTextAttachment({ key: composerKey, environmentId, text })) return;
+    const existingAttachmentNames = keptAttachments.map(({ name }) => name);
+    if (
+      await addPastedTextAttachment({
+        key: composerKey,
+        environmentId,
+        text,
+        existingAttachmentNames,
+      })
+    )
+      return;
     if (!wouldExceedInputLimit) insert();
     else {
       void showAlert(
@@ -1339,17 +1281,17 @@ export function Composer(props: {
         {dictation.isAvailable || dictating ? (
           <ComposerSendPillSlot
             kind="mic"
-            icon={phase === "recording" ? "stop.fill" : "mic"}
+            icon={recording ? "stop.fill" : "mic"}
+            enabled={!dictation.sendQueued && !handingOff}
+            busy={dictationBusy}
             onPress={
-              phase === "recording"
+              recording
                 ? dictation.stop
                 : microphoneSettings
                   ? openMicrophoneSettings
                   : dictation.start
             }
             large={usesLargeControls}
-            enabled={!dictation.sendQueued}
-            busy={dictationBusy}
           />
         ) : null}
         {dictating ? (
@@ -1379,7 +1321,6 @@ export function Composer(props: {
             presentation={presentation}
             large={usesLargeControls}
             enabled={canSend}
-            busy={dictation.sendQueued}
             onSend={(followUp) => void send(followUp)}
           />
         )}
@@ -1550,7 +1491,7 @@ export function Composer(props: {
             paddingBottom: 8,
           }}
         >
-          <Text fontSize={12} color={theme.danger} numberOfLines={3}>
+          <Text fontSize={12} color={theme.danger}>
             {message}
           </Text>
         </SurfaceFrame>

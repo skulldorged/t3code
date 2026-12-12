@@ -29,10 +29,7 @@ import {
   ThreadId,
 } from "@t3tools/contracts";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import {
-  isInternalThreadMessage,
-  resolveUserMessagePresentation,
-} from "@t3tools/client-runtime/user-message";
+import { resolveUserMessagePresentation } from "@t3tools/client-runtime/user-message";
 import { Link } from "@tanstack/react-router";
 import { useQuietThreadShell } from "../../state/entities";
 import { useEnvironment } from "../../state/environments";
@@ -64,10 +61,8 @@ import {
 } from "../../types";
 import ChatMarkdown, { type ChatMarkdownContextReference } from "../ChatMarkdown";
 import {
-  BotIcon,
   CalendarClockIcon,
   ChevronDownIcon,
-  ChevronRightIcon,
   DownloadIcon,
   EyeIcon,
   type LucideIcon,
@@ -391,51 +386,6 @@ function UserVideoAttachment({
   );
 }
 
-function AgentUpdateRow({ text }: { text: string }) {
-  const [summary, ...lines] = text.trim().split("\n");
-  const detail = lines.join("\n").trim();
-  const content = (
-    <>
-      <BotIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground/70" aria-hidden />
-      <span className="min-w-0 flex-1 break-words">{summary || "Agent update"}</span>
-    </>
-  );
-  const rowClassName =
-    "flex items-start gap-2.5 px-3 py-2 text-sm leading-relaxed text-muted-foreground";
-
-  return detail ? (
-    <details
-      className="group rounded-lg border border-border/50 bg-muted/15"
-      data-message-attribution="system"
-    >
-      <summary
-        className={cn(
-          rowClassName,
-          "cursor-pointer list-none rounded-lg transition-colors hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 [&::-webkit-details-marker]:hidden",
-        )}
-      >
-        {content}
-        <ChevronRightIcon
-          className="mt-1 size-3.5 shrink-0 text-muted-foreground/60 group-open:rotate-90"
-          aria-hidden
-        />
-      </summary>
-      <div className="border-t border-border/40 px-3 py-2 ps-9.5">
-        <p className="whitespace-pre-wrap break-words text-xs leading-relaxed text-muted-foreground">
-          {detail}
-        </p>
-      </div>
-    </details>
-  ) : (
-    <div
-      className={cn(rowClassName, "rounded-lg border border-border/50 bg-muted/15")}
-      data-message-attribution="system"
-    >
-      {content}
-    </div>
-  );
-}
-
 export function UserMessageRow({
   row,
   compactCommand,
@@ -756,10 +706,7 @@ function UserTimelineRow({
   const unknownAttachments = (row.message.attachments ?? []).filter(
     (attachment) => !isImageAttachment(attachment) && !isFileAttachment(attachment),
   );
-  const userMessage = resolveUserMessagePresentation({
-    ...row.message,
-    delegatedTasks: ctx.delegatedTasks,
-  });
+  const userMessage = resolveUserMessagePresentation(row.message);
   // Messages from other agents fold to one line so the user's own messages stay easy to find.
   const folded = userMessage.attribution === "agent";
   const [expanded, setExpanded] = useState(false);
@@ -1135,10 +1082,6 @@ function UserTimelineRow({
         ))}
       </div>
     ) : null;
-
-  if (isInternalThreadMessage(row.message)) {
-    return <AgentUpdateRow text={userMessage.text} />;
-  }
 
   // Touch shows actions all the time, and narrow lanes have no room beside the
   // bubble, so both keep the actions on their own line.

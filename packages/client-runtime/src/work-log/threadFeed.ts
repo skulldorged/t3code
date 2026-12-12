@@ -11,7 +11,11 @@ import {
   turnItemIsWorkspacePreparation,
 } from "../state/turnItemPresentation.ts";
 import { formatSubagentDisplayTitle } from "../state/subagentDisplay.ts";
-import { isLiveSubagentTurnItem, waitingOnSubagentsLabel } from "../state/subagentRuntime.ts";
+import {
+  isLiveSubagentTurnItem,
+  createSubagentWakeMatcher,
+  waitingOnSubagentsLabel,
+} from "../state/subagentRuntime.ts";
 import { extractToolActivityPresentation } from "./toolPresentation.ts";
 import {
   turnItemDetailRevision,
@@ -23,6 +27,7 @@ import {
   commandlessCommandLabel,
   contextCompactionLabel,
   formatSystemNoticeDisplayText,
+  isDuplicateFailureMessage,
   liveThoughtLine,
   toolItemForDisplay,
   workEntryDisplayIndicatesToolFailure,
@@ -50,7 +55,6 @@ import type {
   ChatAttachment,
   MessageId,
   OrchestrationV2Actor,
-  OrchestrationV2ConversationMessage,
   OrchestrationV2CreationSource,
   OrchestrationV2ExecutionNode,
   OrchestrationMessageContext,
@@ -158,7 +162,6 @@ export interface ThreadFeedMessage {
   readonly creationSource?: OrchestrationV2CreationSource;
   readonly scheduledTaskId?: ScheduledTaskId;
   readonly senderThreadId?: ThreadId;
-  readonly delegatedCompletion?: OrchestrationV2ConversationMessage["delegatedCompletion"];
   readonly linkedSender?: import("@t3tools/contracts").OrchestrationV2LinkedSender;
   readonly idleCompaction?: import("@t3tools/contracts").OrchestrationV2IdleCompaction;
   readonly compactionStopped?: boolean;
@@ -1002,7 +1005,7 @@ export async function resolveWorkRowCopyText(input: {
   const abortFetch = () => fetchController.abort();
   input.signal?.addEventListener("abort", abortFetch, { once: true });
   const timeoutMs = input.timeoutMs ?? COPY_DETAIL_FETCH_TIMEOUT_MS;
-  // @effect-diagnostics-next-line globalTimers:off - Plain promise timeout for UI clipboard fetch, outside an Effect runtime.
+  // oxlint-disable-next-line effecttsgo/global-timers -- Plain promise timeout for UI clipboard fetch, outside an Effect runtime.
   const timer = timeoutMs > 0 ? setTimeout(() => fetchController.abort(), timeoutMs) : undefined;
   try {
     const item = await input.fetchTurnItem(
@@ -1404,18 +1407,26 @@ export function messageFoldRunId(
   feed: ReadonlyArray<ThreadFeedEntry>,
   entryId: string,
   presented: ReadonlyArray<{ readonly type: string; readonly runId?: RunId | null }>,
+  latestRun: ThreadFeedLatestRun | null = null,
 ): RunId | null {
   let runlessKey: RunId | null = null;
   const lastSteerIdByRunId = new Map<RunId, string>();
+  const { wakeTargetByRunId } = groupFeedEntriesByRun(feed, separateSubagentWakeRunIds(latestRun));
+  // A wake that kept its own fold (still live, or a latest run that failed) opens that fold.
+  const foldKey = (runId: RunId) =>
+    presented.some((row) => row.type === "run-fold" && row.runId === runId)
+      ? runId
+      : (wakeTargetByRunId.get(runId) ?? runId);
   for (const entry of feed) {
     if (entry.type === "message" && entry.message.role === "user") {
       if (entry.id === entryId) return null;
       if (isSteerMessage(entry.message) && entry.message.runId != null) {
-        lastSteerIdByRunId.set(entry.message.runId, entry.id);
+        lastSteerIdByRunId.set(foldKey(entry.message.runId), entry.id);
       }
       runlessKey = entry.message.runId == null ? RunId.make(`runless:${entry.id}`) : null;
     } else if (threadFeedEntryMatchesSource(entry, entryId)) {
-      const runId = feedEntryFoldRunId(entry, runlessKey);
+      const ownRunId = feedEntryFoldRunId(entry, runlessKey);
+      const runId = ownRunId === null ? null : foldKey(ownRunId);
       const steerId = runId === null ? undefined : lastSteerIdByRunId.get(runId);
       if (runId === null || steerId === undefined) return runId;
       // Tool visibility can drop all output before the steer, leaving no split.
@@ -1494,10 +1505,25 @@ interface FeedRunGroup {
   steerSegments: Array<{ startIndex: number; steer: ThreadFeedEntry }>;
 }
 
-/** Groups each run's output under the run it folds with. Also returns the last prompt's runless key. */
-function groupFeedEntriesByRun(feed: ReadonlyArray<ThreadFeedEntry>): {
+/** Wakes that keep their own fold: the run still answering, and a latest run that did not complete. */
+function separateSubagentWakeRunIds(latestRun: ThreadFeedLatestRun | null): ReadonlySet<RunId> {
+  return latestRun === null || latestRun.status === "completed"
+    ? new Set()
+    : new Set([latestRun.runId]);
+}
+
+/**
+ * Groups each run's output under the run it folds with. Also returns the last prompt's runless key
+ * and the settled subagent wakes that fold with the response above them.
+ */
+function groupFeedEntriesByRun(
+  feed: ReadonlyArray<ThreadFeedEntry>,
+  separateWakeRunIds: ReadonlySet<RunId> = new Set(),
+): {
   groupsByRunId: Map<RunId, FeedRunGroup>;
   runlessKey: RunId | null;
+  wakeTargetByRunId: ReadonlyMap<RunId, RunId>;
+  wakeEntryIds: ReadonlySet<string>;
 } {
   const promptIndexByRunId = new Map<RunId, number>();
   for (const [index, entry] of feed.entries()) {
@@ -1515,11 +1541,15 @@ function groupFeedEntriesByRun(feed: ReadonlyArray<ThreadFeedEntry>): {
   let runlessKey: RunId | null = null;
   let responseKey: RunId | null = null;
   let pendingUserBoundary: string | null = null;
+  const wakeTargetByRunId = new Map<RunId, RunId>();
+  const wakeEntryIds = new Set<string>();
+  const wakes = createSubagentWakeMatcher();
+  let previousKey: RunId | null = null;
   for (const [index, entry] of feed.entries()) {
     if (entry.type === "message" && entry.message.role === "user") {
       const steerGroup =
         isSteerMessage(entry.message) && entry.message.runId != null
-          ? groupsByRunId.get(entry.message.runId)
+          ? groupsByRunId.get(wakeTargetByRunId.get(entry.message.runId) ?? entry.message.runId)
           : undefined;
       if (steerGroup && steerGroup.entries.length > 0) {
         // Back-to-back steers split once, after the last of them.
@@ -1531,15 +1561,34 @@ function groupFeedEntriesByRun(feed: ReadonlyArray<ThreadFeedEntry>): {
       pendingUserBoundary = entry.message.createdAt;
       runlessKey = entry.message.runId == null ? RunId.make(`runless:${entry.id}`) : null;
       responseKey = entry.message.runId ?? runlessKey;
+      if (!isSteerMessage(entry.message)) previousKey = responseKey;
       continue;
     }
     const ownRunId = feedEntryFoldRunId(entry, runlessKey);
     if (!ownRunId) continue;
+    if (
+      previousKey !== null &&
+      previousKey !== ownRunId &&
+      !separateWakeRunIds.has(ownRunId) &&
+      entry.type === "activity-group" &&
+      wakes.matches(entry.activities[0]?.projectedItem.item, previousKey)
+    ) {
+      wakeTargetByRunId.set(ownRunId, previousKey);
+      wakeEntryIds.add(entry.id);
+    }
     // Resumed subagents keep their original turn position and fold, leaving later run folds under their own prompts.
-    const runId =
+    const resolvedRunId =
       responseKey !== null && (promptIndexByRunId.get(ownRunId) ?? -1) > index
         ? responseKey
         : ownRunId;
+    const runId = wakeTargetByRunId.get(resolvedRunId) ?? resolvedRunId;
+    if (
+      entry.type === "activity-group" &&
+      entry.activities[0]?.projectedItem.item.type === "subagent"
+    ) {
+      for (const activity of entry.activities) wakes.record(activity.projectedItem.item, runId);
+    }
+    previousKey = runId;
     let group = groupsByRunId.get(runId);
     if (!group) {
       // A prompt starts only its own run. After a gap in the history the run's prompt can
@@ -1555,7 +1604,7 @@ function groupFeedEntriesByRun(feed: ReadonlyArray<ThreadFeedEntry>): {
     }
     group.entries.push(entry);
   }
-  return { groupsByRunId, runlessKey };
+  return { groupsByRunId, runlessKey, wakeTargetByRunId, wakeEntryIds };
 }
 
 function feedRunGroupIsStreaming(group: FeedRunGroup): boolean {
@@ -1567,10 +1616,10 @@ function feedRunGroupIsStreaming(group: FeedRunGroup): boolean {
  * before tool visibility filtering: hidden tools still count as work.
  */
 function deriveFeedFoldRetainedAssistantIds(
-  feed: ReadonlyArray<ThreadFeedEntry>,
+  groupsByRunId: ReadonlyMap<RunId, FeedRunGroup>,
 ): ReadonlySet<string> {
   const retained = new Set<string>();
-  for (const group of groupFeedEntriesByRun(feed).groupsByRunId.values()) {
+  for (const group of groupsByRunId.values()) {
     if (feedRunGroupIsStreaming(group)) continue;
     const steerIndexes = new Set(group.steerSegments.map((segment) => segment.startIndex));
     const replies: TurnFoldReplyEntry[] = [];
@@ -1601,7 +1650,10 @@ function deriveThreadFeedRunFolds(
   resolve: M,
   retainedAnswerIds: ReadonlySet<string>,
 ): ReadonlyMap<string, ThreadFeedRunFold> {
-  const { groupsByRunId, runlessKey } = groupFeedEntriesByRun(feed);
+  const { groupsByRunId, runlessKey, wakeEntryIds } = groupFeedEntriesByRun(
+    feed,
+    separateSubagentWakeRunIds(latestRun),
+  );
   const activeRunId = unsettledRunId(latestRun);
   const foldsByAnchorId = new Map<string, ThreadFeedRunFold>();
   for (const [runId, group] of groupsByRunId) {
@@ -1655,7 +1707,7 @@ function deriveThreadFeedRunFolds(
           return (
             !(entry.type === "message" && retainedAnswerIds.has(entry.message.id)) &&
             entry.id !== visibleCompactionId &&
-            !staysOutOfFold(entry)
+            (!staysOutOfFold(entry) || wakeEntryIds.has(entry.id))
           );
         })
         .map((entry) => entry.id),
@@ -1731,14 +1783,10 @@ function deriveThreadFeedRunFolds(
             )
           : [],
       );
-      // Keep leading resource cards in place, but never put the fold below an answer.
-      const anchorEntry =
-        segment.entries.find((entry) => entry.type === "message" || hiddenEntryIds.has(entry.id)) ??
-        firstHiddenEntry;
-      foldsByAnchorId.set(anchorEntry.id, {
+      foldsByAnchorId.set(firstHiddenEntry.id, {
         ...(deferredWorkItemIds.length > 0 ? { deferredWorkItemIds } : {}),
         runId: segment.runId,
-        createdAt: anchorEntry.createdAt,
+        createdAt: firstHiddenEntry.createdAt,
         historyEndOrdinal: lastHiddenEntry && feedEntryHistoryEndOrdinal(lastHiddenEntry),
         hiddenEntryIds: new Set(
           segment.entries.flatMap((entry) => (hiddenEntryIds.has(entry.id) ? [entry.id] : [])),
@@ -2202,6 +2250,72 @@ function deduplicateFeedSystemNotices(
   return { entries: outEntries, indices: outIndices };
 }
 
+function withoutDuplicateFailureFeedReplies(
+  entries: ReadonlyArray<PresentableFeedEntry>,
+  indices: ReadonlyArray<number>,
+): {
+  readonly entries: ReadonlyArray<PresentableFeedEntry>;
+  readonly indices: ReadonlyArray<number>;
+} {
+  const failuresByRunId = new Map<RunId, string[]>();
+  const failuresByRunlessTurn = new Map<number, string[]>();
+  let runlessTurn = 0;
+  let hasFailures = false;
+  for (const entry of entries) {
+    if (startsResponse(entry)) {
+      runlessTurn += 1;
+      continue;
+    }
+    if (entry.type !== "activity-group") continue;
+    for (const activity of entry.activities) {
+      const item = activity.projectedItem.item;
+      if (item.type !== "error" || item.status !== "failed" || item.parentItemId !== null) continue;
+      hasFailures = true;
+      if (item.runId !== null) {
+        const list = failuresByRunId.get(item.runId) ?? [];
+        list.push(item.failure.message);
+        failuresByRunId.set(item.runId, list);
+      } else {
+        const list = failuresByRunlessTurn.get(runlessTurn) ?? [];
+        list.push(item.failure.message);
+        failuresByRunlessTurn.set(runlessTurn, list);
+      }
+    }
+  }
+  if (!hasFailures) return { entries, indices };
+  const outEntries: PresentableFeedEntry[] = [];
+  const outIndices: number[] = [];
+  let droppedAny = false;
+  runlessTurn = 0;
+  for (let index = 0; index < entries.length; index += 1) {
+    const entry = entries[index]!;
+    if (startsResponse(entry)) {
+      runlessTurn += 1;
+    } else if (
+      entry.type === "message" &&
+      entry.message.role === "assistant" &&
+      !entry.message.streaming &&
+      entry.message.attachments.length === 0
+    ) {
+      const failures =
+        entry.message.runId !== null
+          ? failuresByRunId.get(entry.message.runId)
+          : failuresByRunlessTurn.get(runlessTurn);
+      if (
+        failures?.some((failureMessage) =>
+          isDuplicateFailureMessage(failureMessage, entry.message.text),
+        )
+      ) {
+        droppedAny = true;
+        continue;
+      }
+    }
+    outEntries.push(entry);
+    outIndices.push(indices[index]!);
+  }
+  return droppedAny ? { entries: outEntries, indices: outIndices } : { entries, indices };
+}
+
 export interface ThreadFeedDisplay {
   readonly toolCallVisibility: ToolCallVisibility;
   readonly revealedMessageId: MessageId | null;
@@ -2262,11 +2376,14 @@ export function deriveThreadFeedPresentation(
   const windowsHost = display.windowsHost ?? false;
   const isWorking = activeWorkStartedAt !== null && latestRun?.status !== "preparing";
   const activeRunId = unsettledRunId(latestRun);
+  const failedRunIds = failedFeedRunIds(feed, latestRun);
   const zen = toolCallVisibility === "zen";
   const answering = isWorking && latestRun?.turnEnded !== true;
-  const foldRetainedAssistantIds = deriveFeedFoldRetainedAssistantIds(
+  const { groupsByRunId, runlessKey } = groupFeedEntriesByRun(
     start === 0 ? feed : feed.slice(start),
+    separateSubagentWakeRunIds(latestRun),
   );
+  const foldRetainedAssistantIds = deriveFeedFoldRetainedAssistantIds(groupsByRunId);
   const zenAnswerIds = zen
     ? zenAnswerMessageIds(
         feed,
@@ -2277,9 +2394,6 @@ export function deriveThreadFeedPresentation(
       )
     : null;
   const trailingActivityGroupIds = new Set<string>();
-  const { groupsByRunId, runlessKey } = groupFeedEntriesByRun(
-    start === 0 ? feed : feed.slice(start),
-  );
   for (const [runId, group] of groupsByRunId) {
     if (
       runId === activeRunId ||
@@ -2329,8 +2443,8 @@ export function deriveThreadFeedPresentation(
     retainedFeed.push(entry);
     retainedFeedIndices.push(index);
   }
-  const splitFeed: typeof retainedFeed = [];
-  const splitFeedIndices: number[] = [];
+  const expandedFeed: typeof retainedFeed = [];
+  const expandedFeedIndices: number[] = [];
   for (let index = 0; index < retainedFeed.length; index += 1) {
     const entry = settleSupersededReasoning(
       retainedFeed[index]!,
@@ -2339,19 +2453,19 @@ export function deriveThreadFeedPresentation(
     const feedIndex = retainedFeedIndices[index]!;
     if (entry.type === "activity-group" && trailingActivityGroupIds.has(entry.id)) {
       for (const group of splitTrailingActivityGroup(entry)) {
-        splitFeed.push(group);
-        splitFeedIndices.push(feedIndex);
+        expandedFeed.push(group);
+        expandedFeedIndices.push(feedIndex);
       }
     } else {
-      splitFeed.push(entry);
-      splitFeedIndices.push(feedIndex);
+      expandedFeed.push(entry);
+      expandedFeedIndices.push(feedIndex);
     }
   }
-  const { entries: sourceFeed, indices: sourceFeedIndices } = deduplicateFeedSystemNotices(
-    splitFeed,
-    splitFeedIndices,
+  const dedupedNotices = deduplicateFeedSystemNotices(expandedFeed, expandedFeedIndices);
+  const { entries: sourceFeed, indices: sourceFeedIndices } = withoutDuplicateFailureFeedReplies(
+    dedupedNotices.entries,
+    dedupedNotices.indices,
   );
-  const failedRunIds = failedFeedRunIds(sourceFeed, latestRun);
   const activeTailGroup = sourceFeed.at(-1);
   // A bare `/compact` turn is the compaction itself: its compaction row stands in for the prompt
   // and the live activity row. An answered "compact before continuing?" question folds into the
@@ -3459,9 +3573,6 @@ export function buildThreadFeed(
                 creationSource: item.creationSource,
                 ...(item.scheduledTaskId ? { scheduledTaskId: item.scheduledTaskId } : {}),
                 ...(item.senderThreadId ? { senderThreadId: item.senderThreadId } : {}),
-                ...(item.delegatedCompletion === undefined
-                  ? {}
-                  : { delegatedCompletion: item.delegatedCompletion }),
                 ...(item.linkedSender ? { linkedSender: item.linkedSender } : {}),
                 ...(item.idleCompaction ? { idleCompaction: item.idleCompaction } : {}),
                 ...(compactionStopped ? { compactionStopped: true } : {}),

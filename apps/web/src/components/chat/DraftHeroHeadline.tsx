@@ -197,6 +197,7 @@ export function ProjectPickerRows({
             project={targetProject}
             fallbackProjects={groupIconFallbacks(group.memberProjects, targetProject)}
             className="size-4 shrink-0"
+            defer
           />
         }
         label={targetProject.title}
@@ -309,8 +310,6 @@ export function DraftHeroHeadline({
   const isTriageDraftPrompt = useComposerDraftStore((store) =>
     draftId ? isTriagePrompt(store.getComposerDraft(draftId)?.prompt ?? "") : false,
   );
-  const { openScratchProject, scratchWorkspaceRootFor } = useScratchProject();
-  const openProjectDraft = useNewThreadHandler();
   const groupName = useComposerDraftStore((store) =>
     draftId ? (store.getDraftSession(draftId)?.group?.name ?? null) : null,
   );
@@ -318,6 +317,8 @@ export function DraftHeroHeadline({
   const sendsToGroup =
     environments.find((entry) => entry.environmentId === activeProjectRef?.environmentId)
       ?.serverConfig?.settings.threadGroupsEnabled === true;
+  const { openScratchProject, scratchWorkspaceRootFor } = useScratchProject();
+  const openProjectDraft = useNewThreadHandler();
   const hasResolvedProject = activeProjectTitle !== null;
   const activeProject =
     activeProjectRef === null

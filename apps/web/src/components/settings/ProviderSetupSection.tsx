@@ -64,7 +64,7 @@ function formatMegabytes(bytes: number): string {
   return (bytes / 1_000_000).toFixed(1);
 }
 
-function ProviderInstallProgressPanel({
+function AntigravityInstallProgressPanel({
   installation,
   name,
 }: {
@@ -82,7 +82,7 @@ function ProviderInstallProgressPanel({
     ? gt`Downloading ${{ name }}`
     : installation.phase === "extracting"
       ? gt`Extracting ${{ name }}`
-      : gt`Verifying ${{ name }}`;
+      : gt`Verifying runtime`;
   const sizeMetric = isDownloading
     ? hasKnownTotal
       ? gt`${{ downloaded: formatMegabytes(installation.downloadedBytes) }} / ${{ total: formatMegabytes(installation.totalBytes!) }} MB`
@@ -143,22 +143,19 @@ export function ProviderSetupSection(props: ProviderSetupSectionProps) {
           authMethod={props.authMethod ?? "oauth-personal"}
           enabled={props.enabled}
           onEnable={props.onEnable}
+          presentation="settings"
           name={name}
           managedRuntime={props.managedRuntime ?? false}
-          presentation="settings"
         />
       )}
     </section>
   );
 }
 
-/** The add-provider wizard's install and sign-in step for a provider that can install itself. */
-export function ProviderWizardSetupStep({
+export function ProviderWizardAntigravitySetupStep({
   environmentId,
   environmentLabel,
   instanceId,
-  displayName,
-  managedRuntime = false,
   binaryPath,
   authMethod = "oauth-personal",
   onFinish,
@@ -166,8 +163,6 @@ export function ProviderWizardSetupStep({
   readonly environmentId: EnvironmentId;
   readonly environmentLabel: string;
   readonly instanceId: ProviderInstanceId;
-  readonly displayName: string;
-  readonly managedRuntime?: boolean | undefined;
   readonly binaryPath?: string | undefined;
   readonly authMethod?: AntigravityAuthMethod | undefined;
   readonly onFinish: () => void;
@@ -186,7 +181,7 @@ export function ProviderWizardSetupStep({
               <Spinner size="sm" tone="muted" />
               <div className="min-w-0 space-y-0.5">
                 <Text variant="label" tone="strong" render={<p />}>
-                  {gt`Checking ${{ name: displayName }}.`}
+                  {gt`Checking the Antigravity runtime.`}
                 </Text>
                 <p className="text-meta text-muted-foreground">
                   <T>Preparing installation and sign-in options…</T>
@@ -214,10 +209,10 @@ export function ProviderWizardSetupStep({
       binaryPath={binaryPath}
       authMethod={authMethod}
       enabled={provider.enabled}
-      name={displayName}
-      managedRuntime={managedRuntime}
       presentation="wizard"
       onFinish={onFinish}
+      name={provider.displayName ?? gt`Antigravity`}
+      managedRuntime
     />
   );
 }
@@ -230,10 +225,10 @@ function ProviderSetupActions({
   enabled,
   binaryPath,
   onEnable,
-  name,
-  managedRuntime,
   presentation,
   onFinish,
+  name,
+  managedRuntime,
 }: Pick<
   ProviderSetupSectionProps,
   "environmentId" | "environmentLabel" | "instanceId" | "enabled" | "binaryPath"
@@ -241,10 +236,10 @@ function ProviderSetupActions({
   readonly provider: ServerProvider;
   readonly authMethod: AntigravityAuthMethod;
   readonly onEnable?: (() => void) | undefined;
-  readonly name: string;
-  readonly managedRuntime: boolean;
   readonly presentation: "settings" | "wizard";
   readonly onFinish?: (() => void) | undefined;
+  readonly name: string;
+  readonly managedRuntime: boolean;
 }) {
   const gt = useGT();
   const target = { environmentId, input: { instanceId } };
@@ -316,15 +311,6 @@ function ProviderSetupActions({
     Boolean(installation?.installedVersion) &&
     Boolean(installation?.version) &&
     installation?.version !== installation?.installedVersion;
-  // The vendor scripts (Claude Code, and Codex outside ChatGPT account mode) stop at an
-  // installed CLI, so they cannot reinstall or update it.
-  const canReinstall =
-    managedRuntime ||
-    (Boolean(installation?.installedVersion) &&
-      provider.driver !== "claudeAgent" &&
-      provider.driver !== "codex");
-  const offersInstall =
-    Boolean(provider.setup?.canInstall) && !usesCustomBinary && (!installed || canReinstall);
 
   async function runCommand<A, E>(
     label: string,
@@ -403,7 +389,10 @@ function ProviderSetupActions({
                     <Text variant="label" tone="strong" render={<p />}>
                       {gt`Runtime`}
                     </Text>
-                    <p className="text-meta text-muted-foreground">{runtimeDescription}</p>
+                    {/* A status region, so a finished install is announced. */}
+                    <p role="status" className="text-meta text-muted-foreground">
+                      {runtimeDescription}
+                    </p>
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
@@ -416,7 +405,9 @@ function ProviderSetupActions({
                     >
                       <T>Cancel installation</T>
                     </Button>
-                  ) : !installActive && offersInstall && (!installed || hasUpdateAvailable) ? (
+                  ) : !installActive &&
+                    provider.setup?.canInstall &&
+                    (!installed || hasUpdateAvailable) ? (
                     <Button
                       size="sm"
                       variant={installed ? "secondary" : "default"}
@@ -429,10 +420,14 @@ function ProviderSetupActions({
                 </div>
               </div>
               {installActive && installation ? (
-                <ProviderInstallProgressPanel installation={installation} name={name} />
+                <AntigravityInstallProgressPanel installation={installation} name={name} />
               ) : null}
               {!installActive && installation?.message ? (
-                <Alert variant={installation.phase === "failed" ? "error" : "default"}>
+                <Alert
+                  variant={installation.phase === "failed" ? "error" : "default"}
+                  // Only a failure interrupts; a cancelled install or a note is read politely.
+                  role={installation.phase === "failed" ? "alert" : "status"}
+                >
                   <AlertDescription>{installation.message}</AlertDescription>
                 </Alert>
               ) : null}
@@ -453,7 +448,7 @@ function ProviderSetupActions({
                   {gt`Account`}
                 </Text>
                 <p className="mt-0.5 text-meta text-muted-foreground">
-                  {gt`Install ${{ name }} above before signing in.`}
+                  <T>Install Antigravity above before signing in.</T>
                 </p>
               </div>
             )}
@@ -503,17 +498,18 @@ function ProviderSetupActions({
       {!enabled && onEnable ? (
         <SettingsRow
           title={gt`Setup`}
-          description={gt`Enable ${{ name }} on ${{ environment: environmentLabel }} to install and sign in.`}
+          description={gt`Enable Antigravity on ${{ environment: environmentLabel }} to install and sign in.`}
           control={
             <Button size="sm" variant="secondary" onClick={onEnable}>
-              {gt`Enable ${{ name }}`}
+              <T>Enable Antigravity</T>
             </Button>
           }
         />
       ) : null}
       <SettingsRow
         title={gt`Runtime`}
-        description={runtimeDescription}
+        // A status region, so a finished install is announced once its progress line is gone.
+        description={<span role="status">{runtimeDescription}</span>}
         control={
           installActive && installation?.operationId ? (
             <Button
@@ -526,7 +522,14 @@ function ProviderSetupActions({
             </Button>
           ) : !installActive &&
             provider.setup?.canInstall &&
-            (installation?.canRemove || offersInstall) ? (
+            !usesCustomBinary &&
+            (managedRuntime ||
+              !installed ||
+              // The vendor scripts (Claude Code, and Codex outside ChatGPT account mode)
+              // stop at an installed CLI, so they cannot reinstall it.
+              (installation?.installedVersion &&
+                provider.driver !== "claudeAgent" &&
+                provider.driver !== "codex")) ? (
             <div className="flex shrink-0 items-center gap-1.5">
               {installation?.canRemove ? (
                 <SharedTooltipTrigger
@@ -548,27 +551,29 @@ function ProviderSetupActions({
                   <Trash2Icon className="size-3.5" />
                 </SharedTooltipTrigger>
               ) : null}
-              {offersInstall ? (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={actionsDisabled || authActive}
-                  onClick={handleStartInstall}
-                >
-                  {installButtonLabel}
-                </Button>
-              ) : null}
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={actionsDisabled || authActive}
+                onClick={handleStartInstall}
+              >
+                {installButtonLabel}
+              </Button>
             </div>
           ) : undefined
         }
       >
         {installActive && installation ? (
           <div className="pt-2.5 pb-2.5">
-            <ProviderInstallProgressPanel installation={installation} name={name} />
+            <AntigravityInstallProgressPanel installation={installation} name={name} />
           </div>
         ) : !installActive && installation?.message ? (
           <div className="pt-2 pb-2">
-            <Alert variant={installation.phase === "failed" ? "error" : "default"}>
+            <Alert
+              variant={installation.phase === "failed" ? "error" : "default"}
+              // Only a failure interrupts; a cancelled install or a note is read politely.
+              role={installation.phase === "failed" ? "alert" : "status"}
+            >
               <AlertDescription>{installation.message}</AlertDescription>
             </Alert>
           </div>

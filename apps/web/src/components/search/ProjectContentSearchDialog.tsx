@@ -320,7 +320,7 @@ function OpenContentSearchDialog(props: {
                       <span className="min-w-0 truncate text-dim-foreground">{path.directory}</span>
                     ) : null}
                     <Badge className="ml-auto" variant="secondary">
-                      {matchCounts.get(group.path)}
+                      <span className="tabular-nums">{matchCounts.get(group.path)}</span>
                     </Badge>
                   </div>
                   {group.matches.map((match) => (

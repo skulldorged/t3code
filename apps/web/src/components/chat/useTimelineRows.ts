@@ -20,51 +20,39 @@ import { shallow } from "zustand/vanilla/shallow";
 
 const EMPTY_TIMELINE_RUNS: ReadonlyArray<HandoffTimelineRun> = [];
 
-function createHandoffRunsProjector() {
-  let source: ReadonlyArray<HandoffTimelineRun> | null = null;
-  let entries: ReadonlyArray<TimelineEntry> | null = null;
-  let signature = "";
-  let value: {
-    readonly runs: ReadonlyArray<HandoffTimelineRun>;
-    readonly shownRunIds: ReadonlySet<RunId>;
-  } = { runs: EMPTY_TIMELINE_RUNS, shownRunIds: new Set<RunId>() };
-  return (
-    runs: ReadonlyArray<HandoffTimelineRun>,
-    timelineEntries: ReadonlyArray<TimelineEntry>,
-  ) => {
-    if (source === runs && entries === timelineEntries) return value;
-    const shownRunIds = new Set<RunId>();
-    for (const entry of timelineEntries) {
-      if (entry.kind !== "event" && entry.kind !== "message") continue;
-      const runId = entry.projectedItem ? visibleSwitchRunId(entry.projectedItem.item) : null;
-      if (runId !== null) shownRunIds.add(runId);
-    }
-    const nextSignature = handoffRunsSignature(runs, shownRunIds);
-    if (nextSignature !== signature) {
-      signature = nextSignature;
-      value = {
-        runs: runs.map(({ id, ordinal, providerInstanceId, modelSelection, status }) => ({
-          id,
-          ordinal,
-          providerInstanceId,
-          modelSelection,
-          status,
-        })),
-        shownRunIds,
-      };
-    }
-    source = runs;
-    entries = timelineEntries;
-    return value;
-  };
-}
-
 export function useStableHandoffRuns(
   runs: ReadonlyArray<HandoffTimelineRun>,
   timelineEntries: ReadonlyArray<TimelineEntry>,
 ) {
-  const [project] = useState(createHandoffRunsProjector);
-  return project(runs, timelineEntries);
+  const [state, setState] = useState(() => ({
+    source: null as ReadonlyArray<HandoffTimelineRun> | null,
+    entries: null as ReadonlyArray<TimelineEntry> | null,
+    signature: "",
+    value: { runs: EMPTY_TIMELINE_RUNS, shownRunIds: new Set<RunId>() },
+  }));
+  if (state.source === runs && state.entries === timelineEntries) return state.value;
+  const shownRunIds = new Set<RunId>();
+  for (const entry of timelineEntries) {
+    if (entry.kind !== "event" && entry.kind !== "message") continue;
+    const runId = entry.projectedItem ? visibleSwitchRunId(entry.projectedItem.item) : null;
+    if (runId !== null) shownRunIds.add(runId);
+  }
+  const signature = handoffRunsSignature(runs, shownRunIds);
+  const value =
+    signature === state.signature
+      ? state.value
+      : {
+          runs: runs.map(({ id, ordinal, providerInstanceId, modelSelection, status }) => ({
+            id,
+            ordinal,
+            providerInstanceId,
+            modelSelection,
+            status,
+          })),
+          shownRunIds,
+        };
+  setState({ source: runs, entries: timelineEntries, signature, value });
+  return value;
 }
 
 interface TimelineRowsEntry {
@@ -118,22 +106,22 @@ export function useIncrementalTimelineRows(
 
 function sameStableRowsInput(a: StableTimelineRowsInput, b: StableTimelineRowsInput): boolean {
   const {
-    expandedWorkGroupIds: previousGroups,
-    pendingApprovalRequestIds: previousApprovals,
-    childApprovalThreadIds: previousChildApprovals,
-    ...previousInput
+    expandedWorkGroupIds: aGroups,
+    pendingApprovalRequestIds: aApprovals,
+    childApprovalThreadIds: aChildApprovals,
+    ...aRest
   } = a;
   const {
-    expandedWorkGroupIds: nextGroups,
-    pendingApprovalRequestIds: nextApprovals,
-    childApprovalThreadIds: nextChildApprovals,
-    ...nextInput
+    expandedWorkGroupIds: bGroups,
+    pendingApprovalRequestIds: bApprovals,
+    childApprovalThreadIds: bChildApprovals,
+    ...bRest
   } = b;
   return (
-    shallow(previousGroups, nextGroups) &&
-    shallow(previousApprovals, nextApprovals) &&
-    shallow(previousChildApprovals, nextChildApprovals) &&
-    shallow(previousInput, nextInput)
+    shallow(aGroups, bGroups) &&
+    shallow(aApprovals, bApprovals) &&
+    shallow(aChildApprovals, bChildApprovals) &&
+    shallow(aRest, bRest)
   );
 }
 
@@ -175,15 +163,17 @@ function createStableRowsProjector() {
         });
       }
       const restored = cachedBySource.get(rows);
-      if (restored && restored.identity === identity) {
+      if (
+        restored &&
+        restored.identity === identity &&
+        sameStableRowsInput(restored.input, input)
+      ) {
         currentIdentity = identity;
         currentSource = rows;
-        currentInput = restored.input;
+        currentInput = input;
         currentStable = restored.stable;
         currentHoldAnswers = restored.holdAnswers;
-        if (sameStableRowsInput(restored.input, input)) {
-          return currentStable.result;
-        }
+        return currentStable.result;
       }
     }
     const previous = currentIdentity === identity ? currentStable : { byId: new Map(), result: [] };

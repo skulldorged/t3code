@@ -52,8 +52,11 @@ export function createEnvironmentTranscriber(input: {
               message: m(msg("This recording couldn’t be read. Try recording again.")),
             });
           }
-          // Silence is not worth a transcription request; 16-bit zero samples are all-zero bytes.
-          if (!decoded.some((byte) => byte !== 0)) return "";
+          const samples =
+            decoded.byteOffset % 2 === 0
+              ? new Int16Array(decoded.buffer, decoded.byteOffset, decoded.byteLength / 2)
+              : new Int16Array(Uint8Array.from(decoded).buffer);
+          if (!samples.some((sample) => sample !== 0)) return "";
           const text = await input.upload({ s16le: decoded }, signal);
           check(signal);
           return text;

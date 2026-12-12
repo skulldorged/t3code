@@ -20,14 +20,12 @@ const sliceParam = (value: unknown) => {
   if (typeof value !== "string") return undefined;
   let sliced = value;
   if (value.length > PARAM_MAX) {
-    // Cut between grapheme clusters so a flag or joined emoji is never left half drawn.
     let end = 0;
     for (const { index, segment } of paramGraphemes.segment(value)) {
       if (index + segment.length > PARAM_MAX) break;
       end = index + segment.length;
     }
-    // A blank whole-cluster prefix falls back to the code-point cut, so a nonblank explicit env stays explicit.
-    if (!value.slice(0, end).trim()) {
+    if (end === 0) {
       end = splitsSurrogatePair(value, PARAM_MAX) ? PARAM_MAX - 1 : PARAM_MAX;
     }
     sliced = value.slice(0, end);

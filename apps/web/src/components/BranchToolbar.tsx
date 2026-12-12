@@ -448,18 +448,9 @@ const MachineMenu = memo(function MachineMenu({
   onAddToMachine,
 }: MachineMenuProps) {
   const gt = useGT();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const setEnvironmentPinned = useSetEnvironmentPinned();
-  const keybindings = useAtomValue(primaryServerKeybindingsAtom);
-  const pinShortcutLabel = shortcutLabelForCommand(keybindings, "thread.pin");
   const composerFloatingLayerProps = useComposerMenuProps();
   const connectedEnvironmentIds = useConnectedEnvironmentIds();
   const popupRef = useRef<HTMLDivElement>(null);
-  const orderedEnvironments = useOrderWhileOpen(
-    availableEnvironments ?? [],
-    (env) => env.environmentId,
-    menuOpen,
-  );
   const activeEnvironment = availableEnvironments?.find(
     (env) => env.environmentId === environmentId,
   );
@@ -500,8 +491,6 @@ const MachineMenu = memo(function MachineMenu({
 
   return (
     <Menu
-      open={menuOpen}
-      onOpenChange={setMenuOpen}
       onOpenChangeComplete={(nextOpen) => {
         if (nextOpen) {
           popupRef.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
@@ -538,15 +527,6 @@ const MachineMenu = memo(function MachineMenu({
         align="start"
         side="top"
         className="w-72"
-        onKeyDown={(event) =>
-          handleHighlightedPinKeyDown(
-            event,
-            keybindings,
-            orderedEnvironments,
-            (env) => env.environmentId,
-            (env) => setEnvironmentPinned(env.environmentId, !env.pinned),
-          )
-        }
         {...composerFloatingLayerProps}
         data-composer-run-context
       >
@@ -562,51 +542,33 @@ const MachineMenu = memo(function MachineMenu({
                 : onEnvironmentChange?.(value as EnvironmentId)
             }
           >
-            {orderedEnvironments.map((env, index) => {
-              const showPinnedBreak = isPinnedSectionBoundary(
-                orderedEnvironments,
-                index,
-                (candidate) => candidate.pinned === true,
-              );
-              return (
-                <Fragment key={env.environmentId}>
-                  {showPinnedBreak ? <MenuSeparator /> : null}
-                  <MenuRadioItem
-                    data-pin-item-id={env.environmentId}
-                    disabled={
-                      envLocked || (!onEnvironmentChange && env.environmentId !== environmentId)
-                    }
-                    value={env.environmentId}
-                    closeOnClick
-                  >
-                    <span className="flex w-full min-w-0 items-center gap-2">
-                      <EnvironmentMachineIcon
-                        kind={env.machine}
-                        className="size-4 shrink-0 text-muted-foreground"
-                      />
-                      <span className="min-w-0 flex-1 truncate">{env.label}</span>
-                      {env.isPrimary ? null : connectedEnvironmentIds.includes(
-                          env.environmentId,
-                        ) ? (
-                        <Badge variant="success">
-                          <T>Online</T>
-                        </Badge>
-                      ) : (
-                        <Badge variant="unavailable">
-                          <T>Offline</T>
-                        </Badge>
-                      )}
-                      <ProjectPinButton
-                        name={env.label}
-                        pinned={env.pinned === true}
-                        shortcutLabel={pinShortcutLabel}
-                        onToggle={() => setEnvironmentPinned(env.environmentId, !env.pinned)}
-                      />
-                    </span>
-                  </MenuRadioItem>
-                </Fragment>
-              );
-            })}
+            {availableEnvironments?.map((env) => (
+              <MenuRadioItem
+                key={env.environmentId}
+                disabled={
+                  envLocked || (!onEnvironmentChange && env.environmentId !== environmentId)
+                }
+                value={env.environmentId}
+                closeOnClick
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <EnvironmentMachineIcon
+                    kind={env.machine}
+                    className="size-4 shrink-0 text-muted-foreground"
+                  />
+                  <span className="min-w-0 flex-1 truncate">{env.label}</span>
+                  {env.isPrimary ? null : connectedEnvironmentIds.includes(env.environmentId) ? (
+                    <Badge variant="success">
+                      <T>Online</T>
+                    </Badge>
+                  ) : (
+                    <Badge variant="unavailable">
+                      <T>Offline</T>
+                    </Badge>
+                  )}
+                </span>
+              </MenuRadioItem>
+            ))}
             {onAutoEnvironment && (
               <MenuRadioItem
                 value="auto"
@@ -723,7 +685,7 @@ interface RunContextSelectorProps {
   section?: "machine" | "workspace";
 }
 
-const RunContextSelector = memo(function RunContextSelector({
+export const RunContextSelector = memo(function RunContextSelector({
   displayMode = "toolbar",
   section,
   panelEnvironmentActions,

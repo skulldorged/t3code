@@ -259,9 +259,9 @@ export function MobileEnrichedMarkdownText(props: SelectableMarkdownTextProps) {
   const gt = useGT();
   const { themeAppearance, mathRenderingEnabled, fontFamilies, surfaceTokens, themeVariables } =
     useAppearancePreferences();
+  const mathEnabled = mathRenderingEnabled && !props.userMessage;
   const { table } = surfaceTokens;
   const mediumFontFamily = fontFamilies?.medium ?? props.textStyle.fontFamily;
-  const mathEnabled = mathRenderingEnabled && !props.userMessage;
   // The library fills in {n}, {content} and {speech} itself when VoiceOver or TalkBack speaks.
   const accessibilityLabels = useMemo<AccessibilityLabels>(
     () => ({
@@ -516,13 +516,10 @@ export function MobileEnrichedMarkdownText(props: SelectableMarkdownTextProps) {
           }
         : undefined;
 
-    // Read aloud locates its position in the whole rendered reply, so only an unsplit reply
-    // carries its highlights, taps, and Read from here.
     const renderText = (
       segmentText: string,
       segmentKey: number,
       styleForSegment: MarkdownStyle,
-      wholeMessage = false,
     ) => (
       <EnrichedMarkdownText
         markdown={segmentText}
@@ -541,7 +538,7 @@ export function MobileEnrichedMarkdownText(props: SelectableMarkdownTextProps) {
         flavor="github"
         selectable
         contextMenuItems={
-          props.onCiteText || (wholeMessage && props.onReadFromSelection)
+          props.onCiteText || props.onReadFromSelection
             ? [
                 ...(props.onCiteText
                   ? [
@@ -552,7 +549,7 @@ export function MobileEnrichedMarkdownText(props: SelectableMarkdownTextProps) {
                       },
                     ]
                   : []),
-                ...(wholeMessage && props.onReadFromSelection
+                ...(props.onReadFromSelection
                   ? [
                       {
                         text: gt`Read from here`,
@@ -593,10 +590,10 @@ export function MobileEnrichedMarkdownText(props: SelectableMarkdownTextProps) {
         linkContextMenuItems={linkContextMenuItems}
         linkPillContent={linkPillContent}
         accessibilityLabels={accessibilityLabels}
-        onTextPress={wholeMessage ? props.onTextPress : undefined}
-        highlights={wholeMessage ? props.highlights : undefined}
-        onRenderedTextChange={wholeMessage ? props.onRenderedTextChange : undefined}
-        onHighlightLayout={wholeMessage ? props.onHighlightLayout : undefined}
+        onTextPress={props.onTextPress}
+        highlights={props.highlights}
+        onRenderedTextChange={props.onRenderedTextChange}
+        onHighlightLayout={props.onHighlightLayout}
       />
     );
 
@@ -612,7 +609,7 @@ export function MobileEnrichedMarkdownText(props: SelectableMarkdownTextProps) {
         }}
       >
         {!hasFramedTable
-          ? renderText(markdown, 0, markdownStyle, true)
+          ? renderText(markdown, 0, markdownStyle)
           : markdownSegments.map((segment) =>
               segment.kind === "table" ? (
                 <MarkdownTableView

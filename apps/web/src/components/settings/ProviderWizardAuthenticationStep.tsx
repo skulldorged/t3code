@@ -9,7 +9,7 @@ import { Spinner } from "../ui/spinner";
 import { Text } from "../ui/text";
 import { WizardFooter, WizardPanel } from "../ui/wizard";
 import { ProviderAuthenticationSection } from "./ProviderAuthenticationSection";
-import { ProviderWizardSetupStep } from "./ProviderSetupSection";
+import { ProviderSetupSection } from "./ProviderSetupSection";
 
 export function ProviderWizardAuthenticationStep({
   environmentId,
@@ -39,23 +39,22 @@ export function ProviderWizardAuthenticationStep({
   const isDiscovering = !signedIn && !query.error && auth?.methods === undefined;
   const canAuthenticate = (auth?.methods?.length ?? 0) > 0;
 
-  if (provider?.setup?.canInstall) {
-    // Installs the provider's CLI first when it is missing, then signs in.
-    return (
-      <ProviderWizardSetupStep
-        environmentId={environmentId}
-        environmentLabel={environmentLabel}
-        instanceId={instanceId}
-        displayName={provider.displayName ?? provider.driver}
-        onFinish={onFinish}
-      />
-    );
-  }
-
   return (
     <>
       <WizardPanel>
-        {provider && (canAuthenticate || signedIn) ? (
+        {provider?.setup?.canInstall ? (
+          // Installs the provider's CLI first when it is missing, then signs in.
+          <ProviderSetupSection
+            environmentId={environmentId}
+            environmentLabel={environmentLabel}
+            instanceId={instanceId}
+            provider={provider}
+            enabled={provider.enabled}
+            readOnly={false}
+            onEnable={() => undefined}
+            displayName={provider.displayName ?? provider.driver}
+          />
+        ) : provider && (canAuthenticate || signedIn) ? (
           <ProviderAuthenticationSection
             environmentId={environmentId}
             environmentLabel={environmentLabel}

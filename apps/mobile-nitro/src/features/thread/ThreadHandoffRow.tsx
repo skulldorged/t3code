@@ -62,7 +62,7 @@ export function ThreadContextDivider(props: {
   readonly children?: ReactNode;
 }) {
   const theme = useTheme();
-  const color = props.failed ? theme.danger : theme.muted;
+  const color = props.failed ? theme.danger : props.active ? theme.working : theme.muted;
   const hasDetail = Boolean(props.detail);
   return (
     <View
@@ -112,8 +112,8 @@ export function ThreadContextDivider(props: {
             gap: 6,
           }}
         >
-          {props.active === true ? (
-            <ContextDividerLabel label={props.label} color={color} active />
+          {props.active ? (
+            <ContextDividerLabel active color={color} label={props.label} />
           ) : (
             <Text
               fontSize={12}
@@ -238,8 +238,8 @@ export function UserMessageSwitchNote(props: {
         <Text
           fontSize={12}
           numberOfLines={1}
-          color={color}
           iosRenderer="label"
+          color={color}
           layout={{ flexShrink: 1 }}
         >
           {label}

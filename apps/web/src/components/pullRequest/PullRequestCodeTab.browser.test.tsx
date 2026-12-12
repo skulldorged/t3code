@@ -475,8 +475,8 @@ it("keeps an unsent reply to a review conversation when a background refresh cha
   const container = document.createElement("div");
   container.className = "flex h-[700px] w-[900px]";
   await using screen = await render(reviewTab(0), { container });
-  await screen.getByRole("button", { name: "Reply", exact: true }).click();
   const input = () => screen.getByRole("textbox", { name: "Reply to this conversation" });
+  await input().click();
   await input().fill("Unsent reply");
 
   mocks.refreshed = true;
@@ -490,8 +490,10 @@ it("keeps an unsent reply to a review conversation when a background refresh cha
   mocks.refreshed = false;
   await screen.rerender(reviewTab(2));
   await expect.element(screen.getByText("3 files", { exact: true })).toBeVisible();
-  await expect.element(screen.getByRole("button", { name: "Reply", exact: true })).toBeVisible();
-  await expect.element(input()).not.toBeInTheDocument();
+  await expect
+    .element(screen.getByRole("button", { name: "Cancel", exact: true }))
+    .not.toBeInTheDocument();
+  await expect.element(input()).toHaveAttribute("readonly");
 });
 
 it("keeps an unsaved edit to a review comment when a background refresh changes the diff", async () => {
@@ -582,8 +584,9 @@ it("comes back at the diff scroll position it left when remounted", async () => 
   const { tab } = setup({ paged: true });
   const surface = () => document.querySelector<HTMLElement>(".diff-render-surface")!;
   {
-    await using screen = await render(tab(0), { container: pagedContainer() });
-    await expect.element(screen.getByText("early-0.ts", { exact: true })).toBeVisible();
+    const container = pagedContainer();
+    await using screen = await render(tab(0), { container });
+    await expectFileHeaderShown(screen, container, "early-0.ts");
     surface().scrollTop = 600;
     surface().dispatchEvent(new Event("scroll"));
     await vi.waitFor(() => expect(surface().scrollTop).toBe(600));

@@ -565,18 +565,25 @@ export function planProjectOverridesClear(
     if (!environment?.serverConfig || environment.connection.phase !== "connected") continue;
     const settings = environment.serverConfig.settings;
     const current = settings.projectSettingsOverrides[projectId];
-    const remaining = { ...current };
-    for (const key of keys) delete remaining[key];
     const next =
       field !== undefined
-        ? clearProjectOverrideField(settings, projectId, keys.filter(isProjectScopedSettingKey), field)
-        : Object.keys(remaining).length === 0
-          ? null
-          : {
-              ...remaining,
-              // The server preserves omitted provider overrides when replacing an entry.
-              ...(keys.includes("providerInstances") ? { providerInstances: {} } : {}),
-            };
+        ? clearProjectOverrideField(
+            settings,
+            projectId,
+            keys.filter(isProjectScopedSettingKey),
+            field,
+          )
+        : (() => {
+            const remaining = { ...current };
+            for (const key of keys) delete remaining[key];
+            return Object.keys(remaining).length === 0
+              ? null
+              : {
+                  ...remaining,
+                  // The server preserves omitted provider overrides when replacing an entry.
+                  ...(keys.includes("providerInstances") ? { providerInstances: {} } : {}),
+                };
+          })();
     const existing = writes.get(environmentId);
     writes.set(environmentId, {
       environmentId,

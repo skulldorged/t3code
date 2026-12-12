@@ -136,8 +136,8 @@ function WindowBar({
   const m = useMessages();
   const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const remaining = remainingPercent(window);
-  const pace = paceOf(window, now);
   const displayed = usageLimitDisplayPercent(remaining, showUsed);
+  const pace = paceOf(window, now);
   const timeLeft = paceRemainingPercent(window, now);
   const [barRef, paceMark] = usePaceMark(
     timeLeft === null ? null : usageLimitDisplayPercent(timeLeft, showUsed),

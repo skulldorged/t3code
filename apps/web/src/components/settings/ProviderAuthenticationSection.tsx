@@ -319,8 +319,12 @@ export function ProviderAuthenticationSection({
     </T>
   ) : null;
 
+  // A failed or cancelled account change leaves the old account signed in; it is not a success.
   const showSignedInConfirmation =
-    signedIn && !active && (dialogSession?.mode !== "change-account" || dialogSession.sawActive);
+    signedIn &&
+    !active &&
+    (dialogSession?.mode !== "change-account" ||
+      (dialogSession.sawActive && auth?.phase !== "failed" && auth?.phase !== "cancelled"));
   const effectiveError = error ?? query.error ?? (!active ? statusMessage : null);
 
   const methodPicker = hasMultipleMethods ? (
@@ -625,7 +629,9 @@ export function ProviderAuthenticationSection({
                   type={provider.driver === "claudeAgent" ? "password" : "url"}
                   autoComplete="off"
                   spellCheck={false}
-                  placeholder={provider.driver === "claudeAgent" ? undefined : "http://127.0.0.1:..."}
+                  placeholder={
+                    provider.driver === "claudeAgent" ? undefined : "http://127.0.0.1:..."
+                  }
                   value={values.callback ?? ""}
                   disabled={disabled}
                   maxLength={16_384}
@@ -744,7 +750,11 @@ export function ProviderAuthenticationSection({
                   disabled={disabled}
                   onClick={() => {
                     setError(null);
-                    setDialogSession({ mode: "sign-in", sawActive: true });
+                    // Resuming keeps the account-change context, so a later failure offers a retry.
+                    setDialogSession({
+                      mode: signedIn ? "change-account" : "sign-in",
+                      sawActive: true,
+                    });
                   }}
                 >
                   <T>Continue sign-in</T>
@@ -901,7 +911,7 @@ export function ProviderAuthCredentialsForm({
   const [values, setValues] = useState<Record<string, string>>({});
   return (
     <form
-      className="grid gap-3 py-2"
+      className="grid gap-2 py-2 text-body leading-normal"
       onSubmit={(event) => {
         event.preventDefault();
         void onSubmit(values).then((sent) => {
@@ -910,7 +920,7 @@ export function ProviderAuthCredentialsForm({
       }}
     >
       {fields.map((field) => (
-        <label key={field.name} className="grid gap-1.5 text-label text-foreground">
+        <label key={field.name} className="grid gap-1">
           {field.label}
           <Input
             size="sm"
@@ -923,7 +933,7 @@ export function ProviderAuthCredentialsForm({
           />
         </label>
       ))}
-      <Button type="submit" size="sm" className="w-fit" disabled={disabled}>
+      <Button type="submit" size="sm" variant="secondary" className="w-fit" disabled={disabled}>
         {submitLabel ?? <T>Connect</T>}
       </Button>
     </form>

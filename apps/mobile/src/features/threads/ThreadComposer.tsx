@@ -1173,13 +1173,13 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                 </Animated.View>
                 <ComposerSendPill size={usesLargeControls ? "large" : "regular"}>
                   <ComposerDictationButton
+                    statusLabel={voicePresentation.statusLabel}
+                    onStop={voiceInput.stop}
                     size={usesLargeControls ? "large" : "regular"}
                     state={voiceInput.state}
-                    statusLabel={voicePresentation.statusLabel}
                     isAvailable={voiceInput.isAvailable}
                     disabled={isSubmissionLocked}
                     onStart={voiceInput.start}
-                    onStop={voiceInput.stop}
                     onCancel={voiceInput.cancel}
                   />
                   {showStopAction && !dictationOwnsSend ? (

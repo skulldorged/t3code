@@ -11,7 +11,15 @@ import {
   type WorkGroupViewedImage,
 } from "./timelineRowContext";
 import { V2SubagentGroup } from "./TimelineV2EventRow";
-import { ApprovalWorkEntryRow } from "./TimelineWorkEntryRow";
+import {
+  ApprovalWorkEntryRow,
+  ReasoningTraceContent,
+  SimpleWorkEntryRow,
+  ThreadReadLabel,
+  threadReadLabel,
+  useThreadReadTarget,
+  ViewedImagesStrip,
+} from "./TimelineWorkEntryRow";
 import {
   ActivityShimmerOverlay,
   MESSAGE_HEADING_LEVEL,
@@ -30,13 +38,6 @@ import {
   toolIconAcceptsTint,
 } from "./TimelineToolActivityIcon";
 import { toolGroupSummaryIconName, workEntryIconName } from "./TimelineWorkEntryRow.logic";
-import {
-  ReasoningTraceContent,
-  SimpleWorkEntryRow,
-  ThreadReadLabel,
-  threadReadLabel,
-  useThreadReadTarget,
-} from "./TimelineWorkEntryRow";
 import { formatWorkingTimer, formatWorkingTimerNow } from "./TimelineWorkGroupRows.logic";
 import { WorkLogButton, WorkLogList, WorkLogRow, WorkLogTarget, WorkLogVerb } from "./WorkLog";
 import { type ToolActivityIcon, type OrchestrationV2TurnItem } from "@t3tools/contracts";
@@ -188,6 +189,7 @@ function WorkingTimer({ createdAt, clock = false }: { createdAt: string; clock?:
 const compactWorkEntryHeight = 24;
 const expandedWorkEntryHeight = 28;
 const workGroupOverflowAllowance = 2 * expandedWorkEntryHeight;
+const workGroupOverflowAllowanceVar = "--work-group-overflow-allowance";
 
 // The thumbnail strip below the group is its own virtualized row, so the gallery an expanded
 // entry opens is built from the same entries rather than from the strip's mounted images.
@@ -253,7 +255,6 @@ function ExpandedWorkGroupEntries({
   const [restoringPosition, setRestoringPosition] = useState(initialScrollIndex !== undefined);
   const listRef = useRef<LegendListRef>(null);
   const [expandedContentHeight, setExpandedContentHeight] = useState(0);
-  const [fitsWithAllowance, setFitsWithAllowance] = useState(true);
   const [fades, setFades] = useState({ top: false, bottom: false, viewportHeight: 0 });
   const [appendState, setAppendState] = useState({ entries, follow: false });
   // Capture the pre-change edge once per incoming array, before new layout
@@ -322,13 +323,21 @@ function ExpandedWorkGroupEntries({
   useLayoutEffect(() => {
     const element = listRef.current?.getScrollableNode();
     if (!element) return;
-    const updateLayout = () => {
-      const overflow = element.scrollHeight - element.clientHeight;
-      // Fractional zoom can round scrollHeight 1px above clientHeight on content that fits;
-      // without this slack the allowance toggles on every layout pass.
-      setFitsWithAllowance(
-        (previous) => overflow <= (previous ? 1 : workGroupOverflowAllowance - 1),
+    let hasAllowance = false;
+    const setAllowance = (allowed: boolean) => {
+      hasAllowance = allowed;
+      element.style.setProperty(
+        workGroupOverflowAllowanceVar,
+        `${allowed ? workGroupOverflowAllowance : 0}px`,
       );
+    };
+    const overflow = () => element.scrollHeight - element.clientHeight;
+    const updateLayout = () => {
+      // Fractional zoom can round scrollHeight 1px above clientHeight on content that fits.
+      if (!hasAllowance && overflow() <= workGroupOverflowAllowance - 1) setAllowance(true);
+      // Content can measure taller with the allowance than without it, so it is checked once
+      // applied; otherwise each resize it causes would undo it and the list would never settle.
+      if (hasAllowance && overflow() > 1) setAllowance(false);
       updateScrollFades();
     };
     updateLayout();
@@ -390,9 +399,7 @@ function ExpandedWorkGroupEntries({
           aria-label={gt`Tool calls`}
           data-tool-group-scroll
           style={{
-            maxHeight: `calc(min(18rem, 50dvh) + ${
-              expandedContentHeight + (fitsWithAllowance ? workGroupOverflowAllowance : 0)
-            }px)`,
+            maxHeight: `calc(min(18rem, 50dvh) + ${expandedContentHeight}px + var(${workGroupOverflowAllowanceVar}, 0px))`,
           }}
           className={cn(
             "scrollbar-gutter-stable scroll-py-6 -me-(--chat-lane-reach) overflow-x-hidden rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70",
@@ -539,6 +546,11 @@ export function WorkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind: 
         />
       ) : setupRows ? (
         <div className="flex min-w-0 flex-col gap-1 pt-2">{setupRows}</div>
+      ) : null}
+      {window && window.viewedImages.length > 0 ? (
+        <div className="pt-2">
+          <ViewedImagesStrip images={window.viewedImages} />
+        </div>
       ) : null}
     </div>
   );
@@ -1264,7 +1276,9 @@ function WorkingWindowView({
         aria-label={gt`Work history`}
         className={cn(
           // The gap under the bar sits inside the window, so its fade reaches the hairline.
-          "flex min-w-0 flex-col justify-end gap-1 overflow-clip pt-2 transition-[height] duration-200 ease-out motion-reduce:transition-none",
+          // The collapsed window keeps the gap inside its own scroller instead.
+          "flex min-w-0 flex-col justify-end gap-1 overflow-clip transition-[height] duration-200 ease-out motion-reduce:transition-none",
+          history !== null && "pt-2",
           open
             ? "[height:calc-size(auto,size)]"
             : "[height:calc-size(auto,min(size,220px))] not-supports-[height:calc-size(auto,size)]:max-h-[220px]",
@@ -1384,10 +1398,10 @@ function CollapsedWorkingWindow({
   }, [start]);
 
   return (
-    <div className="relative min-h-0 min-w-0 shrink-0">
+    <div className="working-window-scroll-fade relative min-h-0 min-w-0 shrink-0">
       <ScrollArea
         ref={rootRef}
-        className="h-auto max-h-[212px]"
+        className="h-auto max-h-[220px]"
         scrollFade
         scrollFadePadding={false}
         chainVerticalScroll
@@ -1401,7 +1415,7 @@ function CollapsedWorkingWindow({
           if (atEnd) setStart(Math.max(start, items.length - WORKING_WINDOW_TAIL));
         }}
       >
-        <div ref={contentRef} className="flex min-w-0 flex-col gap-1">
+        <div ref={contentRef} className="flex min-w-0 flex-col gap-1 pt-2">
           {leading}
           {start > 0 ? (
             <div

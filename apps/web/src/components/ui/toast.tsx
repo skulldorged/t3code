@@ -51,10 +51,10 @@ export type ThreadToastData = {
   }>;
   secondaryActionProps?: ComponentPropsWithoutRef<"button">;
   secondaryActionVariant?: ButtonVariant;
-  /** The description is written for the user and must be read whole, so long errors keep it unclamped. */
-  fullDescription?: boolean;
   /** Full-width block under the text, such as a command well. */
   body?: ReactNode;
+  /** The description is written for the user and must be read whole, so long errors keep it unclamped. */
+  fullDescription?: boolean;
   expandableContent?: ReactNode;
   expandableLabels?: { expand?: string; collapse?: string };
   expandableDescriptionTrigger?: boolean;
@@ -659,7 +659,7 @@ function Toasts({ position }: { position: ToastPosition }) {
           return (
             <Toast.Root
               className={cn(
-                "surface-popover kbd-in-popover absolute z-[calc(9999-var(--toast-index))] w-full overflow-visible select-none rounded-card text-popover-foreground [transition:transform_.5s_cubic-bezier(.22,1,.36,1),opacity_.5s,height_.15s]",
+                "surface-popover kbd-in-popover absolute z-[calc(9999-var(--toast-index))] w-full overflow-visible select-none rounded-card text-popover-foreground [transition:transform_.5s_cubic-bezier(.22,1,.36,1),opacity_.5s,height_.15s] motion-reduce:transition-none",
                 // Notices are wider than toasts and grow left from the stack's edge.
                 toast.data?.variant === "notification" &&
                   "w-105 max-w-[calc(100vw-var(--toast-inset)*2)] rounded-pane",

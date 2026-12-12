@@ -1,4 +1,5 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { type FileTabMode, useRightPanelStore } from "~/rightPanelStore";
 import { DownloadIcon, CopyIcon, CheckIcon } from "lucide-react";
 import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
 import { m } from "~/i18n/messages";
@@ -72,7 +73,6 @@ import {
   type RefObject,
 } from "react";
 import { useLayoutStore } from "~/layout/layoutStore";
-import { type FileTabMode, useRightPanelStore } from "~/rightPanelStore";
 
 import { isBrowserPreviewFile, openFileInPreview } from "~/browser/openFileInPreview";
 import { useAssetUrlRefresh, useAssetUrlState } from "~/assets/assetUrls";
@@ -1604,9 +1604,9 @@ function FilePreviewPanelContent({
   const revealKey = `${relativePath ?? ""}:${revealRequestId}`;
   const [browsingRevealKey, setBrowsingRevealKey] = useState<string | null>(null);
   const browsingFiles = browsingRevealKey === revealKey;
-  const openFileFromSurface = (path: string) => {
+  const openFileFromSurface = (path: string, tabMode?: FileTabMode) => {
     setBrowsingRevealKey(null);
-    onOpenFile(path);
+    onOpenFile(path, tabMode);
   };
   const isMarkdown = previewPath ? isMarkdownPreviewFile(previewPath) : false;
   const isMermaid = previewPath !== null && /\.(mmd|mermaid)$/i.test(previewPath);

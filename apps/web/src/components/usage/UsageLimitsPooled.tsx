@@ -750,7 +750,7 @@ function ExternalUsageInfo({ link }: { readonly link: ExternalUsageLink }) {
         padding="compact"
         aria-label={link.label}
       >
-        <div className="flex flex-col items-start gap-1.5 text-xs">
+        <div className="flex flex-col items-start gap-1.5 text-meta">
           <p className="text-foreground">
             <ExternalUsageMessage link={link} />
           </p>
@@ -780,8 +780,8 @@ function PoolSection({
   return (
     // The heading row and its 8px gap match the settings sections; the cards keep 10px.
     <section className="flex flex-col gap-2">
-      <div className="flex min-h-7 items-center gap-1">
-        <h2 className="flex items-center gap-2 text-label text-foreground">
+      <div className="flex items-center gap-1">
+        <h2 className="flex min-h-7 items-center gap-2 text-label text-foreground">
           <ProviderInstanceIcon
             driverKind={pool.driver}
             displayName={label}
@@ -931,7 +931,7 @@ export function UsageLimitsPooled({
               <OpenAI className="size-5 shrink-0" aria-hidden="true" />
             ) : null}
             <div className="min-w-0 space-y-1">
-              <h2 className="text-sm font-medium">{link.label}</h2>
+              <h2 className="text-label">{link.label}</h2>
               <p className="text-caption break-words text-muted-foreground">
                 {link.accounts.join(", ")}
               </p>

@@ -217,10 +217,6 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
 
   const selectOptionFromShortcut = useEffectEvent(handleOptionSelection);
   const backgroundThread = use(BackgroundThreadContext);
-  const shortcutOptionCount =
-    activeQuestion && !responseDisabled && !isCollapsed && !backgroundThread
-      ? Math.min(activeQuestion.options.length + (canWriteAnswer ? 1 : 0), 9)
-      : 0;
   const handleWriteAnswer = () => {
     if (responseDisabled) return;
     if (autoAdvanceTimerRef.current !== null) {
@@ -234,6 +230,10 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
     event.preventDefault();
     handleWriteAnswer();
   });
+  const shortcutOptionCount =
+    activeQuestion && !responseDisabled && !isCollapsed && !backgroundThread
+      ? Math.min(activeQuestion.options.length + (canWriteAnswer ? 1 : 0), 9)
+      : 0;
   const answerBoxFocused = useSyncExternalStore(subscribeToDocumentFocus, isAnswerBoxFocused);
   const shortcutBadgePrefix =
     shortcutOptionCount > 0 && answerBoxFocused
@@ -506,7 +506,6 @@ function QuestionOptionRow({
   multiSelect: boolean;
   selected: boolean;
   shortcutKey: number | null;
-  /** Modifier hint shown before the digit while focus is in the answer box. */
   shortcutPrefix: string;
   disabled: boolean;
   onSelect: () => void;
@@ -514,7 +513,9 @@ function QuestionOptionRow({
   const className = cn(
     textAlign,
     "group flex w-full items-center gap-2.5 rounded-row px-2.5 py-2 text-foreground outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-    selected ? "bg-selection-neutral" : "bg-transparent hover:surface-ghost-hover",
+    selected
+      ? "bg-selection-neutral forced-colors:outline-solid forced-colors:outline-2 forced-colors:-outline-offset-2"
+      : "bg-transparent hover:surface-ghost-hover",
     disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
   );
   return (

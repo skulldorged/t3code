@@ -1,4 +1,4 @@
-import { useAuth } from "../../cloud/auth";
+import { useAuth } from "@clerk/react";
 import { useAtomValue } from "@effect/atom-react";
 import type {
   AgentSessionProjectCandidate,
@@ -55,6 +55,7 @@ import { workspaceAreaProps } from "../../lib/workspaceFocus";
 import { retryClerkLoad, useClerkLoadFailed } from "../clerk/clerkLoadFailure";
 import { useT3ConnectAuthPrompt } from "../clerk/useT3ConnectAuthPrompt";
 import { completeOnboarding } from "../../onboarding/firstRun";
+import { OnboardingAgentRow } from "./OnboardingAgentRow";
 import {
   groupOnboardingProjects,
   partitionOnboardingProjects,
@@ -119,7 +120,6 @@ import {
 } from "./WelcomeAgentSetup";
 import { ACPRegistryIcon } from "../Icons";
 import { Button, InlineButton } from "../ui/button";
-import { OnboardingAgentRow } from "./OnboardingAgentRow";
 import { Checkbox } from "../ui/checkbox";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
 import { QRCodeSvg } from "../ui/qr-code";
@@ -319,32 +319,31 @@ export function WelcomePage({
               onImportSourceEnabled={() => scans[0]?.refresh()}
             />
             {projectsOpen ? (
-              <div className="mt-4 space-y-4">
-                <div id={`projects:${environmentId}`}>
-                  {scanRequested ? (
-                    <ProjectsSection
-                      environmentId={environmentId}
-                      scan={scans[0]}
-                      projectImport={projectImport}
-                      isImporting={isImporting}
-                      initiallyReviewing={reviewProjects}
-                    />
-                  ) : (
-                    <FindProjectsSection
-                      environmentId={environmentId}
-                      disabled={isImporting}
-                      onFind={() => setScanRequested(true)}
-                    />
-                  )}
-                </div>
-                {showPhone ? <PhoneSection environmentId={environmentId} /> : null}
+              <div id={`projects:${environmentId}`}>
+                {scanRequested ? (
+                  <ProjectsSection
+                    environmentId={environmentId}
+                    scan={scans[0]}
+                    projectImport={projectImport}
+                    isImporting={isImporting}
+                    initiallyReviewing={reviewProjects}
+                  />
+                ) : (
+                  <FindProjectsSection
+                    environmentId={environmentId}
+                    disabled={isImporting}
+                    onFind={() => setScanRequested(true)}
+                  />
+                )}
               </div>
             ) : null}
+            {projectsOpen && showPhone ? <PhoneSection environmentId={environmentId} /> : null}
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
               {projectsOpen ? (
                 <span />
               ) : (
-                <span className="text-body text-dim-foreground">
+                <span className="text-body text-muted-foreground/60">
+                  {/* oxlint-disable-next-line t3code/no-dot-separated-text -- Main's translated Welcome status string, asserted by WelcomePage test. */}
                   {gt`Projects · after your first agent is ready`}
                 </span>
               )}
@@ -414,7 +413,7 @@ function WelcomeHeadline({
         ];
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-title [--type-title:1.5rem] text-foreground">
+      <h1 className="text-title [--type-title:1.5rem] tracking-tight text-foreground">
         {bright} <span className="text-muted-foreground">{muted}</span>
       </h1>
       {action}
@@ -759,7 +758,7 @@ function AgentsSection({
           ) : null
         }
       />
-      <div className="mt-8">
+      <div className="mt-8 space-y-4">
         <WelcomeSection title={gt`Agents`}>
           {firstClass.map((provider) => (
             <SetupAgentRow
@@ -822,7 +821,7 @@ function AgentsSection({
               <ChevronDownIcon className="ml-auto size-4 text-muted-foreground group-data-panel-open:rotate-180" />
             </CollapsibleTrigger>
             <CollapsiblePanel>
-              <div className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
                 {available.map((provider) => (
                   <AgentRow
                     key={provider.instanceId}
@@ -1372,6 +1371,7 @@ function AgentRow({
   readonly compact?: boolean;
 }) {
   const messages = useMessages();
+  const name = agentName(provider);
   const brokenMessage = isBrokenVersion(provider)
     ? (provider.compatibilityAdvisory?.message ?? null)
     : null;
@@ -1384,6 +1384,34 @@ function AgentRow({
           provider.message ??
           getProviderSummary(provider, messages).headline)
         : (brokenMessage ?? getProviderSummary(provider, messages).headline);
+  if (!compact)
+    return (
+      <OnboardingAgentRow
+        icon={
+          <ProviderInstanceIcon
+            driverKind={provider.driver}
+            displayName={name}
+            iconClassName="size-4.5"
+          />
+        }
+        title={name}
+        description={detail}
+        control={
+          state === "ready" ? (
+            <span className="inline-flex items-center gap-1.5 text-meta text-success-foreground">
+              <CheckIcon className="size-3.5" />
+              <T context="agent status">Ready</T>
+            </span>
+          ) : state === "checking" ? (
+            <span className="text-meta text-muted-foreground">
+              <T>Checking…</T>
+            </span>
+          ) : (
+            action
+          )
+        }
+      />
+    );
   return (
     <AgentRowLayout
       provider={provider}

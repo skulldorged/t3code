@@ -240,8 +240,10 @@ const MarkdownText = memo(function MarkdownText(props: {
   const styleJson = markdownStyleJson(theme, m, typography, "plain", props.variant);
   const linkColor = fileLinkColor(theme);
   const preparedText = markdownWithMultilineFileLinks(markdownWithHtmlImages(props.text));
-  const extraLinksJson = props.linksJson ?? "";
-  const linkMenusJson = props.linkMenusJson ?? "";
+  const linksJson = joinLinksJson(
+    props.linksJson ?? "",
+    markdownLinksJson(preparedText, linkColor),
+  );
   const { onLinkPress, onLinkMenuAction, onImagePress, onTaskListItemPress, onBlockSlotsLayout } =
     props;
   const imagePress = onImagePress ?? onLinkPress;
@@ -286,42 +288,37 @@ const MarkdownText = memo(function MarkdownText(props: {
   const renderCellMarkdown = useCallback(
     (cellMarkdown: string, isHeader: boolean, alignment: MarkdownTableAlignment) => (
       <NativeMarkdown
-        styleJson={markdownStyleJson(
-          theme,
-          m,
-          typography,
-          {
-            mode: "table-cell",
-            isHeader,
-            alignment,
-          },
-          props.variant,
-        )}
-        linksJson={joinLinksJson(extraLinksJson, markdownLinksJson(cellMarkdown, linkColor))}
-        linkMenusJson={linkMenusJson}
+        styleJson={markdownStyleJson(theme, m, typography, {
+          mode: "table-cell",
+          isHeader,
+          alignment,
+        })}
+        linksJson={markdownLinksJson(cellMarkdown, linkColor)}
         blockSlotsJson=""
         markdown={cellMarkdown}
         streaming={false}
         ref={bind}
       />
     ),
-    [theme, m, typography, props.variant, extraLinksJson, linkColor, linkMenusJson, bind],
+    [theme, m, typography, linkColor, bind],
   );
-  const isUserBubble = props.variant === "userBubble";
   const hasBlockSlots = (props.blockSlotsJson ?? "").length > 0;
-  const segments = hasBlockSlots || isUserBubble ? null : splitMarkdownSurfaceBlocks(preparedText);
+  const segments =
+    hasBlockSlots || props.variant === "userBubble"
+      ? null
+      : splitMarkdownSurfaceBlocks(preparedText);
   const hasFramedSurface =
     segments !== null && segments.some((segment) => segment.kind !== "markdown");
   if (!hasFramedSurface) {
     return (
       <NativeMarkdown
         styleJson={styleJson}
-        linksJson={joinLinksJson(extraLinksJson, markdownLinksJson(preparedText, linkColor))}
-        linkMenusJson={linkMenusJson}
-        hugsContent={isUserBubble}
+        linksJson={linksJson}
+        linkMenusJson={props.linkMenusJson ?? ""}
+        hugsContent={props.variant === "userBubble"}
         // apps/mobile's `preserveSoftBreaks`: a line break the user typed stays a line break.
-        preserveSoftBreaks={isUserBubble}
-        literalMath={isUserBubble}
+        preserveSoftBreaks={props.variant === "userBubble"}
+        literalMath={props.variant === "userBubble"}
         blockSlotsJson={props.blockSlotsJson ?? ""}
         markdown={preparedText}
         streaming={props.streaming ?? false}
@@ -329,14 +326,8 @@ const MarkdownText = memo(function MarkdownText(props: {
       />
     );
   }
-  const framedTableStyleJson = markdownStyleJson(
-    theme,
-    m,
-    typography,
-    "framed-table",
-    props.variant,
-  );
-  const framedCodeStyleJson = markdownStyleJson(theme, m, typography, "framed-code", props.variant);
+  const framedTableStyleJson = markdownStyleJson(theme, m, typography, "framed-table");
+  const framedCodeStyleJson = markdownStyleJson(theme, m, typography, "framed-code");
   return (
     <View layout={PARTS_LAYOUT}>
       {segments.map((segment, index) => {
@@ -362,11 +353,7 @@ const MarkdownText = memo(function MarkdownText(props: {
             >
               <NativeMarkdown
                 styleJson={framedTableStyleJson}
-                linksJson={joinLinksJson(
-                  extraLinksJson,
-                  markdownLinksJson(segment.text, linkColor),
-                )}
-                linkMenusJson={linkMenusJson}
+                linksJson={markdownLinksJson(segment.text, linkColor)}
                 blockSlotsJson=""
                 markdown={segment.text}
                 streaming={props.streaming === true && isLast}
@@ -398,8 +385,7 @@ const MarkdownText = memo(function MarkdownText(props: {
           <View key={`md:${segment.line}`}>
             <NativeMarkdown
               styleJson={styleJson}
-              linksJson={joinLinksJson(extraLinksJson, markdownLinksJson(segment.text, linkColor))}
-              linkMenusJson={linkMenusJson}
+              linksJson={markdownLinksJson(segment.text, linkColor)}
               blockSlotsJson=""
               markdown={segment.text}
               streaming={props.streaming === true && isLast}

@@ -370,6 +370,7 @@ describe("pullRequestProjectChoices", () => {
       "",
       new Set(),
       undefined,
+      undefined,
       refs,
     );
     expect(filtered.map((row) => row.number)).toEqual([1]);
@@ -386,6 +387,7 @@ describe("pullRequestProjectChoices", () => {
       {},
       "",
       new Set(),
+      undefined,
       undefined,
       fallbackRefs,
     );

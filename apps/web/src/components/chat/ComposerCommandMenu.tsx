@@ -437,10 +437,7 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
                   },
                   {
                     keys: [<CornerDownLeftIcon key="enter" />],
-                    label:
-                      props.triggerKind === "slash-command"
-                        ? gt({ context: "verb, runs the highlighted command" })`Run`
-                        : gt({ context: "verb, inserts the highlighted item" })`Insert`,
+                    label: gt`Select`,
                   },
                   { keys: ["esc"], label: gt`Close` },
                 ]
@@ -559,10 +556,7 @@ function ActiveComposerItemDescription(props: {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the rendered description so only cut-off text gets a tooltip
   useLayoutEffect(() => {
     const description = descriptionRef.current;
-    if (!description) {
-      setDescriptionTruncated(false);
-      return;
-    }
+    if (!description) return;
     const measure = () =>
       setDescriptionTruncated(description.scrollWidth > description.clientWidth);
     measure();

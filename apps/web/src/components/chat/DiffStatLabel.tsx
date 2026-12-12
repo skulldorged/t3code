@@ -75,13 +75,14 @@ function diffStatBlocks(additions: number, deletions: number): DiffBlock[] {
   );
 }
 
+const fullCount = new Intl.NumberFormat("en-US");
+
 /** The working bar and turn fold diff: full counts with separators and five blocks. */
 export const DiffStatBlocks = memo(function DiffStatBlocks(props: {
   additions: number;
   deletions: number;
 }) {
   const gt = useGT();
-  const fullCount = new Intl.NumberFormat(useFormattingLocale());
   const { additions, deletions } = props;
   return (
     <span

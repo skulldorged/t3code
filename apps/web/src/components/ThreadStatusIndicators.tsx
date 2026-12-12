@@ -43,12 +43,14 @@ import {
   type ReactNode,
 } from "react";
 import { cn } from "../lib/utils";
+import { textDirection } from "../textDirection";
 import {
   preloadPullRequestDetailPanel,
   preloadThreadPullRequestsPanel,
 } from "./chat/rightPanelSurfacePreload";
 import { Button } from "./ui/button";
 import { revealThreadTerminal } from "../lib/revealThreadTerminal";
+import { preloadThreadTerminalDrawer } from "./ThreadTerminalSurfaces";
 
 import { useEnvironmentQuery } from "../state/query";
 import {
@@ -791,8 +793,8 @@ export function ThreadLinkedIssueBadgeControl({
   issues,
   liveStatus = true,
   onOpenList,
-  onActivate,
   openWith,
+  appearance,
   side,
 }: {
   render: ReactElement<{ render?: useRender.RenderProp }>;
@@ -802,10 +804,9 @@ export function ThreadLinkedIssueBadgeControl({
   /** When false, the badge renders from `issues` without the live state lookup. */
   liveStatus?: boolean | undefined;
   onOpenList: () => void;
-  /** Runs after a row click already opened the issue panel; the sidebar activates its thread then. */
-  onActivate?: (() => void) | undefined;
-  /** Wraps opening an issue from a row, for rows that must first show their thread. */
+  /** Runs the open itself, for a caller that must show the thread first. */
   openWith?: ((open: () => void) => void) | undefined;
+  appearance?: ThreadPullRequestBadgeAppearance | undefined;
   side?: ThreadLinkBadgeSide | undefined;
 }) {
   const gt = useGT();
@@ -846,8 +847,8 @@ export function ThreadLinkedIssueBadgeControl({
       Icon={issueStatus?.Icon ?? IssueGlyph.issue}
       toneClassName={issueStatus?.toneClassName ?? "text-muted-foreground"}
       text={issueCount === 1 ? firstIssue.displayKey.replace(/^#/, "") : `+${issueCount}`}
-      appearance="number"
-      textClassName="text-secondary-label"
+      appearance={appearance}
+      textClassName={appearance === "number" ? "text-secondary-label" : undefined}
       capText={false}
       side={side}
     >
@@ -856,16 +857,7 @@ export function ThreadLinkedIssueBadgeControl({
         threadRef={threadRef}
         variant="mini"
         mountScope="sidebar-tooltip"
-        {...(openWith
-          ? { openWith }
-          : onActivate
-            ? {
-                openWith: (open: () => void) => {
-                  open();
-                  onActivate();
-                },
-              }
-            : {})}
+        {...(openWith ? { openWith } : {})}
       />
       <LinkedItemsOverflow
         hidden={issueCount - LINKED_ITEMS_PREVIEW_LIMIT}
@@ -1054,7 +1046,9 @@ export function ThreadPullRequestMiniListItem({
       <span className="shrink-0 font-mono tabular-nums text-foreground">
         {keyLabel ?? `#${number}`}
       </span>
-      <span className="min-w-0 truncate text-muted-foreground">{title}</span>
+      <span className="min-w-0 truncate text-muted-foreground" dir={textDirection(title)}>
+        {title}
+      </span>
     </>
   );
   return (
@@ -1126,7 +1120,9 @@ function PrStatusTooltipContent({ status }: { status: PrStatusIndicator }) {
     <span className="flex max-w-[min(34rem,calc(100vw-2rem))] items-stretch overflow-hidden whitespace-nowrap">
       <span className="shrink-0 pr-2 font-medium">{status.tooltipLead}</span>
       <span className="min-h-4 shrink-0 border-border/70 border-l" aria-hidden="true" />
-      <span className="min-w-0 truncate pl-2">{status.tooltipTitle}</span>
+      <span className="min-w-0 truncate pl-2" dir={textDirection(status.tooltipTitle)}>
+        {status.tooltipTitle}
+      </span>
     </span>
   );
 }
@@ -1225,6 +1221,8 @@ export function ThreadTerminalStatusButton({
           size="icon-micro"
           aria-label={label}
           data-testid={`sidebar-terminal-status-${threadRef.threadId}`}
+          onPointerEnter={preloadThreadTerminalDrawer}
+          onFocus={preloadThreadTerminalDrawer}
           onPointerDown={(event) => event.stopPropagation()}
           onKeyDown={(event) => event.stopPropagation()}
           onClick={(event) => {

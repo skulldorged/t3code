@@ -20,6 +20,7 @@ export {
   matchesKeybindingShortcutModifiers,
   normalizeEventKey,
   resolveEventKeys,
+  shiftedBracketKey,
   shortcutKeyFromEvent,
   type ShortcutEventLike,
   type ShortcutModifierStateLike,
@@ -474,6 +475,25 @@ export function compileResolvedKeybindingsConfig(
 
 export const DEFAULT_RESOLVED_KEYBINDINGS = compileResolvedKeybindingsConfig(DEFAULT_KEYBINDINGS);
 
+/**
+ * Former defaults that a newer default took over. Startup backfill wrote
+ * them into keybindings.json, where they would outrank the new default, so
+ * the server drops an exact copy of one on startup (a rule the user changed
+ * in any way stays).
+ */
+export const RETIRED_DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
+  // Without !assistantSelection a saved copy outranks cite on a selected passage.
+  { key: "mod+shift+l", command: "composer.previousWorktree", when: "!terminalFocus" },
+  // cmd+D toggles the diff again, as on main; a new pane right moved to cmd+\.
+  { key: "mod+d", command: "layout.splitRight", when: "!terminalFocus" },
+  // cmd+W closes the focused tab, the side pane's surface first.
+  { key: "mod+w", command: "rightPanel.close", when: "!terminalFocus" },
+  // cmd+T opens a new tab in the focused pane; surfaces are ordinary tabs now.
+  { key: "mod+t", command: "rightPanel.new", when: "rightPanelOpen && !terminalFocus" },
+];
+
+const retiredResolvedKeybindings = compileResolvedKeybindingsConfig(RETIRED_DEFAULT_KEYBINDINGS);
+
 /** Compiled defaults digest gating overrides-only wire keybindings; mismatches fall back to full rules. */
 export const KEYBINDINGS_DEFAULTS_DIGEST = canonicalJsonDigest({
   maxCount: MAX_KEYBINDINGS_COUNT,
@@ -502,25 +522,6 @@ export function resolveShortcutForComposerModifier(
   }
   return shortcut;
 }
-
-/**
- * Former defaults that a newer default took over. Startup backfill wrote
- * them into keybindings.json, where they would outrank the new default, so
- * the server drops an exact copy of one on startup (a rule the user changed
- * in any way stays).
- */
-export const RETIRED_DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
-  // Without !assistantSelection a saved copy outranks cite on a selected passage.
-  { key: "mod+shift+l", command: "composer.previousWorktree", when: "!terminalFocus" },
-  // cmd+D toggles the diff again, as on main; a new pane right moved to cmd+\.
-  { key: "mod+d", command: "layout.splitRight", when: "!terminalFocus" },
-  // cmd+W closes the focused tab, the side pane's surface first.
-  { key: "mod+w", command: "rightPanel.close", when: "!terminalFocus" },
-  // cmd+T opens a new tab in the focused pane; surfaces are ordinary tabs now.
-  { key: "mod+t", command: "rightPanel.new", when: "rightPanelOpen && !terminalFocus" },
-];
-
-const retiredResolvedKeybindings = compileResolvedKeybindingsConfig(RETIRED_DEFAULT_KEYBINDINGS);
 
 function sameWhenAst(
   left: KeybindingWhenNode | undefined,

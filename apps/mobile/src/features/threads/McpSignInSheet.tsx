@@ -48,8 +48,7 @@ export function McpSignInSheet(props: {
   const gt = useGT();
   const m = useMessages();
   const insets = useSafeAreaInsets();
-  const { server } = props.target;
-  const displayServer = formatMcpServerDisplayName(server);
+  const displayServer = formatMcpServerDisplayName(props.target.server);
   const start = useAtomCommand(threadEnvironment.mcpSignInStart, {
     label: "start MCP sign-in",
     reportFailure: false,
@@ -65,7 +64,10 @@ export function McpSignInSheet(props: {
   const dismissedServers = settings?.dismissedMcpSignIns;
   // A server T3 gives agents is switched in Settings; the agent's own one is turned off.
   // Codex config overrides split keys on every dot, so a dotted name cannot be turned off there.
-  const ownServer = settings != null && !isT3McpServer(settings, server) && !server.includes(".");
+  const ownServer =
+    settings != null &&
+    !isT3McpServer(settings, props.target.server) &&
+    !props.target.server.includes(".");
   const updateSettings = useAtomCommand(serverEnvironment.updateSettings, {
     label: "stop MCP sign-in notices",
     reportFailure: false,
@@ -203,7 +205,7 @@ export function McpSignInSheet(props: {
               const result = await writeAgentMcpServerOff(
                 props.environmentId,
                 settings.disabledAgentMcpServers,
-                { server, off: true },
+                { server: props.target.server, off: true },
                 (disabledAgentMcpServers) =>
                   updateSettings({
                     environmentId: props.environmentId,
@@ -217,7 +219,9 @@ export function McpSignInSheet(props: {
             }}
             fullWidth
           />
-        ) : canDismiss && dismissedServers !== undefined && !dismissedServers.includes(server) ? (
+        ) : canDismiss &&
+          dismissedServers !== undefined &&
+          !dismissedServers.includes(props.target.server) ? (
           <Button
             label={gt`Don't ask again`}
             tone="secondary"

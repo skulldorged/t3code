@@ -1,3 +1,4 @@
+import { textDirection } from "~/textDirection";
 import {
   parsePullRequestAnchor,
   pullRequestAnchorMatchesUrl,
@@ -18,6 +19,7 @@ import {
   PullRequestCheckoutMenuItems,
   PullRequestFinishedMenuItems,
   PullRequestResolveConflictsButton,
+  PullRequestApproveAction,
   PullRequestPrimaryAction,
   PullRequestPrimaryActionMenu,
   PullRequestStateBadge,
@@ -26,9 +28,8 @@ import { PullRequestActionsMenu } from "./PullRequestActionsMenu";
 import { normalizeThreadPullRequestKey } from "@t3tools/client-runtime/thread-pull-requests";
 import { pullRequestCopyTarget } from "@t3tools/client-runtime/thread-reference";
 import { copyThreadReference } from "~/lib/copyThreadReference";
-import { useLayoutPaneFocusedRef } from "../../layout/layoutPaneContext";
+import { usePaneCommands } from "../../layout/paneCommands";
 import { openPullRequestWorkspace } from "../../layout/openRules";
-import { useAtomValue } from "@effect/atom-react";
 import { usePullRequestStack } from "~/state/usePullRequestStack";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
@@ -83,8 +84,7 @@ import { usePanelAnimationSettings } from "~/panelAnimations";
 import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { isCommandPaletteOpen } from "~/commandPaletteBus";
-import { resolveShortcutCommand, type ShortcutMatchContext } from "~/keybindings";
-import { primaryServerKeybindingsAtom } from "~/state/server";
+import type { ShortcutMatchContext } from "~/keybindings";
 import {
   prepareDraftCheckout,
   usePullRequestDefaultMergeMethodResolver,
@@ -156,6 +156,8 @@ import {
   checkoutFailureDescription,
   mergeHeadPin,
   seenPullRequestHead,
+  latestPullRequestReviewOutcomes,
+  resolvePullRequestViewerReview,
   readableFailure,
   pullRequestReferenceHostTarget,
   resolvePullRequestReferenceHost,
@@ -603,7 +605,9 @@ export function PullRequestDetailPanel({
   const tabIntentTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- A rest timer still pending when the panel unmounts must not read for a closed panel.
   useEffect(() => () => clearTimeout(tabIntentTimer.current), []);
-  const intendTab = (item: PullRequestDetailTab) => {
+  // Scoped to the pull request key so query updates keep tab handlers stable
+  // while a pending hover timer still targets the pull request that started it.
+  const handleTabIntent = (item: PullRequestDetailTab) => {
     if (pullRequestTabUsesActivity(item)) setActivityIntentKey(pullRequestKey);
     if (item !== "code") return;
     void loadCodeTab();
@@ -674,7 +678,6 @@ export function PullRequestDetailPanel({
   const terminology = sourceControlClients.get(
     handoffSummary?.provider ?? listEntry?.provider ?? referenceHost.provider,
   ).changeRequest;
-  const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const { copyToClipboard: copyReference } = useCopyToClipboard<string>({
     target: {
       target: `${terminology.singular} reference`,
@@ -702,53 +705,46 @@ export function PullRequestDetailPanel({
         description: error.message,
       }),
   });
-  const paneFocusedRef = useLayoutPaneFocusedRef();
-  const copyFromShortcut = useEffectEvent((event: KeyboardEvent) => {
-    if (!paneFocusedRef.current) return;
-    if (
-      !shortcutsEnabled ||
-      backgroundThread ||
-      event.defaultPrevented ||
-      isCommandPaletteOpen() ||
-      (event.target instanceof Element && event.target.closest("[data-keybinding-capture]"))
-    )
-      return;
-    const command = resolveShortcutCommand(event, keybindings, {
-      context: getShortcutContext(),
-    });
-    const url = handoffSummary?.url ?? referenceHost.url;
-    if (command === "thread.copyReference" && url) {
-      event.preventDefault();
-      event.stopPropagation();
-      if (!event.repeat)
-        void copyThreadReference(pullRequestCopyTarget(url, terminology.shortLabel, m));
-      return;
-    }
-    if (command !== "pullRequest.copyNumber") return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (!event.repeat)
-      copyReference(
-        `#${reference.number}`,
-        m(
-          msg`Failed to copy ${select(
-            { term: changeRequestTermKind(terminology) },
-            {
-              mr: "MR",
-              cr: "change request",
-              other: "PR",
+  const copyUrl = handoffSummary?.url ?? referenceHost.url;
+  usePaneCommands(
+    {
+      ...(copyUrl
+        ? {
+            "thread.copyReference": (event: KeyboardEvent) => {
+              if (isCommandPaletteOpen()) return false;
+              event.preventDefault();
+              event.stopPropagation();
+              if (!event.repeat)
+                void copyThreadReference(pullRequestCopyTarget(copyUrl, terminology.shortLabel, m));
             },
-          )} number`,
-        ),
-      );
-  });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window keydown capture listener for the copy-number and copy-link shortcuts
-  useEffect(() => {
-    if (!shortcutsEnabled || backgroundThread) return;
-    const onKeyDown = (event: KeyboardEvent) => copyFromShortcut(event);
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [backgroundThread, shortcutsEnabled]);
+          }
+        : {}),
+      "pullRequest.copyNumber": (event) => {
+        if (isCommandPaletteOpen()) return false;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.repeat)
+          copyReference(
+            `#${reference.number}`,
+            m(
+              msg`Failed to copy ${select(
+                { term: changeRequestTermKind(terminology) },
+                {
+                  mr: "MR",
+                  cr: "change request",
+                  other: "PR",
+                },
+              )} number`,
+            ),
+          );
+      },
+    },
+    {
+      enabled: shortcutsEnabled && !backgroundThread,
+      capture: true,
+      context: getShortcutContext,
+    },
+  );
   const autoMergeKey = `${pullRequestKey}:${detail?.autoMergeMethod ?? ""}`;
   const [seenAutoMergeKey, setSeenAutoMergeKey] = useState<string | null>(null);
   if (seenAutoMergeKey !== autoMergeKey) {
@@ -1604,9 +1600,12 @@ export function PullRequestDetailPanel({
   const conflicting = isPullRequestConflicting(detail);
   const autoMergeArmed = detail?.state === "open" && detail.autoMergeEnabled === true;
   const armedMergeMethod = detail?.autoMergeMethod;
-  const armedAutoMergeLabel = armedMergeMethod
-    ? resolve(AUTO_MERGE_LABELS[armedMergeMethod])
-    : gt`Auto-merge`;
+  const queue = detail?.mergeQueue;
+  const armedAutoMergeLabel = queue
+    ? gt`Queued (#${{ position: queue.position }}, ${select({ state: queue.state }, { queued: "waiting", mergeable: "ready to merge", unmergeable: "cannot merge", locked: "locked", other: "awaiting checks" })})`
+    : armedMergeMethod
+      ? resolve(AUTO_MERGE_LABELS[armedMergeMethod])
+      : gt`Auto-merge`;
   const workflowApprovalsRequired =
     detail?.state === "open" ? (detail.workflowApprovalsRequired ?? 0) : 0;
   const freshness = detail === null ? null : resolveBaseFreshness(detail);
@@ -1627,6 +1626,24 @@ export function PullRequestDetailPanel({
       ? "pending"
       : latestChecksState;
   const checksStale = checksState !== detailChecksState;
+  const reviewOutcomes =
+    detail && activity !== null && !detail.commentsTruncated
+      ? latestPullRequestReviewOutcomes(detail.comments, detail.commits)
+      : null;
+  // Without full verdict history, an existing approval would read as missing or a stale one as current.
+  const viewerReview =
+    detail && reviewOutcomes !== null && !hostClient?.omitsReviewVerdicts
+      ? resolvePullRequestViewerReview({
+          viewer: detail.viewer,
+          author: detail.author,
+          state: detail.state,
+          isDraft: detail.isDraft,
+          canApprove:
+            detail.capabilities.review.verdicts.includes("approve") &&
+            detail.viewerPermissions.verdicts.includes("approve"),
+          outcomes: reviewOutcomes,
+        })
+      : null;
   const primaryAction = detail
     ? resolvePullRequestPrimaryControl({
         state: detail.state,
@@ -1655,6 +1672,7 @@ export function PullRequestDetailPanel({
         can("enable-auto-merge") &&
         allowedMergeMethods.length > 0));
   const showsMergeNow =
+    !queue &&
     canMergeSinglePullRequest &&
     detail?.state === "open" &&
     (primaryAction === "enable-auto-merge" || primaryAction === "auto-merge-armed") &&
@@ -1663,6 +1681,7 @@ export function PullRequestDetailPanel({
     !conflicting &&
     allowedMergeMethods.length > 0;
   const showsMergeMethods =
+    !queue &&
     detail?.state === "open" &&
     can("merge") &&
     !detail.isDraft &&
@@ -1741,16 +1760,16 @@ export function PullRequestDetailPanel({
           onSelect: onSelectPullRequest,
           mergeMethod: selectedMergeMethod,
           stale: !nativeStackQuery.isFresh,
-          canMerge: supportsStackActions && can("merge") && allowedMergeMethods.length > 0,
+          canMerge: !queue && supportsStackActions && can("merge") && allowedMergeMethods.length > 0,
           conflictsWith:
             detail.state === "open" && detail.mergeability === "conflicting"
               ? detail.baseBranch
               : null,
           canRebase: supportsStackActions && detail.viewerPermissions.stackRebase === true,
           canAutoMerge:
-            stackAutoMerge && can("enable-auto-merge") && allowedMergeMethods.length > 0,
+            !queue && stackAutoMerge && can("enable-auto-merge") && allowedMergeMethods.length > 0,
           preferAutoMerge: checksState !== null && checksState !== "passing",
-          autoMergeArmed: stackAutoMerge && autoMergeArmed,
+          autoMergeArmed: !queue && stackAutoMerge && autoMergeArmed,
           canCancelAutoMerge: stackAutoMerge && can("disable-auto-merge"),
           onActed: () => {
             refreshDetail();
@@ -2071,6 +2090,25 @@ export function PullRequestDetailPanel({
           ) : null}
         </PullRequestDetailCrumbs>
         <div className="mt-2 mr-3 flex h-6 shrink-0 select-none items-center justify-end gap-1">
+          {viewerReview !== null ? (
+            <PullRequestApproveAction
+              key={pullRequestKey}
+              environmentId={environmentId}
+              reference={reference}
+              pullRequestKey={pullRequestKey}
+              headSha={shownHeadSha}
+              term={changeRequestTermKind(terminology)}
+              viewerReview={viewerReview}
+              reviewsReadAt={activityQuery.dataUpdatedAt}
+              emphasized={
+                !stackOwnsMerge &&
+                primaryAction !== "merge" &&
+                primaryAction !== "enable-auto-merge"
+              }
+              onFinishReview={() => setOpenReviewRequest((count) => count + 1)}
+              onApproved={refreshDetail}
+            />
+          ) : null}
           {detail && context === "page" ? (
             <TooltipProvider delay={150} closeDelay={150} timeout={400}>
               <PullRequestThreadLinks
@@ -2204,7 +2242,10 @@ export function PullRequestDetailPanel({
                 />
                 <SharedTooltipTrigger
                   render={
-                    <span className="min-w-0 flex-1 truncate font-medium text-foreground">
+                    <span
+                      className="min-w-0 flex-1 truncate font-medium text-foreground"
+                      dir={textDirection(detail.title)}
+                    >
                       {detail.title}
                     </span>
                   }
@@ -2337,31 +2378,37 @@ export function PullRequestDetailPanel({
                   ...(tabMotionActive ? { transitionDuration: `${tabMotionMs}ms` } : {}),
                 }}
               />
-              {visibleTabs.map((item) => {
-                const prefetches = item.value === "code" || pullRequestTabUsesActivity(item.value);
-                return (
-                  <Toggle
-                    key={item.value}
-                    value={item.value}
-                    className="@container/pr-tab flex-1"
-                    onPointerEnter={
-                      prefetches
-                        ? () => {
-                            clearTimeout(tabIntentTimer.current);
-                            tabIntentTimer.current = setTimeout(() => intendTab(item.value), 150);
-                          }
-                        : undefined
-                    }
-                    onPointerLeave={
-                      prefetches ? () => clearTimeout(tabIntentTimer.current) : undefined
-                    }
-                    onFocus={prefetches ? () => intendTab(item.value) : undefined}
-                  >
-                    <item.icon aria-hidden className="hidden @max-[4.25em]/pr-tab:block" />
-                    <span className="@max-[4.25em]/pr-tab:sr-only">{item.label}</span>
-                  </Toggle>
-                );
-              })}
+              {visibleTabs.map((item) => (
+                <Toggle
+                  key={item.value}
+                  value={item.value}
+                  className="@container/pr-tab flex-1"
+                  onPointerEnter={
+                    item.value === "code" || pullRequestTabUsesActivity(item.value)
+                      ? () => {
+                          clearTimeout(tabIntentTimer.current);
+                          tabIntentTimer.current = setTimeout(
+                            () => handleTabIntent(item.value),
+                            150,
+                          );
+                        }
+                      : undefined
+                  }
+                  onPointerLeave={
+                    item.value === "code" || pullRequestTabUsesActivity(item.value)
+                      ? () => clearTimeout(tabIntentTimer.current)
+                      : undefined
+                  }
+                  onFocus={
+                    item.value === "code" || pullRequestTabUsesActivity(item.value)
+                      ? () => handleTabIntent(item.value)
+                      : undefined
+                  }
+                >
+                  <item.icon aria-hidden className="hidden @max-[4.25em]/pr-tab:block" />
+                  <span className="@max-[4.25em]/pr-tab:sr-only">{item.label}</span>
+                </Toggle>
+              ))}
             </ToggleGroup>
           </nav>
         ) : null}
