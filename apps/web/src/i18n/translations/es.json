@@ -51,6 +51,11 @@
     ["organization"],
     " no permite comandos de diseño de worktrees de proyectos."
   ],
+  "7f077a6f7a5a8548": [
+    "Prepara el contexto mientras el agente trabaja con ",
+    ["providers"],
+    ". En pruebas con Codex, las pausas pasaron de 7–8 segundos a unos 20 ms. Codex necesita compactación remota v2 y aplica los cambios en el siguiente turno."
+  ],
   "5d32a2f2dc3fa825": "Usar valor predeterminado",
   "9166fb07e13f1ba7": "Cuando vuelvas",
   "6df173423afc9e8e": "Antes de que caduque la caché (beta)",
@@ -8228,13 +8233,21 @@
   "3d32d7cc87a9b89c": "Proceso en ejecución",
   "e26c6e922d1a8753": "El último comando falló",
   "b37ce41edd72b91c": "Terminales",
-  "bd22b36110d6dd8f": ["Nueva terminal (", ["shortcut"], ")"],
-  "455a49ba1fb24aef": "Nueva terminal",
+  "75564189a4660dd1": "Buscar en la terminal",
+  "7ddf4a6c388df5f9": "Individual",
   "8439849a7c713585": "Apiladas",
   "bceed73aed25e9b6": "En paralelo",
-  "fdfcc21ec56c7f4f": "Inactiva",
   "d3b0cba53b777347": ["Cerrar ", ["terminal"], " (", ["shortcut"], ")"],
   "b628586cd575faab": ["Cerrar ", ["terminal"]],
+  "e7a3239dc21174b3": ["Dividir la terminal horizontalmente (máx. ", ["max"], " por grupo)"],
+  "2dabec80d98ce6b2": ["Dividir la terminal horizontalmente (", ["shortcut"], ")"],
+  "aaafb6a4f3355d07": "Dividir la terminal horizontalmente",
+  "129d1cbe6990b980": ["Dividir la terminal verticalmente (máx. ", ["max"], " por grupo)"],
+  "300065c53d4e60d0": ["Dividir la terminal verticalmente (", ["shortcut"], ")"],
+  "e2efa801a5814a3b": "Dividir la terminal verticalmente",
+  "bd22b36110d6dd8f": ["Nueva terminal (", ["shortcut"], ")"],
+  "455a49ba1fb24aef": "Nueva terminal",
+  "fdfcc21ec56c7f4f": "Inactiva",
   "9b1326a11cfe3308": "Aún no hay sesiones de terminal en este hilo.",
   "f49a87f1d9610d58": "Se ejecuta cuando empieza un hilo en un worktree y cuando se restaura su carpeta",
   "98afc858aabb8604": "Se ejecuta cuando se elimina el worktree de un hilo",
@@ -11391,6 +11404,7 @@
     }
   ],
   "55b936e3014e16c8": "Abrir diff",
+  "0a669d9783403000": "Abrir diff",
   "61ec59d311a6d89f": "En cola",
   "faafe7a671300409": "En ejecución",
   "38d6f9a6c39ef905": "Esperando",
@@ -18283,6 +18297,9 @@
   "bb45f1f3e73b1a88": "Mixto",
   "1fdf38562bbcf86e": "Muestra un mensaje siguiente previsto en el cuadro de mensaje vacío tras un turno de Claude o Codex. Tab lo usa. Cada uno es una solicitud extra en caché de tu plan. Requiere Codex 0.165+. Los hilos de Claude se actualizan al reiniciar.",
   "ab8c13ed56c1c28b": "Sugerir el siguiente prompt",
+  "bfe8496c33b2169d": "Compactación en segundo plano",
+  "4674823505f89562": "Los agentes acceden a los servidores MCP HTTP a través de T3 Code, que inicia sesión en ellos y mantiene la sesión fuera de la configuración del agente. Los servidores con sesión iniciada en otro lugar vuelven a iniciarla aquí. Los hilos abiertos cambian cuando su agente se reinicia.",
+  "889c35cc22f62748": "Pasarela MCP",
   "a9a30551ce8c448f": "Hosts de dispositivos Simlock",
   "852caba091be79ab": "En un Mac, clona los nuevos worktrees desde un checkout en caché en la carpeta de inicio de T3 en lugar de escribir cada archivo. Usa el checkout normal de Git cuando no puede. Al desactivarlo se elimina la caché.",
   "eaa192350a5a77de": "Checkout rápido de worktrees",
@@ -21785,6 +21802,10 @@
   "88a0f175a2ee5030": "beta compartir invitado invitar enlace compañero ver t3 connect túnel",
   "250a9fc4b7e8bbda": "beta flujo de trabajo workflow ejecuciones duraderas automatización pasos programación webhook carpeta",
   "ad9c3407cab83d7a": "workflow flujo historial retención eliminar antiguas ejecuciones omitidas webhook history retention skipped runs",
+  "ab8f35e31aabf233": "beta compactar compactación contexto ventana de contexto resumir pausa codex claude pi opencode",
+  "d2f2aa0fd4e21fc9": "tab complete autocompletar completado predecir siguiente prompt mensaje claude codex texto fantasma",
+  "c6fcc247fc1ddb08": "Restablecer la sugerencia del siguiente prompt al valor predeterminado",
+  "68cb5aca87d53d1d": "beta mcp servidor pasarela gateway iniciar sesión oauth token claude codex conector proxy",
   "6c09c8eca7fa5da8": "Hosts de dispositivos Simlock (alfa)",
   "f64cfb78d6194173": "beta alfa simlock callstack simulador emulador ios android grupo préstamo gateway",
   "53893f6abff70b43": "beta worktree rápido checkout clonar apfs copy-on-write caché macos velocidad",
@@ -23765,8 +23786,6 @@
   "f52e87345a345e4a": [["server"], " necesita un inicio de sesión en T3 Code"],
   "40444c5493b45927": "El agente necesita este inicio de sesión para usar el servidor. Lo terminarás en tu navegador.",
   "a12ba629b93d7100": ["Detalles de ", ["label"]],
-  "4674823505f89562": "Los agentes acceden a los servidores MCP HTTP a través de T3 Code, que inicia sesión en ellos y mantiene la sesión fuera de la configuración del agente. Los servidores con sesión iniciada en otro lugar vuelven a iniciarla aquí. Los hilos abiertos cambian cuando su agente se reinicia.",
-  "889c35cc22f62748": "Pasarela MCP",
   "46d479d1b152442f": [["server"], " guardado"],
   "d4a54e392cc7b9aa": [["server"], " añadido"],
   "f59c4eab59b5c8dd": "Añadir un servidor MCP",
@@ -23845,7 +23864,6 @@
   "4002187b09b9de57": "Ni Claude, Codex, Grok Build, Kiro, Antigravity ni fx nombran ninguno en su configuración.",
   "3a47c1420ef44a91": "Todos los agentes",
   "6d094f19f872ffda": "Herramientas",
-  "68cb5aca87d53d1d": "beta mcp servidor pasarela gateway iniciar sesión oauth token claude codex conector proxy",
   "d0a704131bf21945": "herramientas tools mcp servidor añadir editar quitar iniciar sesión cerrar sesión oauth gateway conector token revocar",
   "152ac21fae301582": "importar mcp servidores claude codex grok cursor kiro antigravity configuración",
   "ec7b0cdfbad3781b": "Búsquedas recientes",
@@ -24675,11 +24693,9 @@
   "a04b8b310b86dada": "Copiar solo el código",
   "f118db00d1f20f49": "Copiar enlace del panel derecho o del hilo",
   "906ff163a619191c": "Usar un código de emparejamiento en su lugar",
-  "c6fcc247fc1ddb08": "Restablecer la sugerencia del siguiente prompt al valor predeterminado",
   "2354a8fa6832f30f": ["Volver a activar ", ["server"], " para los agentes en T3 Code"],
   "6e033e6754f40bdd": "Activar",
   "ab997b43212e2afa": "Este host de dispositivos ya no existe.",
-  "d2f2aa0fd4e21fc9": "tab complete autocompletar completado predecir siguiente prompt mensaje claude codex texto fantasma",
   "9632291b725b9bb8": "las comprobaciones fallaron",
   "0fea61175bfe6347": "comprobaciones superadas",
   "2cabb35678b1b97f": "las comprobaciones siguen fallando",
@@ -24850,5 +24866,22 @@
       }
     ]
   ],
-  "cfabc77556534791": "No se oyó voz"
+  "cfabc77556534791": "No se oyó voz",
+  "1957ad8996a70911": [
+    "En cola (#",
+    ["position"],
+    ", ",
+    [
+      "state",
+      "select",
+      {
+        "locked": "bloqueada",
+        "mergeable": "lista para fusionar",
+        "other": "esperando comprobaciones",
+        "queued": "en espera",
+        "unmergeable": "no se puede fusionar"
+      }
+    ],
+    ")"
+  ]
 }
