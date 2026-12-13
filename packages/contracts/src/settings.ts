@@ -646,6 +646,7 @@ export const ClientSettingsSchema = Schema.Struct({
   ),
   // Mirrors ServerSettings.githubStarPromptDismissed; synced directly rather than via UnifiedSettings.
   githubStarPromptDismissed: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  labsWarningAccepted: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   favorites: ModelFavorites.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
   providerModelPreferences: ProviderModelPreferences.pipe(
     Schema.withDecodingDefault(Effect.succeed({})),

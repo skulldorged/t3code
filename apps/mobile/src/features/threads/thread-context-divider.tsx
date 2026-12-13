@@ -1,3 +1,4 @@
+import { useGT } from "gt-react-native";
 import type { ReactNode } from "react";
 import { Pressable, View, type ColorValue } from "react-native";
 import { AppText as Text } from "../../components/ui/AppText";
@@ -96,7 +97,9 @@ export interface ThreadStatusLineModel {
 export function ThreadStatusLine(props: {
   readonly line: ThreadStatusLineModel;
   readonly iconColor: ColorValue;
+  readonly onClose?: () => void;
 }) {
+  const gt = useGT();
   const { line } = props;
   const { action } = line;
   const { surfaceTokens } = useAppearancePreferences();
@@ -131,8 +134,20 @@ export function ThreadStatusLine(props: {
       tokens={surfaceTokens.card}
       borderRadius={16}
       className="mb-2.5"
-      contentClassName="flex-row items-center gap-2 px-3 py-2"
+      contentClassName={
+        props.onClose ? "flex-row items-center gap-2 pr-3" : "flex-row items-center gap-2 px-3 py-2"
+      }
     >
+      {props.onClose ? (
+        <Pressable
+          accessibilityLabel={gt`Close`}
+          accessibilityRole="button"
+          className="size-10 items-center justify-center active:opacity-70"
+          onPress={props.onClose}
+        >
+          <SymbolView name="xmark" size={12} tintColor={props.iconColor} />
+        </Pressable>
+      ) : null}
       {line.onOpen ? (
         <Pressable
           accessibilityRole="button"

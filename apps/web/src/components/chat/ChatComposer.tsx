@@ -58,11 +58,11 @@ import {
   clampManagedRuntimeMode,
   ProviderDriverKind,
   ProviderInstanceId,
+  PROVIDER_DISPLAY_NAMES,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
   PROVIDER_SEND_TURN_MAX_FILE_BYTES,
   PROVIDER_SEND_TURN_MAX_IMAGE_BYTES,
   PRIMARY_LOCAL_ENVIRONMENT_ID,
-  PROVIDER_DISPLAY_NAMES,
 } from "@t3tools/contracts";
 import type { EnvironmentConnectionPresentation } from "@t3tools/client-runtime/connection";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
@@ -560,6 +560,7 @@ export interface ChatComposerProps {
   pendingApprovals: PendingApproval[];
   onHeldRequestIdsChange: (requestIds: ReadonlySet<string>) => void;
   pendingUserInputs: PendingUserInput[];
+  questionProvider?: ProviderDriverKind | undefined;
   activePendingIsResponding: boolean;
   respondingRequestIds: RuntimeRequestId[];
 
@@ -780,6 +781,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     pendingApprovals,
     onHeldRequestIdsChange,
     pendingUserInputs: incomingPendingUserInputs,
+    questionProvider,
     activePendingIsResponding: incomingPendingIsResponding,
     respondingRequestIds,
     runtimeMode,
@@ -1622,7 +1624,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const activePendingUserInput = pendingUserInputs[0] ?? null;
   const isChoiceOnlyPendingQuestion =
     activePendingProgress?.activeQuestion?.allowCustomAnswer === false;
-  const requestProviderLabel = PROVIDER_DISPLAY_NAMES[lockedProvider ?? selectedProvider] ?? null;
+  const requestProviderLabel =
+    questionProvider && questionProvider !== "acpRegistry"
+      ? (PROVIDER_DISPLAY_NAMES[questionProvider] ?? null)
+      : null;
   const showCollapsedMobilePromptRow = isComposerCollapsedMobile && pendingUserInputs.length === 0;
   const showComposerAttachAction =
     fileStagingLimit !== null &&

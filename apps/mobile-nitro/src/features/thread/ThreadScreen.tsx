@@ -54,6 +54,7 @@ import {
   type ThreadGuestMessage,
 } from "@t3tools/contracts";
 import { formatModelSlugName } from "@t3tools/shared/model";
+import { backgroundWorkNeedsUserAction } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import { AsyncResult } from "effect/reactivity";
@@ -701,8 +702,30 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
     shell.handoff?.state !== "departed" &&
     shell.handoff?.state !== "departing";
 
+  const backgroundTasks = shell?.pendingBackgroundTasks ?? [];
+  const hasComposer = !isProviderSubagent && !handoffClosesComposer;
+  const backgroundNeedsAction = backgroundWorkNeedsUserAction(backgroundTasks);
+  const canShowBackground = hasComposer && backgroundTasks.length > 0 && !backgroundNeedsAction;
+  // Side chats and background work stay in the Agents panel; the composer only shows the
+  // background line when it needs action or the user asks for it from the menu.
+  const [backgroundRequested, setBackgroundRequested] = useState(false);
+  const backgroundShown = backgroundRequested && canShowBackground;
+  const hideBackground = () => setBackgroundRequested(false);
+  const activityMenuItems = canShowBackground
+    ? [
+        {
+          id: "thread-background-work",
+          title: m(msg("Background work")),
+          icon: "terminal",
+          selected: backgroundShown,
+          onPress: () => setBackgroundRequested(!backgroundShown),
+        },
+      ]
+    : [];
+
   // apps/mobile reaches these from its command palette and the thread row; Nitro has no palette.
   const threadMenuItems = [
+    ...activityMenuItems,
     ...(hasDevin && editorCwd !== null
       ? [
           {
@@ -1520,7 +1543,7 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
     worktreeSetupProps,
   ]);
 
-  const canQuote = !isProviderSubagent && !handoffClosesComposer && canOperate;
+  const canQuote = hasComposer && canOperate;
   useEffect(
     () => navigation.addListener("blur", () => workRowCopyRef.current?.cancel()),
     [navigation],
@@ -1627,7 +1650,9 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
                     : projectTitle),
             }}
             {...(inspectorPreview !== undefined
-              ? {}
+              ? activityMenuItems.length === 0
+                ? {}
+                : { menu: { title: m(msg("More actions")), items: activityMenuItems } }
               : collapseCompactHeaderTools
                 ? compactHeaderToolItems.length === 0
                   ? {}
@@ -1688,10 +1713,9 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
                         else navigation.push("ThreadTerminal", { environmentId, threadId });
                       } else if (id === "inspector") {
                         toggleInspectorMode(activeInspectorMode);
-                      } else if (canUseInspector) {
-                        toggleInspectorMode("files");
-                      } else {
-                        navigation.push("ThreadFiles", { environmentId, threadId });
+                      } else if (id === "files") {
+                        if (canUseInspector) toggleInspectorMode("files");
+                        else navigation.push("ThreadFiles", { environmentId, threadId });
                       }
                     },
                   },
@@ -1795,7 +1819,12 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
                     />
                   ) : null}
                   <ChildThreadApprovals threadRef={threadRef} />
-                  <BackgroundWorkLine threadRef={threadRef} canOperate={canOperate} />
+                  <BackgroundWorkLine
+                    threadRef={threadRef}
+                    canOperate={canOperate}
+                    visible={backgroundNeedsAction || backgroundShown}
+                    onClose={backgroundShown ? hideBackground : null}
+                  />
                   <QueuedPill target={threadRef} count={runControls.queuedCount} />
                   <PendingReviewComments
                     threadRef={threadRef}

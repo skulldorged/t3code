@@ -226,7 +226,8 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   };
 
   return (
-    <SidebarMenu className="flex-row items-center">
+    // Keep room for undo and updates at the minimum sidebar width.
+    <SidebarMenu className="flex-row items-center @max-[14.5rem]:has-[[data-host-pressure]]:[&_[data-size=icon]]:max-w-6">
       {isOnUtilityPage ? (
         <SidebarMenuItem className="min-w-0 flex-1">
           <SidebarMenuButton size="control" onClick={handleBackClick}>
@@ -278,18 +279,24 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
         </SidebarMenuItem>
       )}
       <SidebarThreadUndoNotice />
-      <SidebarHostPressureWarning />
       <SidebarUpdatePill />
+      <SidebarHostPressureWarning />
     </SidebarMenu>
   );
 });
 
-export const SidebarChromeFooter = memo(function SidebarChromeFooter() {
+export const SidebarChromeFooter = memo(function SidebarChromeFooter({
+  isElectron,
+}: {
+  isElectron: boolean;
+}) {
   return (
-    <SidebarFooter>
+    <SidebarFooter className="@container">
       <SidebarProviderUpdatePill />
       <SidebarUpdateArchitectureWarning />
-      <SidebarUtilityMenu />
+      <div className={cn(isElectron && "drag-region")}>
+        <SidebarUtilityMenu />
+      </div>
     </SidebarFooter>
   );
 });

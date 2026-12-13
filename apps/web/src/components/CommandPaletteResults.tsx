@@ -231,7 +231,7 @@ function ThreadRowContext({
   if (!item.threadSearch || !(item.threadContentMatch || item.matchHint)) return null;
   // A "Project: …" hint already names the project.
   const context = [item.threadSearch.projectTitle, item.threadSearch.environmentLabel].filter(
-    (part) => part && part !== item.matchHint?.text,
+    (part): part is string => Boolean(part) && part !== item.matchHint?.text,
   );
   return context.length > 0 ? (
     <Tooltip>
@@ -243,11 +243,11 @@ function ThreadRowContext({
           />
         }
       >
-        {context[0]}
+        <bdi dir={textDirection(context[0] ?? "")}>{context[0]}</bdi>
       </TooltipTrigger>
       <TooltipPopup>
         {context.map((part) => (
-          <span className="block" key={part}>
+          <span className="block" key={part} dir={textDirection(part)}>
             {part}
           </span>
         ))}

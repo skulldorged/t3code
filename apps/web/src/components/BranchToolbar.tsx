@@ -112,6 +112,7 @@ import { cn } from "~/lib/utils";
 
 import { observeResize } from "~/lib/observeResize";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
+import { textDirection } from "~/textDirection";
 
 const isClipboardApiUnavailableError = Schema.is(ClipboardApiUnavailableError);
 const isClipboardWriteError = Schema.is(ClipboardWriteError);
@@ -484,7 +485,9 @@ const MachineMenu = memo(function MachineMenu({
         label={tooltipLabel}
       >
         {icon}
-        <ComposerContextLabel>{environmentLabel}</ComposerContextLabel>
+        <ComposerContextLabel>
+          <span dir={textDirection(environmentLabel)}>{environmentLabel}</span>
+        </ComposerContextLabel>
       </SharedTooltipTrigger>
     );
   }
@@ -514,7 +517,9 @@ const MachineMenu = memo(function MachineMenu({
         label={tooltipLabel}
       >
         {icon}
-        <ComposerContextLabel>{environmentLabel}</ComposerContextLabel>
+        <ComposerContextLabel>
+          <span dir={textDirection(environmentLabel)}>{environmentLabel}</span>
+        </ComposerContextLabel>
         <ChevronDownIcon
           aria-hidden
           data-composer-chevron
@@ -556,7 +561,9 @@ const MachineMenu = memo(function MachineMenu({
                     kind={env.machine}
                     className="size-4 shrink-0 text-muted-foreground"
                   />
-                  <span className="min-w-0 flex-1 truncate">{env.label}</span>
+                  <span className="min-w-0 flex-1 truncate" dir={textDirection(env.label)}>
+                    {env.label}
+                  </span>
                   {env.isPrimary ? null : connectedEnvironmentIds.includes(env.environmentId) ? (
                     <Badge variant="success">
                       <T>Online</T>
@@ -606,7 +613,9 @@ const MachineMenu = memo(function MachineMenu({
                   >
                     <span className="flex min-w-0 items-center gap-1.5">
                       <EnvironmentMachineIcon kind={target.machine} className="size-3" />
-                      <span className="min-w-0 truncate">{target.label}</span>
+                      <span className="min-w-0 truncate" dir={textDirection(target.label)}>
+                        {target.label}
+                      </span>
                     </span>
                   </MenuItem>
                 ))}
@@ -832,9 +841,13 @@ export const RunContextSelector = memo(function RunContextSelector({
         {section === "workspace"
           ? workspaceLabel
           : (autoEnvironmentLabel ??
-            (isPanel || showEnvironmentIndicator
-              ? (activeEnvironment?.label ?? gt`Run on`)
-              : workspaceLabel))}
+            (isPanel || showEnvironmentIndicator ? (
+              <span dir={activeEnvironment ? textDirection(activeEnvironment.label) : undefined}>
+                {activeEnvironment?.label ?? gt`Run on`}
+              </span>
+            ) : (
+              workspaceLabel
+            )))}
       </ComposerContextLabel>
     </>
   );
@@ -976,7 +989,9 @@ export const RunContextSelector = memo(function RunContextSelector({
                       >
                         <span className="flex w-full min-w-0 items-center gap-1.5">
                           <EnvironmentMachineIcon kind={env.machine} className="size-3 shrink-0" />
-                          <span className="min-w-0 flex-1 truncate">{env.label}</span>
+                          <span className="min-w-0 flex-1 truncate" dir={textDirection(env.label)}>
+                            {env.label}
+                          </span>
                           <ProjectPinButton
                             name={env.label}
                             pinned={env.pinned === true}
@@ -1007,7 +1022,9 @@ export const RunContextSelector = memo(function RunContextSelector({
                       >
                         <span className="flex min-w-0 items-center gap-1.5">
                           <EnvironmentMachineIcon kind={target.machine} className="size-3" />
-                          <span className="min-w-0 truncate">{target.label}</span>
+                          <span className="min-w-0 truncate" dir={textDirection(target.label)}>
+                            {target.label}
+                          </span>
                         </span>
                       </MenuItem>
                     ))}

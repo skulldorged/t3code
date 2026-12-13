@@ -7,7 +7,9 @@ import { makeTurnCommandMetadata } from "../../lib/commandMetadata";
 import { buildProjectThreadStartTurnInput } from "../../lib/projectThreadStartTurn";
 import { useWorktreeSetup } from "./use-worktree-setup";
 import { worktreeSetupAgentStarted } from "@t3tools/client-runtime/worktree-setup";
-import { AppBar } from "../../components/ui/AppBar";
+import { AppBar, type AppBarMenu } from "../../components/ui/AppBar";
+import { backgroundWorkNeedsUserAction } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
+import { threadHandoffClosesComposer } from "@t3tools/client-runtime/state/peerLinks";
 import {
   StackActions,
   useIsFocused,
@@ -1490,6 +1492,36 @@ function ThreadRouteContent(
     delayedSyncLabel !== null &&
     contentPresentation.kind === "ready" &&
     !syncError;
+  const tasks = selectedThread?.pendingBackgroundTasks ?? [];
+  const canShowBackground =
+    contentPresentation.kind === "ready" &&
+    !threadHandoffClosesComposer(selectedThread?.handoff) &&
+    tasks.length > 0 &&
+    !backgroundWorkNeedsUserAction(tasks);
+  // Side chats and background work live in the Agents inspector; the composer only shows the
+  // background line when it needs action or the user asks for it from the menu.
+  const [backgroundThread, setBackgroundThread] = useState<string | null>(null);
+  const backgroundShown =
+    canShowBackground && backgroundThread !== null && backgroundThread === routeThreadIdentity;
+  if (backgroundThread !== null && !backgroundShown) {
+    setBackgroundThread(null);
+  }
+  const hideBackground = () => setBackgroundThread(null);
+  const activityMenu: AppBarMenu | null = canShowBackground
+    ? {
+        title: gt`More actions`,
+        icon: "ellipsis",
+        items: [
+          {
+            id: "thread-background-work",
+            title: gt`Background work`,
+            icon: "terminal",
+            selected: backgroundShown,
+            onPress: () => setBackgroundThread(backgroundShown ? null : routeThreadIdentity),
+          },
+        ],
+      }
+    : null;
   const inspectorHeader = props.inspectorPresentation ? (
     selectedThread ? (
       <ThreadRouteInspectorHeader
@@ -1499,10 +1531,15 @@ function ThreadRouteContent(
         }}
         title={selectedThread.title}
         subtitle={threadStatusLabel ?? undefined}
+        activityMenu={activityMenu}
         {...props.inspectorPresentation}
       />
     ) : (
-      <ThreadInspectorHeader title={gt`Thread`} {...props.inspectorPresentation} />
+      <ThreadInspectorHeader
+        title={gt`Thread`}
+        activityMenu={activityMenu}
+        {...props.inspectorPresentation}
+      />
     )
   ) : null;
   if (!environmentId || !threadId || !selectedThread) {
@@ -1554,6 +1591,7 @@ function ThreadRouteContent(
               environmentLabel={selectedEnvironmentConnection?.environmentLabel ?? null}
               originLabel={headerOriginLabel}
               gitControls={threadGitControlProps}
+              activityMenu={activityMenu}
               hasThreadCwd={selectedThreadCwd !== null}
               cwd={requiresWorktreePath ? selectedThreadWorktreePath : selectedThreadCwd}
               inspectorMode={inspectorMode}
@@ -1565,6 +1603,7 @@ function ThreadRouteContent(
         canOperateThread={canOperateThread}
         selectedThread={selectedThreadWithDraftSettings ?? selectedThread}
         selectedThreadDetailRef={selectedThreadDetailRef}
+        onCloseBackground={backgroundShown ? hideBackground : undefined}
         onOpenAgentsInspector={props.inspectorPresentation ? undefined : handleOpenAgentsInspector}
         contentPresentation={contentPresentation}
         syncing={syncingMessages}

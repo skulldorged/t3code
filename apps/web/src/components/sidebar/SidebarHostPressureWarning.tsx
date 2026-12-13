@@ -73,7 +73,7 @@ export const SidebarHostPressureWarning = memo(function SidebarHostPressureWarni
     setDismissals((current) => hideHostPressure(current, strained, choice, Date.now()));
   const canHideUntilClear = canHideHostPressureUntilClear(strained);
   return (
-    <SidebarMenuItem data-sidebar-footer-trailing="" className="ml-auto shrink-0">
+    <SidebarMenuItem className="ms-auto shrink-0 [[data-sidebar-update]+&]:ms-0 @max-[14.5rem]:[[data-sidebar-update]+&]:-ms-0.5">
       <Popover>
         <SharedTooltipTrigger
           render={
@@ -212,7 +212,9 @@ function KindExplanations(props: {
   return props.kinds.map((kind, index) => (
     <div key={kind} className={index === 0 ? undefined : "mt-3"}>
       {startsTitleGroup(props.kinds, index) ? (
-        <PopoverTitle>{kindTitle(gt, kind, props.machineName)}</PopoverTitle>
+        <PopoverTitle>
+          <span className="wrap-anywhere">{kindTitle(gt, kind, props.machineName)}</span>
+        </PopoverTitle>
       ) : null}
       <p className="mt-1 max-w-64 text-caption text-muted-foreground">
         {kindExplanation(gt, kind, props.pressure)}
@@ -303,7 +305,7 @@ function HostPressureAgentRow(props: {
       {threadRef === null ? (
         <span className="min-w-0 flex-1 truncate">{name}</span>
       ) : (
-        <span className="min-w-0 flex-1 truncate">
+        <span className="min-w-0 flex-1 truncate *:max-w-full">
           <InlineButton
             className="max-w-full"
             onClick={() =>

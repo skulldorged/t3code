@@ -1,3 +1,4 @@
+import { resolveThreadRequest } from "@t3tools/client-runtime/state/thread-status";
 import type { ThreadId } from "@t3tools/contracts";
 import { msg } from "gt-i18n";
 import { Text, View } from "nitro-ui-renderer";
@@ -24,12 +25,7 @@ export function ThreadSideChatsSection(props: {
         {m(msg("Side chats"))}
       </Text>
       {sideChats.map((sideChat) => {
-        const needs =
-          sideChat.hasPendingApprovals || sideChat.pendingSubagentRequest === "approval"
-            ? "approval"
-            : sideChat.hasPendingUserInput || sideChat.pendingSubagentRequest
-              ? "input"
-              : null;
+        const needs = resolveThreadRequest(sideChat);
         return (
           <ContextMenu
             key={sideChat.id}

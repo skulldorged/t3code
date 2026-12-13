@@ -11,6 +11,7 @@ import {
   getEnvironmentSpeechStatus,
   installEnvironmentSpeechModel,
   prewarmEnvironmentSpeech,
+  removeEnvironmentSpeechModel,
   requireCloudSpeechKey,
   selectEnvironmentSpeechModel,
   setCloudSpeechKey,
@@ -381,6 +382,11 @@ export const installVoiceModel = createRuntimeCommand(connectionAtomRuntime, {
 export const selectVoiceModel = createRuntimeCommand(connectionAtomRuntime, {
   label: "nitro:voice:select-model",
   execute: ({ prepared, modelId }: ModelTarget) => selectEnvironmentSpeechModel(prepared, modelId),
+});
+
+export const removeVoiceModel = createRuntimeCommand(connectionAtomRuntime, {
+  label: "nitro:voice:remove-model",
+  execute: ({ prepared, modelId }: ModelTarget) => removeEnvironmentSpeechModel(prepared, modelId),
 });
 
 export const cancelVoiceModelDownload = createRuntimeCommand(connectionAtomRuntime, {

@@ -597,8 +597,11 @@ export function ThreadDetailsPrRow({
                 />
               }
             >
-              <span className="truncate text-meta text-foreground">
-                #{number} {detail.title}
+              <span className="flex min-w-0 items-center gap-1 text-meta text-foreground">
+                <span className="shrink-0 tabular-nums">#{number}</span>
+                <span className="truncate" dir={textDirection(detail.title)}>
+                  {detail.title}
+                </span>
               </span>
             </SharedTooltipTrigger>
             {showChecks && checksRollup !== null ? (

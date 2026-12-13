@@ -1,3 +1,4 @@
+import { resolveThreadRequest } from "@t3tools/client-runtime/state/thread-status";
 import type { ThreadId } from "@t3tools/contracts";
 import { T, useGT } from "gt-react-native";
 import { Pressable, View } from "react-native";
@@ -23,12 +24,7 @@ export function ThreadSideChatsSection(props: {
         <T>Side chats</T>
       </Text>
       {sideChats.map((sideChat) => {
-        const needs =
-          sideChat.hasPendingApprovals || sideChat.pendingSubagentRequest === "approval"
-            ? "approval"
-            : sideChat.hasPendingUserInput || sideChat.pendingSubagentRequest
-              ? "input"
-              : null;
+        const needs = resolveThreadRequest(sideChat);
         return (
           <Menu
             key={sideChat.id}

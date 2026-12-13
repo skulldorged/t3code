@@ -1,5 +1,6 @@
 import { toServerClock } from "@t3tools/client-runtime/clock";
 import type { EnvironmentId, WorktreeSetupSnapshot, WorktreeSetupStage } from "@t3tools/contracts";
+import { worktreeSetupStageLabel } from "@t3tools/client-runtime/contract-labels";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { msg, T, useGT, useMessages, select, part } from "gt-react";
 import {
@@ -64,6 +65,7 @@ function Elapsed({
 }
 
 const STAGE_ICONS = {
+  "check-project": FolderGit2Icon,
   fetch: GitBranchIcon,
   checkout: GitBranchIcon,
   submodules: PackageIcon,
@@ -94,6 +96,8 @@ function stageLabel(
   const branch = snapshot.branch;
   const script = snapshot.setupScript?.name;
   switch (stage.id) {
+    case "check-project":
+      return worktreeSetupStageLabel(stage.id, resolve);
     case "fetch":
       return baseRef
         ? resolve(

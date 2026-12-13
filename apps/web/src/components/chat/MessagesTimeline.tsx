@@ -2631,6 +2631,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
                         row.message.role === "assistant" &&
                         !row.showAssistantMeta) ||
                       row.kind === "worktree-setup" ||
+                      row.kind === "context-compaction" ||
                       row.kind === "event" ||
                       row.kind === "attempt-fold" ||
                       row.kind === "html-render" ||
