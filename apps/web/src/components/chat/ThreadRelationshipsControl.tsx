@@ -110,6 +110,7 @@ import { toastManager } from "../ui/toast";
 import { Spinner } from "../ui/spinner";
 import { getTriggerDisplayModelName } from "./providerIconUtils";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
+import { textDirection } from "~/textDirection";
 import {
   THREAD_DETAILS_PANEL_ACTION_GROUP_CLASS,
   THREAD_DETAILS_PANEL_META_CLASS,
@@ -1172,7 +1173,12 @@ export function ThreadRelationshipsPanel(props: {
         )}
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex min-w-0 items-center gap-1.5">
-            <span className="min-w-0 flex-1 truncate text-label leading-4">{threadTitle}</span>
+            <span
+              className="min-w-0 flex-1 truncate text-label leading-4"
+              dir={textDirection(threadTitle)}
+            >
+              {threadTitle}
+            </span>
             {childFailed || running ? (
               <span className={`${THREAD_DETAILS_PANEL_META_CLASS} ${trailingVisibilityClass}`}>
                 {childFailed ? (

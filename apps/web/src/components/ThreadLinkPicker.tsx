@@ -99,7 +99,14 @@ export function ThreadLinkPicker({
                   <span className="truncate" dir={textDirection(thread.title)}>
                     {thread.title || gt`Untitled thread`}
                   </span>
-                  <span className="truncate text-meta text-muted-foreground">{projectName}</span>
+                  {projectName ? (
+                    <span
+                      className="truncate text-meta text-muted-foreground"
+                      dir={textDirection(projectName)}
+                    >
+                      {projectName}
+                    </span>
+                  ) : null}
                 </span>
                 {linked ? (
                   <>

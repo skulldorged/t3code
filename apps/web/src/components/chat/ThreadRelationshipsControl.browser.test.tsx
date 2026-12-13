@@ -361,3 +361,20 @@ it("caps long side chat lists with a reversible Show more / Show less toggle", a
   await expect.element(page.getByText("Side chat 6", { exact: true })).not.toBeInTheDocument();
   await expect.element(page.getByRole("button", { name: "Show 2 more" })).toBeVisible();
 });
+
+it("lays a right-to-left parent thread title out right to left", async () => {
+  setup();
+  const parentTitle = "مراجعة صفحة الإعدادات قبل إطلاق النسخة الجديدة";
+  state.threadTitles = { source: parentTitle };
+  await using screen = await render(
+    <ThreadRelationshipsPanel
+      environmentId={environmentId}
+      threadId={threadId}
+      showLineage
+      showSideChats
+    />,
+  );
+  const title = screen.getByText(parentTitle, { exact: true });
+  await expect.element(title).toBeVisible();
+  expect(title.element().getAttribute("dir")).toBe("rtl");
+});
