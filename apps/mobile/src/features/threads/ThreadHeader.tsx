@@ -42,8 +42,6 @@ export function ThreadHeader(props: {
   readonly inspectorMode: ThreadInspectorMode | null;
   readonly onOpenFilesInspector: () => void;
   readonly activityAction?: AppBarAction | null;
-  readonly hasSubagents?: boolean;
-  readonly onOpenAgentsInspector?: () => void;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -57,7 +55,6 @@ export function ThreadHeader(props: {
   const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor, { reportFailure: false });
   const filesVisible = props.inspectorMode === "files" && panes.auxiliaryPaneVisible;
-  const agentsVisible = props.inspectorMode === "agents" && panes.auxiliaryPaneVisible;
   const primaryActions: AppBarAction[] = props.hasThreadCwd
     ? [
         {
@@ -70,17 +67,7 @@ export function ThreadHeader(props: {
         },
       ]
     : [];
-  if (props.activityAction) {
-    primaryActions.push(props.activityAction);
-  } else if (props.hasSubagents && props.onOpenAgentsInspector) {
-    primaryActions.push({
-      accessibilityLabel: gt`Agents`,
-      icon: "person.2",
-      selected: agentsVisible,
-      separateBackground: false,
-      onPress: agentsVisible ? toggleAuxiliaryPane : props.onOpenAgentsInspector,
-    });
-  }
+  if (props.activityAction) primaryActions.push(props.activityAction);
   const overflowActions: AppBarAction[] = [];
   if (props.cwd && serverConfig?.availableEditors.includes("devin")) {
     overflowActions.push({

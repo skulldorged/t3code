@@ -37,6 +37,7 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collaps
 import { Text } from "../ui/text";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { UsageAccessDialog } from "../usage/UsageAccessDialog";
+import { readUsagePagePreferences, saveUsagePagePreferences } from "../usage/usagePagePreferences";
 import { ContextWindowSegments } from "./ContextWindowMeter";
 import { contextWindowSegments } from "./compaction.logic";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
@@ -651,7 +652,14 @@ function StatusRow({
             className={cn(!opensUsage && "cursor-default")}
             render={
               opensUsage ? (
-                <Link to="/usage" aria-label={ariaLabel} aria-describedby={describedBy} />
+                <Link
+                  to="/usage"
+                  onClick={() =>
+                    saveUsagePagePreferences({ ...readUsagePagePreferences(), metric: "limits" })
+                  }
+                  aria-label={ariaLabel}
+                  aria-describedby={describedBy}
+                />
               ) : (
                 <span tabIndex={0} aria-label={ariaLabel} aria-describedby={describedBy} />
               )

@@ -4345,6 +4345,30 @@
   ],
   "bea831d808c58a30": "Aktualizacja serwera nie powiodła się:",
   "7d58eea9b7b3617b": "Nie udało się zsynchronizować danych środowiska.",
+  "1f18ce565b54190e": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Uruchomiono ", ["count"], " subagenty"],
+        "many": ["Uruchomiono ", ["count"], " subagentów"],
+        "one": ["Uruchomiono ", ["count"], " subagenta"],
+        "other": ["Uruchomiono ", ["count"], " subagentów"]
+      }
+    ]
+  ],
+  "8dcc303435fdb484": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Wykonano ", ["count"], " subagenty"],
+        "many": ["Wykonano ", ["count"], " subagentów"],
+        "one": ["Wykonano ", ["count"], " subagenta"],
+        "other": ["Wykonano ", ["count"], " subagentów"]
+      }
+    ]
+  ],
   "a70213a92747bc79": [["count"], " pracuje"],
   "5cd31e4a180d5252": [["count"], " gotowe"],
   "b68af0dcf56ec1c2": [["count"], " nieudanych"],
@@ -6535,11 +6559,13 @@
   "dcfb78b72269e855": ["Kontynuował przez ", ["duration"]],
   "01d648b9b0fedad7": "Kontynuował",
   "5ede12d8455e7071": "Wcześniejsza praca",
+  "ee4d104c54e60bd3": "Agenci",
   "01a5a4203bb508e0": ["Uruchamianie ", ["program"]],
   "d0afd5296ea5b685": ["Niepowodzenie ", ["program"]],
   "fa8fc2599c4baea4": ["Odrzucono ", ["program"]],
   "9381c8db61c7b0d4": ["Zatrzymano ", ["program"]],
   "2916e741be39d31d": ["Uruchomiono ", ["program"]],
+  "eaf3beb8101eccd9": "Nic nie wybrano",
   "8c69f419ff059fe7": "Polecenie zakończone",
   "40965ed980963a80": "Polecenie nie powiodło się",
   "865655b5f255f53b": "Polecenie zatrzymane",
@@ -11951,9 +11977,9 @@
     },
     " "
   ],
-  "247271111f0b1553": ["Zaloguj się do ", ["server"]],
   "6a8ce5846e51d3bd": ["Wyłącz ", ["server"], " dla agentów w T3 Code"],
   "44217ed844aab32e": ["Nie pytaj ponownie o logowanie do ", ["server"]],
+  "247271111f0b1553": ["Zaloguj się do ", ["server"]],
   "f43fa890850a3e27": "Wyłączony",
   "34866ffe6c166212": "Wyłącz",
   "7833bb766b06f6d4": "Nie pytaj ponownie",
@@ -12015,6 +12041,18 @@
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " tokenów"],
   "be8f34b3eb795bd9": "Nie udało się wczytać pracy. Kliknij, aby ponowić.",
   "af6bc7ae73374c91": "Wczytywanie historii pracy",
+  "63765670d612e2c0": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " aktywne agenty"],
+        "many": [["count"], " aktywnych agentów"],
+        "one": [["count"], " aktywny agent"],
+        "other": [["count"], " aktywnych agentów"]
+      }
+    ]
+  ],
   "456ae90250987f5c": "Odroczone",
   "03914ba40a674f65": "Odrocz",
   "015a485547489ae6": "Nie ma jeszcze wiadomości",
@@ -15657,7 +15695,6 @@
   "c3d8d2c3bec5635f": "Skonfiguruj",
   "5efc72c86adec3f5": "To połączenie nie może sterować terminalami.",
   "441292fac46ad155": "To połączenie nie może zarządzać agentami.",
-  "ee4d104c54e60bd3": "Agenci",
   "179565d65b7426ab": "Dodaj więcej agentów",
   "df94c015517e1027": "Skonfiguruj agenta",
   "1f8486f9b5a75976": "Nie udało się zapisać dostępu do użycia",
@@ -16656,18 +16693,7 @@
   ],
   "f73f0112ae73e143": "Twój przegląd",
   "3b15f9504d621ef8": "Nie udało się przesłać przeglądu",
-  "30f9faf608c0b074": [
-    [
-      "term",
-      "select",
-      {
-        "cr": "Change request",
-        "mr": "Merge request",
-        "other": "Pull request"
-      }
-    ],
-    " zatwierdzony"
-  ],
+  "c92c71007261fb79": "Przesłano przegląd",
   "ea920c951eb5d3d8": "Rozwiąż konflikty",
   "a7007eabd0a1a12d": "Checkout w worktree",
   "e83ce8ccaea76781": "Checkout w tym repozytorium",
@@ -16696,7 +16722,7 @@
       }
     ]
   ],
-  "444097f14feb63c5": "Zatwierdzono",
+  "f398801cdffd7c63": "Zatwierdzono przez Ciebie",
   "5bfd2fec5d870931": "Zatwierdzanie...",
   "b581e95321046024": "Potwierdzić zatwierdzenie?",
   "6035b70e92f126e3": "Własny folder i wątek. Nic, co masz otwarte, się nie przesunie.",
@@ -17457,7 +17483,6 @@
   "67b14bec10b0a197": "Oczekujący",
   "04d9ffb97c0b81ae": "Wysyłane po zatwierdzeniu przeglądu",
   "9dde74668b73ad29": "Odpowiedz",
-  "c92c71007261fb79": "Przesłano przegląd",
   "796008d45d7ae861": "Host odrzucił przegląd. Twoja wersja robocza jest nadal tutaj, aby spróbować ponownie.",
   "58b486c702e22919": "Podsumuj swój przegląd (opcjonalne)",
   "6cbed79da5c82edb": "Podsumuj swój przegląd (wymagane przy żądaniu zmian)",
@@ -18560,6 +18585,7 @@
   "573791b020560b33": "Wszystkie sprawdzenia zakończyły się powodzeniem",
   "0e5132973ebc16b0": "Niektóre sprawdzenia nie zakończyły się powodzeniem",
   "9aac6b5a4c32e535": "Niektóre sprawdzenia jeszcze się nie zakończyły",
+  "444097f14feb63c5": "Zatwierdzono",
   "d017581802f6a1f6": "zatwierdził(a)",
   "1c995f89461b6918": "Zatwierdził wcześniejsze zmiany",
   "9cbda7c6351ba8c2": "zażądał(a) zmian",
@@ -18638,6 +18664,7 @@
     ]
   ],
   "3067f0998a85baff": ["Otwórz profil użytkownika ", ["login"]],
+  "7a05b13179a956f4": "Bez uprawnień do zapisu Twoje zatwierdzenie jest widoczne, ale nie liczy się do wymaganych przeglądów.",
   "536afa69113b3cdc": "Pull requesty oczekujące na mój przegląd",
   "3c0e3770fb13d6a9": "Dane stacku mogą być nieaktualne. Nie udało się ich odświeżyć.",
   "3b020e1cfbe7b7de": "Odświeżanie stacku… Wyświetlam zapisane dane.",
@@ -22945,6 +22972,18 @@
   "776b57ff6b80a04d": "Szukaj ustawień",
   "9576ed9e37ba8a78": "Wyczyść wyszukiwanie ustawień",
   "df39fd80b3b9e7e7": "Wyniki wyszukiwania ustawień",
+  "88159ef0732ea254": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " serwer MCP wymaga uwagi"],
+        "other": ["Serwery MCP wymagające uwagi (", ["count"], ")"],
+        "few": [["count"], " serwery MCP wymagają uwagi"],
+        "many": [["count"], " serwerów MCP wymaga uwagi"]
+      }
+    ]
+  ],
   "be82bbfef472ab44": "Nie znaleziono ustawień",
   "6dc60d2bf74253b3": "Pokaż wszystkie elementy nawigacji",
   "4ffc7bec32e0b867": ["Elementy nawigacji: włączone ", ["enabled"], " z ", ["total"]],
@@ -24273,14 +24312,17 @@
   "4a1a459e284d0d3e": "Ograniczaj tytuły do kilku słów. Zaczynaj od głównego tematu.",
   "66029954dc3532cb": "Serwery MCP",
   "c5f83d20a9dc96d6": "Serwery MCP dotyczą całego środowiska. Wybierz Wszystkie projekty, aby je zmienić.",
-  "f0636125267e255b": ["Nie udało się wylogować z ", ["server"]],
-  "7f29049c25857579": ["Wylogowano z ", ["server"]],
+  "969c6dfdfacd5f51": "Wymaga uwagi",
+  "7acaee18e3a7470e": ["Wymagane logowanie w ", ["provider"]],
+  "30a9a76e5bc07697": ["Nie udało się uruchomić w ", ["provider"]],
   "50c4ca8304c74866": ["Nie udało się usunąć ", ["server"]],
   "e63d54d19bfab6c5": ["Usunięto ", ["server"]],
+  "961326a902d7b9df": ["Usuń ", ["server"], " z T3 Code"],
+  "68175de4e6df4d1d": ["Usunąć ", ["server"], "?"],
+  "f0636125267e255b": ["Nie udało się wylogować z ", ["server"]],
+  "7f29049c25857579": ["Wylogowano z ", ["server"]],
   "3945df5ce3096fc9": ["Wyloguj z ", ["server"]],
   "ca1bdac0c5379462": ["Sprawdź ponownie ", ["server"]],
-  "4f9386d0bebc066a": ["Więcej dla ", ["server"]],
-  "68175de4e6df4d1d": ["Usunąć ", ["server"], "?"],
   "2354a8fa6832f30f": ["Włącz ponownie ", ["server"], " dla agentów w T3 Code"],
   "ed16b7112186fcee": "Znalezione u Twoich agentów",
   "ac0e43322ffe0fa7": "Pokaż serwery z",
@@ -24315,9 +24357,10 @@
   "1513719fec2eab1c": "Zalogowane",
   "09699211838572a5": "Wymagają logowania",
   "4cfc9c05b5b568d7": "Inne serwery",
-  "ce3e67b64d87bb9c": "Wylogowywanie…",
-  "b8754f7527d78d38": "Agenci przestają go dostawać od T3 Code, a T3 Code się z niego wylogowuje.",
+  "84f36e855a325b37": "Agenci w T3 Code przestaną wczytywać ten serwer. Oryginalna konfiguracja pozostanie bez zmian. Możesz go ponownie włączyć w sekcji „Znalezione u Twoich agentów”.",
+  "1982fcdabf3508e7": "T3 Code wyloguje Cię, chyba że inna konfiguracja korzysta z tego logowania.",
   "e1c877654d08f0ac": "Agenci przestają go dostawać od T3 Code.",
+  "ce3e67b64d87bb9c": "Wylogowywanie…",
   "6e033e6754f40bdd": "Włącz",
   "871c4d2ef9412bb1": "Serwery z własnych konfiguracji Twoich agentów. Dodanie kopiuje serwer do T3 Code bez zmieniania ich plików.",
   "7d15dc75ec276b91": "Odczytywanie konfiguracji agentów…",
@@ -24599,7 +24642,6 @@
   "0e32cc7d63961210": "Nie znaleziono",
   "f07b905ec4f8c3cb": "Nie wykryto CLI w PATH.",
   "35652ef65092fb27": "Logowanie niesprawdzone",
-  "969c6dfdfacd5f51": "Wymaga uwagi",
   "847d799e8022d258": "Dostawca jest zainstalowany, ale serwer nie mógł go w pełni zweryfikować.",
   "93195db6f63012c0": "Niedostępne",
   "0beaafddbbdc15ea": "Dostawca nie przeszedł sprawdzeń startowych.",

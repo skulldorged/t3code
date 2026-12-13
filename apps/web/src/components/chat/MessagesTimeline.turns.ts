@@ -28,6 +28,8 @@ export interface TimelineTurns {
   readonly liveRunlessTurnId: RunId | null;
   readonly terminalAssistantMessageIds: ReadonlySet<string>;
   readonly steerReplyIds: ReadonlySet<string>;
+  /** Wake notifications for tasks whose result their launching turn already shows. */
+  readonly completedWakeIds: ReadonlySet<string>;
 }
 
 export interface DeriveTurnsOptions {
@@ -163,6 +165,7 @@ export function deriveTurns(
 
   const turnsById = new Map<RunId, MutableTurn>();
   const steerReplyIds = new Set<string>();
+  const completedWakeIds = new Set<string>();
   let latestBoundaryIndex = -1;
   let runlessKey: RunId | null = null;
   let responseKey: RunId | null = null;
@@ -184,6 +187,15 @@ export function deriveTurns(
       wakes.matches(wake.projectedItem?.item, previousKey)
     ) {
       wakeTargetByRunId.set(wake.runId, previousKey);
+      // The launching turn already shows the result for every matched task.
+      const item = wake.projectedItem?.item;
+      if (
+        item?.type === "notification" &&
+        item.outcome === "completed" &&
+        item.source.kind === "delegated_task"
+      ) {
+        completedWakeIds.add(entry.id);
+      }
     } else if (opensTurn[index]) {
       const next = entries[index + 1];
       pendingBoundary = next ? { createdAt: entry.createdAt, anchorEntryId: next.id } : null;
@@ -270,5 +282,6 @@ export function deriveTurns(
     liveRunlessTurnId: runlessKey,
     terminalAssistantMessageIds,
     steerReplyIds,
+    completedWakeIds,
   };
 }

@@ -22,6 +22,7 @@ import { MiddleTruncate } from "../ui/middle-truncate";
 import ChatMarkdown from "../ChatMarkdown";
 import { sliceThoughtPreviewSource } from "./TimelineWorkEntryRow.logic";
 import * as DateTime from "effect/DateTime";
+import { TimelineRowCtx } from "./timelineRowContext";
 import { WorkLogRow, WorkLogTarget, WorkLogVerb } from "./WorkLog";
 import {
   switchNoteDetails,
@@ -566,7 +567,10 @@ function SubagentTimelineLink(props: {
   const panel = threadId !== null || remoteOpener?.mode === "linked";
   const liveStatus = agent?.status ?? props.status;
   const status = props.event ? props.event.status : liveStatus;
-  const statusLabel = props.event?.label ?? m(subagentStatusVisual(liveStatus).label);
+  const requests = use(TimelineRowCtx).subagentRequests;
+  const request = !props.event && threadId ? requests?.get(threadId) : undefined;
+  const attention = request === "approval" ? gt`Needs approval` : request ? gt`Needs input` : null;
+  const statusLabel = props.event?.label ?? attention ?? m(subagentStatusVisual(liveStatus).label);
   const result = (agent?.result ?? props.result)?.trim();
   const progress = (agent?.progress ?? props.progress)?.trim();
   const settled = SETTLED_SUBAGENT_STATUSES.has(status ?? liveStatus);
@@ -645,6 +649,8 @@ function SubagentTimelineLink(props: {
         >
           {statusLabel}
         </span>
+      ) : attention ? (
+        <span className="shrink-0 text-caption text-warning-foreground">{attention}</span>
       ) : null}
       <span
         className={cn(

@@ -1720,6 +1720,7 @@ export function PullRequestDetailPanel({
     : detail
       ? summarizePullRequestChecks(detail.checks, resolve)
       : null;
+  const approvalAdvisory = detail?.viewerPermissions.approvalAdvisory === true;
 
   // Checking the branch out, offered from the actions menu and the merge button's menu. Beside a
   // thread the branch is already under the reader's feet, so neither offers it there.
@@ -2102,14 +2103,15 @@ export function PullRequestDetailPanel({
               reference={reference}
               pullRequestKey={pullRequestKey}
               headSha={shownHeadSha}
-              term={changeRequestTermKind(terminology)}
               viewerReview={viewerReview}
               reviewsReadAt={activityQuery.dataUpdatedAt}
               emphasized={
+                !approvalAdvisory &&
                 !stackOwnsMerge &&
                 primaryAction !== "merge" &&
                 primaryAction !== "enable-auto-merge"
               }
+              approvalAdvisory={approvalAdvisory}
               onFinishReview={() => setOpenReviewRequest((count) => count + 1)}
               onApproved={refreshDetail}
             />

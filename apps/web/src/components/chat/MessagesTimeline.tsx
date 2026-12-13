@@ -2,7 +2,7 @@ import { readAloudController } from "../../speech/readAloud";
 import { setReadAloudRevealer } from "../../speech/readAloudHighlight";
 import { readAloudSourceAt } from "../../speech/readAloudHighlight";
 import { toastReadAloudError } from "./ReadAloudButton";
-import { T, useGT, useMessages, Var } from "gt-react";
+import { T, useGT, useMessages, Var, plural, part } from "gt-react";
 import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
 import type { ThreadRunSummary } from "@t3tools/client-runtime/state/models";
 import {
@@ -359,6 +359,7 @@ interface MessagesTimelineProps {
   /** Off where another region already speaks the thread's status, like a subagent's bar. */
   announceTurnStatus?: boolean;
   onOpenToolDiff?: (target: ToolCallDiffTarget) => void;
+  subagentRequests?: TimelineRowSharedState["subagentRequests"];
   onOpenThread: (
     threadId: OrchestrationV2TurnItem["threadId"],
     environmentId?: EnvironmentId,
@@ -509,6 +510,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   announceTurnStatus = true,
   onOpenToolDiff,
   onOpenThread,
+  subagentRequests,
   renderHtmlRender,
   turnItemSource,
   parentThreadLink = null,
@@ -743,6 +745,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     usageLimitRunId,
     runningRunId,
     expandedRunIds: visibleExpandedRunIds,
+    subagentRequests,
     expandedAttemptIds: visibleExpandedAttemptIds,
     expandedWorkGroupIds: paintedExpandedWorkGroupIds,
     isWorking,
@@ -1069,7 +1072,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
       : -1;
   const restoringAlwaysRender =
     restoringThreadPosition && restoreRowIndex >= 0 ? { indices: [restoreRowIndex] } : undefined;
-  const showsEmptyState =
+  const empty =
     rows.length === 0 &&
     unmatchedPendingApprovals.length === 0 &&
     unmatchedChildApprovals.length === 0 &&
@@ -1079,8 +1082,12 @@ const ConversationTimeline = memo(function ConversationTimeline({
     footer === null &&
     footerStatus === null;
   const [listOpening, setListOpening] = useState<TimelineListOpening>(() =>
-    nextListOpening({ mounted: false }, !showsEmptyState, listIdentityKey),
+    nextListOpening({ mounted: false }, !empty, listIdentityKey),
   );
+  // A fresh LegendList hides its rows until it measures them. Keep the measured
+  // viewport across a cold switch, with no rows from the previous thread.
+  const loading = empty && syncing && hideEmptyPlaceholder;
+  const showsEmptyState = empty && !(loading && listOpening.mounted);
   const nextOpening = nextListOpening(listOpening, !showsEmptyState, listIdentityKey);
   if (nextOpening !== listOpening) setListOpening(nextOpening);
   const listOpenedOn = nextOpening.mounted ? nextOpening.identity : null;
@@ -1741,6 +1748,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     openPullRequest,
     onOpenToolDiff,
     onOpenThread,
+    subagentRequests,
     renderHtmlRender,
     turnItemSource,
     workflowOpening,
@@ -2233,6 +2241,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
                 data-assistant-citation-viewport="true"
                 // Scopes the find ::highlight rules in index.css to a timeline that is searching.
                 data-thread-find-highlights={findActive ? "" : undefined}
+                data-timeline-loading={loading ? "true" : undefined}
                 data-sidebar-slide-track="end"
                 data-pane-slide-track="lane"
               >
@@ -2781,6 +2790,17 @@ function WorkHistorySkeleton() {
   );
 }
 
+/** What a collapsed turn still has running: its agents keep working behind the fold. */
+function ActiveAgentsCount({ count }: { count: number }) {
+  const gt = useGT();
+  if (count <= 0) return null;
+  return (
+    <span className="ms-2 text-dim-foreground">
+      {gt`${plural({ count }, { one: part`${{ count }} active agent`, other: part`${{ count }} active agents` })}`}
+    </span>
+  );
+}
+
 function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-fold" }> }) {
   const ctx = use(TimelineRowCtx);
   const { loading, error, toggle } = useDeferredWorkLoading(row, () =>
@@ -2825,6 +2845,7 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
           <span>
             {wake !== null ? <span className="sr-only">{`${wake}. `}</span> : null}
             {row.label}
+            {!row.expanded ? <ActiveAgentsCount count={row.agents?.running ?? 0} /> : null}
             {error ? <span className="block text-error-foreground">{error}</span> : null}
           </span>
         </WorkFoldToggle>

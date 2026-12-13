@@ -3601,6 +3601,26 @@
   ],
   "bea831d808c58a30": "Server update failed:",
   "7d58eea9b7b3617b": "Could not synchronize environment data.",
+  "1f18ce565b54190e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Kicked off ", ["count"], " subagent"],
+        "other": ["Kicked off ", ["count"], " subagents"]
+      }
+    ]
+  ],
+  "8dcc303435fdb484": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Ran ", ["count"], " subagent"],
+        "other": ["Ran ", ["count"], " subagents"]
+      }
+    ]
+  ],
   "a70213a92747bc79": [["count"], " working"],
   "5cd31e4a180d5252": [["count"], " done"],
   "b68af0dcf56ec1c2": [["count"], " failed"],
@@ -5729,11 +5749,13 @@
   "dcfb78b72269e855": ["Continued for ", ["duration"]],
   "01d648b9b0fedad7": "Continued",
   "5ede12d8455e7071": "Earlier work",
+  "ee4d104c54e60bd3": "Agents",
   "01a5a4203bb508e0": ["Running ", ["program"]],
   "d0afd5296ea5b685": ["Failed ", ["program"]],
   "fa8fc2599c4baea4": ["Declined ", ["program"]],
   "9381c8db61c7b0d4": ["Stopped ", ["program"]],
   "2916e741be39d31d": ["Ran ", ["program"]],
+  "eaf3beb8101eccd9": "None selected",
   "8c69f419ff059fe7": "Command finished",
   "40965ed980963a80": "Command failed",
   "865655b5f255f53b": "Command stopped",
@@ -10776,9 +10798,9 @@
     },
     " app"
   ],
-  "247271111f0b1553": ["Sign in to ", ["server"]],
   "6a8ce5846e51d3bd": ["Turn off ", ["server"], " for agents in T3 Code"],
   "44217ed844aab32e": ["Don't ask to sign in to ", ["server"], " again"],
+  "247271111f0b1553": ["Sign in to ", ["server"]],
   "f43fa890850a3e27": "Turned off",
   "34866ffe6c166212": "Turn off",
   "7833bb766b06f6d4": "Don't ask again",
@@ -10838,6 +10860,16 @@
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " tokens"],
   "be8f34b3eb795bd9": "Couldn't load work. Click to retry.",
   "af6bc7ae73374c91": "Loading work history",
+  "63765670d612e2c0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " active agent"],
+        "other": [["count"], " active agents"]
+      }
+    ]
+  ],
   "456ae90250987f5c": "Snoozed",
   "03914ba40a674f65": "Snooze",
   "015a485547489ae6": "No messages yet",
@@ -14289,7 +14321,6 @@
   "c3d8d2c3bec5635f": "Set up",
   "5efc72c86adec3f5": "This connection cannot control terminals.",
   "441292fac46ad155": "This connection cannot manage agents.",
-  "ee4d104c54e60bd3": "Agents",
   "179565d65b7426ab": "Add more agents",
   "df94c015517e1027": "Set up an agent",
   "1f8486f9b5a75976": "Could not save usage access",
@@ -15204,18 +15235,7 @@
   ],
   "f73f0112ae73e143": "Your review",
   "3b15f9504d621ef8": "The review could not be submitted",
-  "30f9faf608c0b074": [
-    [
-      "term",
-      "select",
-      {
-        "cr": "Change request",
-        "mr": "Merge request",
-        "other": "Pull request"
-      }
-    ],
-    " approved"
-  ],
+  "c92c71007261fb79": "Review submitted",
   "ea920c951eb5d3d8": "Resolve conflicts",
   "a7007eabd0a1a12d": "Check out in a worktree",
   "e83ce8ccaea76781": "Check out in this repository",
@@ -15244,7 +15264,7 @@
       }
     ]
   ],
-  "444097f14feb63c5": "Approved",
+  "f398801cdffd7c63": "You approved",
   "5bfd2fec5d870931": "Approving...",
   "b581e95321046024": "Confirm approve?",
   "6035b70e92f126e3": "Its own folder and thread. Nothing you have open moves.",
@@ -15986,7 +16006,6 @@
   "67b14bec10b0a197": "Pending",
   "04d9ffb97c0b81ae": "Sent when you submit the review",
   "9dde74668b73ad29": "Reply",
-  "c92c71007261fb79": "Review submitted",
   "796008d45d7ae861": "The host refused the review. Your draft is still here to try again.",
   "58b486c702e22919": "Summarize your review (optional)",
   "6cbed79da5c82edb": "Summarize your review (required to request changes)",
@@ -16960,6 +16979,7 @@
   "573791b020560b33": "All checks have passed",
   "0e5132973ebc16b0": "Some checks were not successful",
   "9aac6b5a4c32e535": "Some checks haven't completed yet",
+  "444097f14feb63c5": "Approved",
   "d017581802f6a1f6": "approved",
   "1c995f89461b6918": "Approved earlier changes",
   "9cbda7c6351ba8c2": "requested changes",
@@ -17028,6 +17048,7 @@
     ]
   ],
   "3067f0998a85baff": ["Open ", ["login"], "'s profile"],
+  "7a05b13179a956f4": "Without write access, your approval is visible but doesn't count toward required reviews.",
   "536afa69113b3cdc": "PRs Requesting My Review",
   "3c0e3770fb13d6a9": "Stack data may be stale. We couldn’t refresh it.",
   "3b020e1cfbe7b7de": "Refreshing stack… Showing saved data.",
@@ -21166,6 +21187,16 @@
   "776b57ff6b80a04d": "Search settings",
   "9576ed9e37ba8a78": "Clear settings search",
   "df39fd80b3b9e7e7": "Settings search results",
+  "88159ef0732ea254": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " MCP server needs attention"],
+        "other": [["count"], " MCP servers need attention"]
+      }
+    ]
+  ],
   "be82bbfef472ab44": "No settings found",
   "6dc60d2bf74253b3": "Show all navigation entries",
   "4ffc7bec32e0b867": ["Navigation entries: ", ["enabled"], " of ", ["total"], " on"],
@@ -22416,14 +22447,17 @@
   "4a1a459e284d0d3e": "Keep titles to a few words. Lead with the main subject.",
   "66029954dc3532cb": "MCP servers",
   "c5f83d20a9dc96d6": "MCP servers apply to the whole environment. Select All projects to change them.",
-  "f0636125267e255b": ["Couldn't sign out of ", ["server"]],
-  "7f29049c25857579": ["Signed out of ", ["server"]],
+  "969c6dfdfacd5f51": "Needs attention",
+  "7acaee18e3a7470e": [["provider"], " needs a sign-in"],
+  "30a9a76e5bc07697": ["Failed to start in ", ["provider"]],
   "50c4ca8304c74866": ["Couldn't remove ", ["server"]],
   "e63d54d19bfab6c5": ["Removed ", ["server"]],
+  "961326a902d7b9df": ["Remove ", ["server"], " from T3 Code"],
+  "68175de4e6df4d1d": ["Remove ", ["server"], "?"],
+  "f0636125267e255b": ["Couldn't sign out of ", ["server"]],
+  "7f29049c25857579": ["Signed out of ", ["server"]],
   "3945df5ce3096fc9": ["Sign out of ", ["server"]],
   "ca1bdac0c5379462": ["Check ", ["server"], " again"],
-  "4f9386d0bebc066a": ["More for ", ["server"]],
-  "68175de4e6df4d1d": ["Remove ", ["server"], "?"],
   "2354a8fa6832f30f": ["Turn ", ["server"], " back on for agents in T3 Code"],
   "ed16b7112186fcee": "Found in your agents",
   "ac0e43322ffe0fa7": "Show servers from",
@@ -22458,9 +22492,10 @@
   "1513719fec2eab1c": "Signed in",
   "09699211838572a5": "Needs sign-in",
   "4cfc9c05b5b568d7": "Other servers",
-  "ce3e67b64d87bb9c": "Signing out…",
-  "b8754f7527d78d38": "Agents stop getting it from T3 Code, and T3 Code signs out of it.",
+  "84f36e855a325b37": "Agents in T3 Code will stop loading this server. The original config stays in place. You can turn it back on under Found in your agents.",
+  "1982fcdabf3508e7": "T3 Code signs out unless another configuration uses this sign-in.",
   "e1c877654d08f0ac": "Agents stop getting it from T3 Code.",
+  "ce3e67b64d87bb9c": "Signing out…",
   "6e033e6754f40bdd": "Turn on",
   "871c4d2ef9412bb1": "Servers from your agents' own configs. Adding one copies it to T3 Code without changing their files.",
   "7d15dc75ec276b91": "Reading your agents' configs…",
@@ -22717,7 +22752,6 @@
   "0e32cc7d63961210": "Not found",
   "f07b905ec4f8c3cb": "CLI not detected on PATH.",
   "35652ef65092fb27": "Sign-in not checked",
-  "969c6dfdfacd5f51": "Needs attention",
   "847d799e8022d258": "The provider is installed, but the server could not fully verify it.",
   "93195db6f63012c0": "Unavailable",
   "0beaafddbbdc15ea": "The provider failed its startup checks.",

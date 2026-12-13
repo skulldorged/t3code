@@ -914,14 +914,6 @@ function isInCodeBlock(view: EditorView): boolean {
   return view.state.selection.$from.parent.type.spec.code === true;
 }
 
-// The marks a paste here would take on, as `insertText` picks them.
-function pastesIntoInlineCode(view: EditorView): boolean {
-  const { storedMarks, selection } = view.state;
-  const { $from, $to, empty } = selection;
-  const marks = storedMarks ?? (empty ? $from.marks() : $from.marksAcross($to));
-  return marks?.some((mark) => mark.type.name === "code") ?? false;
-}
-
 /** Pasted links and completion triggers stay literal in code, including inline code shown as its Markdown source. */
 function isInCode(view: EditorView): boolean {
   if (isInCodeBlock(view)) return true;
@@ -2665,7 +2657,7 @@ function ComposerPromptEditorTiptapInner(
                 data-composer-placeholder=""
                 dir="auto"
                 className={cn(
-                  "pointer-events-none relative text-start text-placeholder [grid-area:1/1]",
+                  "pointer-events-none relative text-start wrap-break-word text-placeholder [grid-area:1/1]",
                   COMPOSER_TEXT_CLASS_NAME,
                 )}
               >

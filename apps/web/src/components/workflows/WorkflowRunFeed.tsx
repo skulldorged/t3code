@@ -48,6 +48,7 @@ import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { useEnvironmentSessionId } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
+import { textDirection } from "../../textDirection";
 import { formatRelativeTimeLabel } from "../../timestampFormat";
 import ChatMarkdown from "../ChatMarkdown";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
@@ -527,7 +528,9 @@ export function WorkflowRunFeed({
             </div>
           )}
           <div className="flex items-center gap-2">
-            <h2 className="min-w-0 flex-1 text-title break-words">{run.title}</h2>
+            <h2 className="min-w-0 flex-1 text-title break-words">
+              <bdi dir={textDirection(run.title)}>{run.title}</bdi>
+            </h2>
             <WorkflowStateWord node={node} />
             {ended ? null : (
               <Button
@@ -2130,6 +2133,7 @@ function WorkflowQuestionCard({
             size="sm"
             autoFocus
             value={reason}
+            dir={textDirection(reason) ?? "auto"}
             disabled={busy || !canAnswer}
             aria-label={gt`Reason for ${{ title: view.title }}`}
             placeholder={gt`Why, in a sentence. It goes with whichever answer you pick.`}

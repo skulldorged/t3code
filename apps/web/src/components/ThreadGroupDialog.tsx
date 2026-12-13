@@ -18,6 +18,7 @@ import {
 } from "../state/entities";
 import { threadEnvironment } from "../state/threads";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
+import { textDirection } from "../textDirection";
 import { Button } from "./ui/button";
 import { DialogWindow } from "./DialogWindow";
 import {
@@ -183,6 +184,7 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
             {removing ? null : (
               <Input
                 aria-label={gt`Group name`}
+                dir="auto"
                 autoFocus
                 placeholder={gt`Group name`}
                 value={name}
@@ -208,7 +210,9 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
                       className="w-full justify-start"
                     >
                       <ListTreeIcon className="text-muted-foreground" />
-                      <span className="truncate">{g.name}</span>
+                      <span className="truncate" dir={textDirection(g.name)}>
+                        {g.name}
+                      </span>
                     </Button>
                   ))}
               </div>

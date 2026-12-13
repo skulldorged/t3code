@@ -1,11 +1,14 @@
 import { type TimelineRow, TimelineRowCtx } from "./timelineRowContext";
 import { WorkLogBlock } from "./WorkLog";
+import { useGT } from "gt-react";
+import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { memo, use } from "react";
 import { FeedbackRequestCard } from "./FeedbackRequestCard";
 import { V2LifecycleRow } from "./V2LifecycleRow";
 import { HandoffRequestCard } from "./HandoffRequestCard";
 import { LinkRequestCard } from "./LinkRequestCard";
 import { SecretRequestCard } from "./SecretRequestCard";
+import { Button } from "../ui/button";
 
 export function V2EventTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "event" }> }) {
   const ctx = use(TimelineRowCtx);
@@ -87,6 +90,9 @@ export const V2SubagentGroup = memo(function V2SubagentGroup({
   row: Extract<TimelineRow, { kind: "event" }>;
 }) {
   const ctx = use(TimelineRowCtx);
+  const gt = useGT();
+  const disclosure = row.agentDisclosure;
+  const Chevron = disclosure?.expanded ? ChevronUpIcon : ChevronDownIcon;
   return (
     <>
       {(row.subagents ?? [row.projectedItem]).map(({ item }) =>
@@ -99,6 +105,19 @@ export const V2SubagentGroup = memo(function V2SubagentGroup({
           />
         ) : null,
       )}
+      {disclosure ? (
+        <Button
+          size="chip"
+          variant="ghost-muted"
+          aria-expanded={disclosure.expanded}
+          data-scroll-anchor-ignore
+          onClick={() => ctx.onToggleWorkGroup(disclosure.groupId, row.id)}
+          className="ms-6"
+        >
+          {disclosure.expanded ? gt`Show less` : gt`Show ${{ count: disclosure.count }} more`}
+          <Chevron aria-hidden />
+        </Button>
+      ) : null}
     </>
   );
 });

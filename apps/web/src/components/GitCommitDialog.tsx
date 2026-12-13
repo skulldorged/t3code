@@ -343,6 +343,7 @@ export function GitCommitDialog({
             </Label>
             <Textarea
               id={messageFieldId}
+              dir="auto"
               value={commitMessage}
               onChange={(event) => setCommitMessage(event.target.value)}
               placeholder={gt`Leave empty to auto-generate`}

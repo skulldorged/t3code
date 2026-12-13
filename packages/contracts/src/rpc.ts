@@ -209,6 +209,7 @@ import {
   ProviderMcpSignInStartInput,
   ProviderMcpSignInStartResult,
   McpGatewayServerInput,
+  McpGatewaySignOutInput,
   McpGatewayServers,
   McpServerIcons,
   McpGatewaySignInCompleteInput,
@@ -715,7 +716,6 @@ export const WS_METHODS = {
   scheduledTasksListWebhookDeliveries: "scheduledTasks.listWebhookDeliveries",
   scheduledTasksGetWebhookDelivery: "scheduledTasks.getWebhookDelivery",
 
-  // Worth knowing
   worthKnowingSubscribeThread: "worthKnowing.subscribeThread",
   worthKnowingSubscribeSummaries: "worthKnowing.subscribeSummaries",
   worthKnowingUpdateFinding: "worthKnowing.updateFinding",
@@ -2031,7 +2031,7 @@ const WsMcpGatewaySignInCompleteRpc = Rpc.make(WS_METHODS.mcpGatewaySignInComple
 });
 
 const WsMcpGatewaySignOutRpc = Rpc.make(WS_METHODS.mcpGatewaySignOut, {
-  payload: McpGatewayServerInput,
+  payload: McpGatewaySignOutInput,
   success: Schema.Void,
   error: Schema.Union([ProviderMcpSignInError, EnvironmentAuthorizationError]),
 });

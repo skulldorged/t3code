@@ -2720,6 +2720,12 @@
     ["product"],
     "."
   ],
+  "733b1f24386eec96": "Não foi possível atualizar as notificações",
+  "4c4d9a8e710982ea": [
+    "Sua escolha foi salva, mas este dispositivo não conseguiu acessar o ",
+    ["product"],
+    ". Ela será aplicada na próxima vez que você abrir o app."
+  ],
   "c37bed0bc91263e4": "Atividade em andamento indisponível",
   "6262bd719c6b7cbc": "Não foi possível ativar as notificações de agentes.",
   "454f7656edd90f01": "Permissão de notificação necessária",
@@ -2752,6 +2758,8 @@
   "1d8d992f311ad550": "Atividade dos agentes",
   "4bc673fc6e560b1e": "Notificações do dispositivo",
   "cf478ef4da4e52df": "Aprovações, perguntas e trabalho concluído de todos os ambientes da sua conta",
+  "652e3e4292197762": "Só quando uma thread precisar de você",
+  "c484a6192b725afd": "Aprovações, perguntas e falhas. Turnos concluídos ficam em silêncio.",
   "e23d70029f516309": "Desativar preferência de Live Activity",
   "3282ec1a1be28f04": "Configurações de Live Updates",
   "e9d767f444ae7a87": "Não foi possível abrir as configurações",
@@ -3482,6 +3490,7 @@
   "245c4473a9c5c88f": "Modelos",
   "7fd64dbb5d3ef423": "Provedor na nuvem",
   "bd9f90b23eb90dc2": "Usar sua própria chave de API",
+  "3d73d849ff490318": "Ativar ditado",
   "f524249a7d244eac": "Transcrever em",
   "d794ec1b0592d85a": "Este dispositivo",
   "b9ae8ebd3b9b0fa2": "O áudio fica neste dispositivo e é transcrito aqui.",
@@ -3944,7 +3953,7 @@
   "c2c58c0234355f79": "Subagente",
   "19706e06b349f9c3": "As etapas anteriores não são mostradas.",
   "31534e5a9b2104e4": "Nenhuma transcrição ainda.",
-  "13ab80ef96f9c2ad": [["statusLabel"], " · Executa por conta própria"],
+  "80495e728ff94d05": [["statusLabel"], ". Ele roda por conta própria e não aceita mensagens."],
   "5de8bd442d1af980": "Trabalho",
   "43d4ed1d0f0b2b36": "Abrir thread pai",
   "79439ef13d052933": "Fila pausada",
@@ -3986,7 +3995,7 @@
     " O texto termina com:"
   ],
   "1da0581ed9634ac7": "Esta conexão não pode responder a aprovações.",
-  "c7fbdfe4a3bb4ac9": "Resposta do usuário necessária",
+  "2ac326714c36ea39": "Parar",
   "a42873ec14e92426": [
     [
       "count",
@@ -3997,11 +4006,20 @@
       }
     ]
   ],
+  "6f4adb92c63e4dd7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Expandir entrada do usuário, ", ["count"], " pergunta"],
+        "other": ["Expandir entrada do usuário, ", ["count"], " perguntas"]
+      }
+    ]
+  ],
   "65ad422d24f5314e": "Selecione todas as opções aplicáveis",
   "ae12c2b2be63ee1b": "Ou digite uma resposta personalizada",
   "14e81fc5c0d311d9": "Recolher entrada do usuário",
   "3e6dabf84db3ba18": "Enviar respostas",
-  "2ac326714c36ea39": "Parar",
   "fab1b6c87b210073": "Dispensar sem responder",
   "c6fddc4b4b84daae": "Esta conexão não pode enviar respostas.",
   "d842d00ea0b81447": "Branch",
@@ -4237,6 +4255,16 @@
       {
         "one": [["count"], " aviso"],
         "other": [["count"], " avisos"]
+      }
+    ]
+  ],
+  "8d8b53f61fcb4f53": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " agente"],
+        "other": [["count"], " agentes"]
       }
     ]
   ],
@@ -8457,6 +8485,26 @@
   ],
   "bea831d808c58a30": "Falha ao atualizar o servidor:",
   "7d58eea9b7b3617b": "Não foi possível sincronizar os dados do ambiente.",
+  "1f18ce565b54190e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " subagente iniciado"],
+        "other": [["count"], " subagentes iniciados"]
+      }
+    ]
+  ],
+  "8dcc303435fdb484": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " subagente executado"],
+        "other": [["count"], " subagentes executados"]
+      }
+    ]
+  ],
   "5cd31e4a180d5252": [["count"], " concluídos"],
   "b68af0dcf56ec1c2": [["count"], " com falha"],
   "6b5f4968cdc321b8": [["count"], " parados"],
@@ -8475,16 +8523,6 @@
     ]
   ],
   "37c2334897cd002b": ["Fase ", ["number"]],
-  "8d8b53f61fcb4f53": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " agente"],
-        "other": [["count"], " agentes"]
-      }
-    ]
-  ],
   "f5655e9e3559a718": "Trabalhando",
   "8f87dd57633cf866": "Precisa de aprovação",
   "775c4a4f12684201": "Precisa da sua resposta",
@@ -10558,6 +10596,7 @@
   "fa8fc2599c4baea4": [["program"], " recusado"],
   "9381c8db61c7b0d4": [["program"], " interrompido"],
   "2916e741be39d31d": ["Executou ", ["program"]],
+  "eaf3beb8101eccd9": "Nenhuma opção selecionada",
   "8c69f419ff059fe7": "Comando concluído",
   "40965ed980963a80": "Falha no comando",
   "865655b5f255f53b": "Comando parado",
@@ -12977,6 +13016,7 @@
   "1c86fec6cd534e04": ["Mover ", ["item"], " para depois"],
   "7a9aecbb0df4bf6b": ["Mover ", ["item"], " para ", ["line"]],
   "2c1b72057929c0eb": ["Remover ", ["item"]],
+  "4ae50f4e814f3569": "Mantém threads relacionadas de uma máquina juntas na lista de threads, com threads de outros projetos e máquinas. Os agentes dela podem ler e alterar grupos. Ative em cada máquina. Toque e segure uma thread para adicioná-la a um grupo, ou o título de um grupo para renomeá-lo ou desagrupá-lo.",
   "c8c52fccfab3ed12": "Dias inativos",
   "bd1801b4c1402c9f": "Os padrões de conclusão automática diferem",
   "a39859173ceced06": "Agrupa as threads em andamento e em monitoramento em uma seção Trabalhando. Elas voltam ao topo da lista quando precisam de você. Enquanto isso estiver ativado, as threads ativas são ordenadas por tempo e não podem ser movidas.",
@@ -13393,44 +13433,6 @@
   "a5060e6a344b5097": "O processo do provedor desta solicitação não está mais disponível. Interrompa ou reinicie a execução para continuar.",
   "72eea7fa7943b0d7": "Esta conexão não pode responder a aprovações.",
   "87b0fa38f9b4a6f9": "Parar",
-  "6f4adb92c63e4dd7": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Expandir entrada do usuário, ", ["count"], " pergunta"],
-        "other": ["Expandir entrada do usuário, ", ["count"], " perguntas"]
-      }
-    ]
-  ],
-  "4a498d0b15b91d52": "Resposta do usuário necessária",
-  "c13b0dcd28ab3056": {
-    "t": "Plural",
-    "i": 1,
-    "d": {
-      "b": {
-        "one": {
-          "t": "C2",
-          "i": 2,
-          "c": [
-            {
-              "i": 3,
-              "v": "v"
-            },
-            " pergunta"
-          ]
-        },
-        "other": [
-          {
-            "i": 2,
-            "v": "v"
-          },
-          " perguntas"
-        ]
-      },
-      "t": "p"
-    }
-  },
   "d6b5637818cf8693": "Selecione todas as opções aplicáveis",
   "545e67cafc32dc6b": "Esta conexão não pode enviar respostas.",
   "24072b0c95f5549b": [
@@ -13448,13 +13450,6 @@
     ", ",
     ["statusLabel"],
     ". Ele roda por conta própria e não aceita mensagens."
-  ],
-  "438a7cae358e3219": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " · Roda por conta própria"
   ],
   "3c7d6219554ab7dc": "Anexos demais.",
   "7a107d22578ec4fd": ["Referência de ", ["label"], " em ", ["source"]],
@@ -13543,6 +13538,8 @@
   "1e4799a24780496c": "Copiar link do prompt",
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " tokens"],
   "a2195e7a986c1341": "Pendente",
+  "fb9c21fffbf9a7a4": ["Abrir agentes, ", ["agents"]],
+  "da53e8b2e6b0f117": "Abre os subagentes deste turno",
   "c37f986818531665": "Editar mensagem pendente",
   "de5331276861cb54": "Copiar mensagem",
   "afe99176d9110617": "Criar fork a partir desta resposta",
@@ -13796,6 +13793,31 @@
   "0b27c2ea7684e0ce": [["project"], ", falhou"],
   "14f5d6a341385b4b": [["project"], ", pronto"],
   "330909a8f9f827e3": [["project"], ", trabalhando"],
+  "e383e5fef833243b": "Renomear grupo",
+  "016a8894ec3445da": "Desagrupar threads",
+  "47cd1f3aafc890ef": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["shown"], " thread"],
+        "other": [["shown"], " threads"]
+      }
+    ]
+  ],
+  "079c938b15263152": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["shown"], " thread com pull request"],
+        "other": [["shown"], " threads com pull request"]
+      }
+    ]
+  ],
+  "3e9a8eef15d24479": "Mostra as threads do grupo.",
+  "5de57696f3ecc2e5": "Oculta as threads do grupo.",
+  "0d3c18666db35887": ["Ações do grupo ", ["name"]],
   "2901319785f41e37": ["Descartar ", ["title"]],
   "6ca37631ec036fbf": "Abre o rascunho no editor de nova tarefa. Deslize para a esquerda para descartar.",
   "2e185af8a72e4ed3": "Envia quando o ambiente se reconectar. Abre a tarefa para edição. Deslize para a esquerda para excluir.",
@@ -13812,6 +13834,11 @@
     ]
   ],
   "44cce1ae2a0c6181": "Organizar threads…",
+  "e94e473de6830d10": "Grupo",
+  "f5abe37d221769d7": "Novo grupo…",
+  "78b96e6088c4cb45": "Remover do grupo",
+  "f5deed8066f7edd5": "Mover para o grupo",
+  "56b266bf0bdd0a1c": "Adicionar ao grupo",
   "76381aba1fa60acd": "Tente copiar esta thread novamente.",
   "3f2c947ba5cd21d9": "Abre a thread. Deslize para a esquerda para arquivar.",
   "efa198520bc8e843": "Abre a thread. Deslize para a esquerda para arquivar e adiar.",
@@ -13883,6 +13910,23 @@
   "c090d9a671e29ce6": "Reconecte este ambiente para carregar a conversa.",
   "b93a0fc300745519": "Não foi possível sincronizar as mensagens",
   "df4264a13829e7f0": "Carregando mensagens…",
+  "a65290b28738cfdc": "Não foi possível atualizar o grupo",
+  "fd27cb192580730f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " thread não pôde ser atualizada"],
+        "other": [["count"], " threads não puderam ser atualizadas"]
+      }
+    ]
+  ],
+  "c2cb29128044e0d2": "Novo grupo",
+  "1055bdbfa8f7525f": "As threads de um grupo aparecem juntas, também entre projetos e máquinas.",
+  "1d712cbfb1c36bc6": "Nome do grupo",
+  "2cec26b48868bb17": "Criar",
+  "24f4b84c739c460f": ["Desagrupar ", ["name"], "?"],
+  "3399ff8d8652ca56": "As threads continuam nas listas atuais.",
   "ed12ae36a17a12b7": [
     [
       "count",

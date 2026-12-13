@@ -9,7 +9,6 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
-import * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import type * as EffectAcpErrors from "effect-acp/errors";
@@ -46,7 +45,6 @@ import type { ZCodeLiveState } from "./liveState.ts";
 
 export const ZCODE_PROVIDER = ProviderDriverKind.make("zcode");
 export const ZCODE_DEFAULT_INSTANCE_ID = defaultInstanceIdForDriver(ZCODE_PROVIDER);
-const DEFAULT_ZCODE_SETTINGS = Schema.decodeSync(ZCodeSettings)({});
 
 const ZCodeProviderCapabilitiesV2 = {
   ...AcpProviderCapabilitiesV2,
@@ -191,8 +189,5 @@ export const createZCodeAdapterV2 = Effect.fn("ZCodeAdapterV2Driver.create")(
 );
 
 export const ZCodeAdapterV2Driver: ProviderAdapterDriver<ZCodeSettings, ZCodeAdapterV2DriverEnv> = {
-  driverKind: ZCODE_PROVIDER,
-  configSchema: ZCodeSettings,
-  defaultConfig: (): ZCodeSettings => DEFAULT_ZCODE_SETTINGS,
   create: (input) => createZCodeAdapterV2(input),
 };

@@ -28,6 +28,7 @@ export type Dictation = {
   readonly start: () => void;
   readonly cancel: () => void;
   readonly stop: () => void;
+  readonly dismissError: () => void;
   /** A send tapped while dictating waits for the transcript. */
   readonly sendQueued: boolean;
   /** The queued send's transcript is in the draft; claim it with `takeQueuedSend`. */
@@ -144,6 +145,7 @@ export function useDictation(draft: {
     },
     stop: () => globalVoiceSession.stop(draft.ownerKey),
     cancel: () => globalVoiceSession.cancel(draft.ownerKey),
+    dismissError: () => globalVoiceSession.cancel(draft.ownerKey),
     sendQueued: pendingSend !== null,
     sendReady:
       pendingSend !== null &&

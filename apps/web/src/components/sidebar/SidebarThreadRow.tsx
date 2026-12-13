@@ -529,7 +529,12 @@ function SidebarThreadTooltip({
               kind={environmentMachine}
               className="size-3 shrink-0 stroke-muted-foreground"
             />
-            <div className="min-w-0 truncate text-foreground/75">{environmentLabel}</div>
+            <div
+              className="min-w-0 truncate text-foreground/75"
+              dir={textDirection(environmentLabel)}
+            >
+              {environmentLabel}
+            </div>
           </div>
         ) : null}
         {thread.branch ? (
@@ -876,7 +881,9 @@ export function sidebarCardSharedItem(
           )}
         >
           {items.environmentIcon}
-          <span className="min-w-0 truncate">{items.environmentLabel}</span>
+          <span className="min-w-0 truncate" dir={textDirection(items.environmentLabel)}>
+            {items.environmentLabel}
+          </span>
         </span>
       );
     case "spacer":

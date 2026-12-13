@@ -23,6 +23,7 @@ import { readPreferences, savePreferences } from "../../state/preferences.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import {
   availableServerVoiceOptionsAtom,
+  dictationEnabledAtom,
   getNativeVoice,
   voiceRouteAtom,
 } from "../../state/voice.ts";
@@ -169,6 +170,7 @@ class GlobalVoiceSession {
   private readonly listeners = new Set<() => void>();
   private meteringTimer: ReturnType<typeof setInterval> | null = null;
   private unsubscribeRoute: (() => void) | null = null;
+  private unsubscribeDictation: (() => void) | null = null;
   private unsubscribeAppState: (() => void) | null = null;
   private requestingPermission = false;
   private readonly recorder: VoiceRecorder & { uri: string | null } = {
@@ -204,6 +206,7 @@ class GlobalVoiceSession {
   }
 
   start(target: VoiceInputTarget): Promise<void> {
+    if (!appAtomRegistry.get(dictationEnabledAtom)) return Promise.resolve();
     const controller = this.ensureController();
     if (voiceInputBlocksSubmission(controller.currentState)) return Promise.resolve();
     this.target = target;
@@ -266,6 +269,9 @@ class GlobalVoiceSession {
     this.unsubscribeRoute = appAtomRegistry.subscribe(voiceRouteAtom, () => {
       this.controller?.cancel();
     });
+    this.unsubscribeDictation = appAtomRegistry.subscribe(dictationEnabledAtom, (enabled) => {
+      if (!enabled && this.controller?.currentState.phase === "preparing") this.controller.cancel();
+    });
     this.unsubscribeAppState = onAppStateChange((state) => {
       if (state === "background" && !this.requestingPermission) {
         void this.controller?.appMovedToBackground();
@@ -275,6 +281,7 @@ class GlobalVoiceSession {
       resolve: mNow,
       behavior: MOBILE_VOICE_INPUT_BEHAVIOR,
       recorder: this.recorder,
+      canStart: () => appAtomRegistry.get(dictationEnabledAtom),
       getTranscriber: () => {
         const route = appAtomRegistry.get(voiceRouteAtom);
         if (route !== null) return route.transcriber;
@@ -398,6 +405,8 @@ class GlobalVoiceSession {
   dispose(): void {
     this.unsubscribeRoute?.();
     this.unsubscribeRoute = null;
+    this.unsubscribeDictation?.();
+    this.unsubscribeDictation = null;
     this.unsubscribeAppState?.();
     this.unsubscribeAppState = null;
     this.stopRecordingActivity();
@@ -470,6 +479,7 @@ export function useLocalSpeechAvailable(): boolean {
 }
 
 export function useGlobalVoiceInput() {
+  const enabled = useAtomValue(dictationEnabledAtom);
   const route = useAtomValue(voiceRouteAtom);
   const serverVoiceOptions = useAtomValue(availableServerVoiceOptionsAtom);
   const snapshot = useSyncExternalStore(
@@ -483,7 +493,7 @@ export function useGlobalVoiceInput() {
     ...snapshot,
     isTranscriberAvailable,
     serverVoiceOptions,
-    isAvailable: isTranscriberAvailable || serverVoiceOptions.length > 0,
+    isAvailable: enabled && (isTranscriberAvailable || serverVoiceOptions.length > 0),
     isBusy: voiceInputBlocksSubmission(snapshot.state),
     session: globalVoiceSession,
     stop: () => globalVoiceSession.stop(),

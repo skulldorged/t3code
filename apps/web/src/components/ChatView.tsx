@@ -144,6 +144,7 @@ import {
   codexFeedbackMessage,
   deriveWorkspaceMutationId,
   isCompleteTurnItemRow,
+  subagentRequest,
   shouldShowLoadEarlierControl,
   type CodexFeedbackSubmission,
 } from "@t3tools/client-runtime/state/threads";
@@ -2580,6 +2581,11 @@ export default function ChatView(props: ChatViewProps) {
         projection: serverProjection,
         shells: childSubagentShells,
       }));
+  const subagentRequests = new Map<ThreadId, "approval" | "user_input">();
+  for (const shell of childSubagentShells) {
+    const request = subagentRequest(shell);
+    if (request) subagentRequests.set(shell.id, request);
+  }
   const proactiveSubagents =
     isServerThread && !embedded
       ? deriveProactiveSubagentsKey({
@@ -3263,7 +3269,7 @@ export default function ChatView(props: ChatViewProps) {
       : null,
     messages,
   );
-  const worthKnowingNow = useWorthKnowingNowItem({
+  useWorthKnowingNowItem({
     environmentId,
     threadId: isServerThread ? (activeThread?.id ?? null) : null,
     composerTarget: typeof composerDraftTarget === "string" ? null : composerDraftTarget,
@@ -4507,6 +4513,7 @@ export default function ChatView(props: ChatViewProps) {
                   // A fork would promote the side chat.
                   {...(embedded ? {} : { onForkFromRun: onForkFromRunStable })}
                   onOpenThread={onOpenRelatedThreadStable}
+                  subagentRequests={subagentRequests}
                   // The header's parent tab already names a subagent's parent here.
                   parentThreadLink={
                     headerParentThreadLink !== null && parentThreadLink?.sideChat !== true

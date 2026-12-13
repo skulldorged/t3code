@@ -1315,7 +1315,7 @@ export function ProviderInstanceCard({
           className={cn("pointer-events-none relative min-w-0 flex-1", !enabled && "opacity-64")}
         >
           <div className="flex min-w-0 items-center gap-1.5">
-            <Text variant="label" tone={selected ? "strong" : "default"} truncate>
+            <Text variant="label" tone={selected ? "strong" : "default"} truncate dir="auto">
               {displayName}
             </Text>
             {enabled ? versionAdvisoryNode : null}
@@ -1523,6 +1523,8 @@ export function ProviderInstanceCard({
                 />
                 <DraftInput
                   id={`provider-instance-${instanceId}-display-name`}
+                  aria-label={gt`Display name`}
+                  dir="auto"
                   size="settings"
                   className="min-w-0 flex-1 @min-[26rem]/settings-row:w-50"
                   value={instance.displayName ?? ""}

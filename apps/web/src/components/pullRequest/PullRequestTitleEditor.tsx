@@ -156,6 +156,7 @@ export function WorkItemTitleEditor({
         size="sm"
         disabled={saving}
         value={draft}
+        dir={textDirection(draft) ?? "auto"}
         aria-label={label}
         onChange={(event) => onDraftChange(event.target.value)}
         onKeyDown={(event) => {

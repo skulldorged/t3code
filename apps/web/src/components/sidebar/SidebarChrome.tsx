@@ -1,6 +1,7 @@
 import { ArrowLeftIcon } from "lucide-react";
 import type { PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { T, useGT, useMessages } from "gt-react";
+import { useAtomValue } from "@effect/atom-react";
 import { memo } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 
@@ -9,6 +10,7 @@ import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntri
 import { cn } from "../../lib/utils";
 import { observeResize } from "../../lib/observeResize";
 import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
+import { hasMcpFailuresAtom } from "../../state/presentation";
 import {
   resolveEnvironmentIdentificationPillLabel,
   useSidebarStageBackdropVariant,
@@ -190,6 +192,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const isOnUtilityPage = useLocation({
     select: (location) => isSidebarUtilityPage(location.pathname),
   });
+  const hasMcpFailures = useAtomValue(hasMcpFailuresAtom);
   const [hiddenEntries] = useHiddenNavigationEntries();
   const pageAvailable: Record<WorkspaceTabPageKind, boolean> = {
     "pull-requests": usePullRequestsSupported() && !hiddenEntries.includes("pullRequests"),
@@ -238,7 +241,17 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
         <SidebarMenuItem className="shrink-0">
           <div className="flex gap-1">
             <SidebarUtilityItem
-              icon={<WORKSPACE_PAGE_REGISTRY.settings.Icon className="size-4" />}
+              icon={
+                <span className="relative inline-flex">
+                  <WORKSPACE_PAGE_REGISTRY.settings.Icon className="size-4" />
+                  {hasMcpFailures ? (
+                    <span
+                      aria-hidden
+                      className="absolute -right-1 -top-1 size-2 rounded-full bg-warning ring-2 ring-sidebar"
+                    />
+                  ) : null}
+                </span>
+              }
               label={messages(WORKSPACE_PAGE_REGISTRY.settings.label)}
               onClick={handleSettingsClick}
             />

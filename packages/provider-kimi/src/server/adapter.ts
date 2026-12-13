@@ -10,7 +10,6 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
-import * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import * as HttpClient from "effect/http/HttpClient";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
@@ -51,7 +50,6 @@ import { exhaustedKimiWindow, readKimiUsageLimits } from "./usage.ts";
 
 export const KIMI_PROVIDER = ProviderDriverKind.make("kimi");
 export const KIMI_DEFAULT_INSTANCE_ID = defaultInstanceIdForDriver(KIMI_PROVIDER);
-const DEFAULT_KIMI_SETTINGS = Schema.decodeSync(KimiSettings)({});
 
 const KimiProviderCapabilitiesV2 = {
   ...AcpProviderCapabilitiesV2,
@@ -270,8 +268,5 @@ export const createKimiAdapterV2 = Effect.fn("KimiAdapterV2Driver.create")(
 );
 
 export const KimiAdapterV2Driver: ProviderAdapterDriver<KimiSettings, KimiAdapterV2DriverEnv> = {
-  driverKind: KIMI_PROVIDER,
-  configSchema: KimiSettings,
-  defaultConfig: (): KimiSettings => DEFAULT_KIMI_SETTINGS,
   create: (input) => createKimiAdapterV2(input),
 };
