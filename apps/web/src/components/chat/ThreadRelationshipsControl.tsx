@@ -289,7 +289,9 @@ function relationshipThreadTitle(input: {
 function LineageTooltipContent(props: { readonly title: string; readonly hint: ReactNode }) {
   return (
     <>
-      <span className="block text-meta">{props.title}</span>
+      <span className="block text-meta" dir={textDirection(props.title)}>
+        {props.title}
+      </span>
       <span className="block text-muted-foreground">{props.hint}</span>
     </>
   );

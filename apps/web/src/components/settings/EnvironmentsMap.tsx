@@ -57,6 +57,7 @@ import { useNowMinute } from "~/hooks/useNowMinute";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
+import { textDirection } from "~/textDirection";
 import {
   type EnvironmentPresentation,
   useEnvironments,
@@ -1356,7 +1357,7 @@ function CodeOnlyNotice({
         <MenuPopup align="end">
           {machines.map((machine) => (
             <MenuItem key={machine.id} onClick={() => onLinkOne(dropped.sourceId, machine.id)}>
-              {machine.label}
+              <span dir={textDirection(machine.label)}>{machine.label}</span>
             </MenuItem>
           ))}
         </MenuPopup>
@@ -1893,6 +1894,15 @@ const FleetScene = memo(function FleetScene({
           stack.firstLabel === stack.lastLabel
             ? stack.firstLabel
             : `${stack.firstLabel} … ${stack.lastLabel}`;
+        const rangeLabel =
+          stack.firstLabel === stack.lastLabel ? (
+            <span dir={textDirection(stack.firstLabel)}>{stack.firstLabel}</span>
+          ) : (
+            <>
+              <span dir={textDirection(stack.firstLabel)}>{stack.firstLabel}</span> …{" "}
+              <span dir={textDirection(stack.lastLabel)}>{stack.lastLabel}</span>
+            </>
+          );
         const group = stack.group === null ? null : foldGroupLabel(stack.group, gt);
         const [only] = stack.sources;
         const summary =
@@ -1955,7 +1965,7 @@ const FleetScene = memo(function FleetScene({
               <span className="flex min-h-0 min-w-0 flex-1 flex-col justify-center px-2.5 pr-8">
                 <span className="flex items-center gap-1.5">
                   <span className="truncate text-meta leading-4 text-foreground">
-                    {group ?? range}
+                    {group ?? rangeLabel}
                   </span>
                   {group === null ? null : (
                     <span className="shrink-0 rounded-full bg-muted px-1.5 text-caption leading-4 text-muted-foreground tabular-nums forced-colors:border">
@@ -1965,7 +1975,7 @@ const FleetScene = memo(function FleetScene({
                 </span>
                 {group !== null ? (
                   <span className="block truncate text-caption leading-4 text-muted-foreground">
-                    {range}
+                    {rangeLabel}
                   </span>
                 ) : (
                   <span className="flex items-center gap-1.5 text-caption leading-4 text-muted-foreground">
@@ -2070,7 +2080,9 @@ const FleetScene = memo(function FleetScene({
               className="absolute"
             >
               <ClientIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-              <span className="truncate text-meta">{node.label}</span>
+              <span className="truncate text-meta" dir={textDirection(node.label)}>
+                {node.label}
+              </span>
             </ContentButton>
           );
         }
@@ -2113,6 +2125,7 @@ const FleetScene = memo(function FleetScene({
                     "block truncate",
                     compact ? "text-caption leading-none" : "text-meta leading-4",
                   )}
+                  dir={textDirection(node.label)}
                 >
                   {node.label}
                 </span>
@@ -2175,7 +2188,9 @@ const FleetScene = memo(function FleetScene({
                     : "neutral"
                 }
               />
-              <span className="truncate text-caption leading-none">{node.label}</span>
+              <span className="truncate text-caption leading-none" dir={textDirection(node.label)}>
+                {node.label}
+              </span>
             </ContentButton>
           );
         }
@@ -2199,7 +2214,10 @@ const FleetScene = memo(function FleetScene({
             >
               <CloudIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-meta leading-4 text-foreground">
+                <span
+                  className="block truncate text-meta leading-4 text-foreground"
+                  dir={textDirection(node.label)}
+                >
                   {node.label}
                 </span>
                 <span className="block truncate text-caption leading-4 text-muted-foreground">
@@ -2258,7 +2276,10 @@ const FleetScene = memo(function FleetScene({
                 </span>
               </span>
               <span className={cn("min-w-0 flex-1 pr-1.5", dimmed && "opacity-70")}>
-                <span className="line-clamp-2 text-meta leading-4 [overflow-wrap:anywhere]">
+                <span
+                  className="line-clamp-2 text-meta leading-4 [overflow-wrap:anywhere]"
+                  dir={textDirection(node.label)}
+                >
                   {node.label}
                 </span>
                 <span

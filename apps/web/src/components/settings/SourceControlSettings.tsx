@@ -3,6 +3,7 @@ import { useAtomValue } from "@effect/atom-react";
 import * as Option from "effect/Option";
 import { ChevronDownIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { textDirection } from "../../textDirection";
 import type {
   SourceControlDiscoveryResult,
   SourceControlProviderAuth,
@@ -353,7 +354,7 @@ function SourceControlSectionSkeleton({
   title,
   headerAction,
 }: {
-  readonly title: string;
+  readonly title: ReactNode;
   readonly headerAction?: ReactNode;
 }) {
   return (

@@ -1,4 +1,5 @@
 import { SettingsGroup } from "./SettingsGroup";
+import { textDirection } from "../../textDirection";
 import {
   InfoIcon,
   LockIcon,
@@ -280,8 +281,8 @@ export function SettingsSection({
   children,
   className,
   ...sectionProps
-}: ComponentPropsWithoutRef<"section"> & {
-  title: string;
+}: Omit<ComponentPropsWithoutRef<"section">, "title"> & {
+  title: ReactNode;
   hideTitle?: boolean;
   icon?: ReactNode;
   warning?: string | undefined;
@@ -330,7 +331,9 @@ export function SettingsSection({
           <div className="flex min-w-0 items-center gap-1.5">
             <h2 className="flex items-center gap-2 text-title text-dim-foreground">
               {icon}
-              {title}
+              <span dir={typeof title === "string" ? textDirection(title) : undefined}>
+                {title}
+              </span>
             </h2>
             {titleAction}
             {warning ? (

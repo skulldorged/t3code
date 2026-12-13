@@ -20,6 +20,7 @@ import {
   type AppearanceChoice,
 } from "../../hooks/useTheme";
 import { cn } from "../../lib/utils";
+import { textDirection } from "../../textDirection";
 import {
   getStockThemeColors,
   getThemeDefinition,

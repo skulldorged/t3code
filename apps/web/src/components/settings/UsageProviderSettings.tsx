@@ -4,6 +4,7 @@ import { GaugeIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 
 import { useUpdateEnvironmentSettings } from "../../hooks/useSettings";
+import { textDirection } from "../../textDirection";
 import {
   AlertDialog,
   AlertDialogClose,
@@ -74,7 +75,11 @@ export function UsageProviderSettings({
                 key={id}
                 title={
                   <Tooltip>
-                    <TooltipTrigger render={<span tabIndex={0} />}>{label}</TooltipTrigger>
+                    <TooltipTrigger render={<span tabIndex={0} />}>
+                      <span dir={label === source.url ? undefined : textDirection(label)}>
+                        {label}
+                      </span>
+                    </TooltipTrigger>
                     <TooltipPopup>
                       <span className="block">{kindLabel}</span>
                       {label !== source.url ? <span className="block">{source.url}</span> : null}
