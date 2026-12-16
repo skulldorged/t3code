@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off globalJsonInEffect:off -- follows are small files beside the jobs.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date, effecttsgo/global-json-in-effect -- follows are small files beside the jobs.
 // Fork: a t3_run job that outlasts its call wakes the thread that started it
 // when it ends, here or on a linked machine. Each follow is a file until its
 // notice is posted, so a follow outlives a restart of either machine, and a
@@ -12,15 +12,18 @@ import {
   MessageId,
   OrchestratorMcpEnvironmentTarget,
   OrchestratorMcpFailure,
+  type RunId,
   ThreadId,
 } from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
+import * as Semaphore from "effect/Semaphore";
 import { Tool } from "effect/ai";
 
 import * as ServerConfig from "../config.ts";
@@ -76,6 +79,27 @@ const decodeFollow = Schema.decodeUnknownOption(Schema.fromJsonString(Follow));
 
 type Ended = typeof RemoteRunOutputTool.successSchema.Type;
 
+/** Maximum acknowledged job keys kept in memory to bound long-running servers. */
+const MAX_ACKNOWLEDGED_KEYS = 2_000;
+
+interface PendingNotice {
+  readonly jobKey: string;
+  readonly text: string;
+  readonly summary: string;
+  readonly outcome: "completed" | "failed";
+}
+
+interface QueuedBatch {
+  readonly runId: RunId;
+  readonly messageId: MessageId;
+  readonly entries: ReadonlyArray<PendingNotice>;
+}
+
+interface RunningFollow {
+  readonly threadId: ThreadId;
+  fiber?: Fiber.Fiber<void, never> | undefined;
+}
+
 export class CommandFollows extends Context.Service<
   CommandFollows,
   {
@@ -85,6 +109,12 @@ export class CommandFollows extends Context.Service<
       readonly environmentId?: EnvironmentId | undefined;
       readonly jobId: string;
       readonly command: string;
+    }) => Effect.Effect<void>;
+    /** Suppresses any undelivered wake-up for a job the originating thread already read or stopped. */
+    readonly acknowledge: (input: {
+      readonly threadId: ThreadId;
+      readonly environmentId?: EnvironmentId | undefined;
+      readonly jobId: string;
     }) => Effect.Effect<void>;
     /** Resumes follows saved before a restart. */
     readonly start: () => Effect.Effect<void, never, Scope.Scope>;
@@ -117,11 +147,43 @@ const make = Effect.gen(function* () {
   const hereId = yield* environment.getEnvironmentId;
   const followers = yield* Scope.Scope;
   const followsDir = NodePath.join(stateDir, "commands", "follows");
-  const running = new Set<string>();
+  const running = new Map<string, RunningFollow>();
+  const threadLocks = new Map<ThreadId, Semaphore.Semaphore>();
+  const queuedByThread = new Map<ThreadId, QueuedBatch>();
+  const acknowledged = new Set<string>();
+  let sequence = 0;
 
-  const keyOf = (follow: Follow) => `${follow.environmentId ?? "here"}-${follow.jobId}`;
-  const fileOf = (follow: Follow) =>
-    NodePath.join(followsDir, `${keyOf(follow).replace(/[^A-Za-z0-9_-]/g, "_")}.json`);
+  const normalizeEnvironmentId = (environmentId: EnvironmentId | string | undefined) =>
+    environmentId === undefined || environmentId === hereId ? undefined : environmentId;
+  const keyFor = (environmentId: EnvironmentId | string | undefined, jobId: string) =>
+    `${normalizeEnvironmentId(environmentId) ?? "here"}-${jobId}`;
+  const keyOf = (follow: Follow) => keyFor(follow.environmentId, follow.jobId);
+  const ackKey = (threadId: ThreadId, jobKey: string) => `${threadId}:${jobKey}`;
+  const soloMessageId = (threadId: ThreadId, jobKey: string) =>
+    MessageId.make(`t3-run:${threadId}:${jobKey}`);
+  const fileForKey = (jobKey: string) =>
+    NodePath.join(followsDir, `${jobKey.replace(/[^A-Za-z0-9_-]/g, "_")}.json`);
+  const fileOf = (follow: Follow) => fileForKey(keyOf(follow));
+
+  const lockFor = (threadId: ThreadId) => {
+    let lock = threadLocks.get(threadId);
+    if (lock === undefined) {
+      lock = Semaphore.makeUnsafe(1);
+      threadLocks.set(threadId, lock);
+    }
+    return lock;
+  };
+
+  const markAcknowledged = (threadId: ThreadId, jobKey: string) => {
+    const key = ackKey(threadId, jobKey);
+    acknowledged.delete(key);
+    acknowledged.add(key);
+    while (acknowledged.size > MAX_ACKNOWLEDGED_KEYS) {
+      const oldest = acknowledged.values().next().value;
+      if (oldest === undefined) break;
+      acknowledged.delete(oldest);
+    }
+  };
 
   const save = (follow: Follow) =>
     Effect.promise(async () => {
@@ -131,8 +193,9 @@ const make = Effect.gen(function* () {
       await NodeFSP.rename(`${file}.tmp`, file);
     });
 
-  const forget = (follow: Follow) =>
-    Effect.promise(() => NodeFSP.rm(fileOf(follow), { force: true }));
+  const forgetKey = (jobKey: string) =>
+    Effect.promise(() => NodeFSP.rm(fileForKey(jobKey), { force: true }));
+  const forget = (follow: Follow) => forgetKey(keyOf(follow));
 
   const labelOf = (follow: Follow) =>
     follow.environmentId === undefined
@@ -199,17 +262,67 @@ const make = Effect.gen(function* () {
         )
     ).pipe(Effect.map((state) => (state.status === "running" ? undefined : state)));
 
-  const notify = (follow: Follow, text: string, summary: string, outcome: "completed" | "failed") =>
-    threads.getThreadShell(follow.threadId).pipe(
+  const formatBatch = (entries: ReadonlyArray<PendingNotice>) => {
+    if (entries.length === 1) {
+      const only = entries[0]!;
+      return { text: only.text, summary: only.summary, outcome: only.outcome };
+    }
+    const failedCount = entries.filter((entry) => entry.outcome === "failed").length;
+    const summary =
+      failedCount === 0
+        ? `${entries.length} background commands finished`
+        : `${entries.length} background commands finished (${failedCount} failed)`;
+    const text = `${entries.length} background commands finished:\n\n${entries
+      .map((entry, index) => `${index + 1}. ${entry.text}`)
+      .join("\n\n---\n\n")}`;
+    return {
+      text,
+      summary: Array.from(summary).slice(0, 200).join(""),
+      outcome: (failedCount === 0 ? "completed" : "failed") as "completed" | "failed",
+    };
+  };
+
+  const isStillQueued = (threadId: ThreadId, runId: RunId) =>
+    threads.getThreadRecords(threadId, ["runs"]).pipe(
+      Effect.map((records) =>
+        records.runs.some((run) => run.id === runId && run.status === "queued"),
+      ),
+      Effect.orElseSucceed(() => false),
+    );
+
+  const cancelQueuedRun = (threadId: ThreadId, runId: RunId) =>
+    threads
+      .dispatch({
+        type: "queued-run.cancel",
+        commandId: CommandId.make(`t3-run-cancel:${runId}:${++sequence}`),
+        threadId,
+        runId,
+      })
+      .pipe(
+        Effect.as(true),
+        Effect.catchCause(() => Effect.succeed(false)),
+      );
+
+  const sendBatch = (
+    threadId: ThreadId,
+    entries: ReadonlyArray<PendingNotice>,
+    soloId: string | undefined,
+  ) =>
+    threads.getThreadShell(threadId).pipe(
       Effect.flatMap((shell) => {
-        if (shell === null || shell.deletedAt !== null) return Effect.void;
-        const id = `t3-run:${follow.threadId}:${keyOf(follow)}`;
+        if (shell === null || shell.deletedAt !== null) {
+          queuedByThread.delete(threadId);
+          return Effect.void;
+        }
+        const { text, summary, outcome } = formatBatch(entries);
+        const id = soloId ?? `t3-run:${threadId}:batch:${++sequence}-${Date.now()}`;
+        const messageId = MessageId.make(id);
         return threads
           .sendToThread({
             projectId: shell.projectId,
             commandId: CommandId.make(id),
-            threadId: follow.threadId,
-            messageId: MessageId.make(id),
+            threadId,
+            messageId,
             text,
             attachments: [],
             mode: "queue",
@@ -217,9 +330,55 @@ const make = Effect.gen(function* () {
             creationSource: "server",
             notification: { source: { kind: "command" }, outcome, summary },
           })
-          .pipe(Effect.asVoid);
+          .pipe(
+            Effect.tap((sent) =>
+              Effect.sync(() => {
+                if (sent.delivery === "queued") {
+                  queuedByThread.set(threadId, { runId: sent.run.id, messageId, entries });
+                } else {
+                  queuedByThread.delete(threadId);
+                }
+              }),
+            ),
+            Effect.asVoid,
+          );
       }),
     );
+
+  const enqueueNotice = (threadId: ThreadId, entry: PendingNotice) =>
+    lockFor(threadId).withPermits(1)(
+      Effect.uninterruptible(
+        Effect.gen(function* () {
+          if (acknowledged.has(ackKey(threadId, entry.jobKey))) return;
+          const existing = queuedByThread.get(threadId);
+          if (existing !== undefined) {
+            if (existing.entries.some((item) => item.jobKey === entry.jobKey)) return;
+            if (yield* isStillQueued(threadId, existing.runId)) {
+              const cancelled = yield* cancelQueuedRun(threadId, existing.runId);
+              queuedByThread.delete(threadId);
+              if (cancelled) {
+                const remaining = existing.entries.filter(
+                  (item) => !acknowledged.has(ackKey(threadId, item.jobKey)),
+                );
+                yield* sendBatch(threadId, [...remaining, entry], undefined);
+                return;
+              }
+            } else {
+              queuedByThread.delete(threadId);
+            }
+          }
+          yield* sendBatch(threadId, [entry], `t3-run:${threadId}:${entry.jobKey}`);
+        }),
+      ),
+    );
+
+  const notify = (follow: Follow, text: string, summary: string, outcome: "completed" | "failed") =>
+    enqueueNotice(follow.threadId, {
+      jobKey: keyOf(follow),
+      text,
+      summary,
+      outcome,
+    });
 
   const reportEnded = Effect.fn("CommandFollows.reportEnded")(function* (
     follow: Follow,
@@ -252,8 +411,13 @@ const make = Effect.gen(function* () {
 
   const run = Effect.fn("CommandFollows.run")(
     function* (follow: Follow) {
+      if (acknowledged.has(ackKey(follow.threadId, keyOf(follow)))) {
+        yield* forget(follow);
+        return;
+      }
       const ended = yield* waitOnce(follow).pipe(
         Effect.repeat({ until: (state) => state !== undefined }),
+        // oxlint-disable-next-line t3code/no-unbounded-retry -- follows wait for sleeping linked machines until the job, thread, or link is gone.
         Effect.retry({
           schedule: RETRY,
           // These will not change by waiting: the link or job is gone, or access was taken away.
@@ -264,7 +428,8 @@ const make = Effect.gen(function* () {
             error.code !== "thread_not_found",
         }),
         Effect.catch((error) =>
-          error.code === "thread_not_found"
+          error.code === "thread_not_found" ||
+          acknowledged.has(ackKey(follow.threadId, keyOf(follow)))
             ? Effect.undefined
             : labelOf(follow).pipe(
                 Effect.flatMap((label) =>
@@ -284,31 +449,109 @@ const make = Effect.gen(function* () {
       if (ended !== undefined) yield* reportEnded(follow, ended as Ended);
       yield* forget(follow);
     },
-    (effect, follow) =>
-      effect.pipe(
-        Effect.ensuring(Effect.sync(() => running.delete(keyOf(follow)))),
-        Effect.ignoreCause({ log: true }),
-      ),
+    (effect) => effect.pipe(Effect.ignoreCause({ log: true })),
   );
 
   const launch = (follow: Follow) =>
     Effect.suspend(() => {
-      if (running.has(keyOf(follow))) return Effect.void;
-      running.add(keyOf(follow));
-      return run(follow).pipe(Effect.forkIn(followers), Effect.asVoid);
+      const key = keyOf(follow);
+      if (running.has(key) || acknowledged.has(ackKey(follow.threadId, key))) return Effect.void;
+      const slot: RunningFollow = { threadId: follow.threadId };
+      running.set(key, slot);
+      return run(follow).pipe(
+        Effect.ensuring(
+          Effect.sync(() => {
+            if (running.get(key) === slot) running.delete(key);
+          }),
+        ),
+        Effect.forkIn(followers),
+        Effect.tap((fiber) =>
+          Effect.sync(() => {
+            slot.fiber = fiber;
+          }),
+        ),
+        Effect.asVoid,
+      );
     });
 
   const follow: CommandFollows["Service"]["follow"] = (input) => {
+    const environmentId = normalizeEnvironmentId(input.environmentId);
     const record: Follow = {
       threadId: input.threadId,
-      ...(input.environmentId === undefined || input.environmentId === hereId
-        ? {}
-        : { environmentId: input.environmentId }),
+      ...(environmentId === undefined ? {} : { environmentId }),
       jobId: input.jobId,
       command: input.command,
     };
     return save(record).pipe(Effect.andThen(launch(record)));
   };
+
+  const forgetIfOwnedBy = (threadId: ThreadId, jobKey: string) =>
+    Effect.promise(async () => {
+      const file = fileForKey(jobKey);
+      const text = await NodeFSP.readFile(file, "utf8").catch(() => "");
+      if (text === "") return;
+      const saved = decodeFollow(text);
+      if (saved._tag === "Some" && saved.value.threadId === threadId) {
+        await NodeFSP.rm(file, { force: true });
+      }
+    });
+
+  const acknowledge: CommandFollows["Service"]["acknowledge"] = Effect.fn(
+    "CommandFollows.acknowledge",
+  )(
+    function* (input) {
+      const jobKey = keyFor(input.environmentId, input.jobId);
+      markAcknowledged(input.threadId, jobKey);
+      const active = running.get(jobKey);
+      if (active !== undefined && active.threadId === input.threadId) {
+        running.delete(jobKey);
+        yield* forgetKey(jobKey);
+        if (active.fiber !== undefined) {
+          yield* Fiber.interrupt(active.fiber).pipe(Effect.forkIn(followers), Effect.asVoid);
+        }
+      } else if (active === undefined) {
+        yield* forgetIfOwnedBy(input.threadId, jobKey);
+      }
+      yield* lockFor(input.threadId).withPermits(1)(
+        Effect.uninterruptible(
+          Effect.gen(function* () {
+            const existing = queuedByThread.get(input.threadId);
+            if (existing !== undefined && existing.entries.some((item) => item.jobKey === jobKey)) {
+              if (yield* isStillQueued(input.threadId, existing.runId)) {
+                const cancelled = yield* cancelQueuedRun(input.threadId, existing.runId);
+                queuedByThread.delete(input.threadId);
+                if (cancelled) {
+                  const remaining = existing.entries.filter(
+                    (item) =>
+                      item.jobKey !== jobKey &&
+                      !acknowledged.has(ackKey(input.threadId, item.jobKey)),
+                  );
+                  if (remaining.length > 0) {
+                    yield* sendBatch(input.threadId, remaining, undefined);
+                  }
+                }
+              } else {
+                queuedByThread.delete(input.threadId);
+              }
+              return;
+            }
+            // Fallback for a solo notice queued before a server restart.
+            const targetMessageId = soloMessageId(input.threadId, jobKey);
+            const records = yield* threads
+              .getThreadRecords(input.threadId, ["runs"])
+              .pipe(Effect.orElseSucceed(() => null));
+            const queued = records?.runs.find(
+              (run) => run.status === "queued" && run.userMessageId === targetMessageId,
+            );
+            if (queued !== undefined) {
+              yield* cancelQueuedRun(input.threadId, queued.id);
+            }
+          }),
+        ),
+      );
+    },
+    (effect) => effect.pipe(Effect.ignoreCause({ log: true })),
+  );
 
   const start: CommandFollows["Service"]["start"] = () =>
     forkParked(
@@ -329,7 +572,7 @@ const make = Effect.gen(function* () {
       }).pipe(Effect.ignoreCause({ log: true })),
     );
 
-  return CommandFollows.of({ follow, start });
+  return CommandFollows.of({ follow, acknowledge, start });
 });
 
 export const layer = Layer.effect(CommandFollows, make);

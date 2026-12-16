@@ -40,6 +40,22 @@ const followIfRunning = Effect.fn("commands.followIfRunning")(function* (
   return true;
 });
 
+/** Suppresses any undelivered wake-up once the calling thread has read or stopped the job. */
+const acknowledgeIfEnded = Effect.fn("commands.acknowledgeIfEnded")(function* (
+  environmentId: EnvironmentId | undefined,
+  job: { readonly jobId: string; readonly status: string },
+) {
+  if (job.status === "running") return;
+  const scope = yield* McpInvocationContext.McpInvocationContext;
+  if (scope.thread === undefined || scope.client?.linked === true) return;
+  const follows = yield* CommandFollows.CommandFollows;
+  yield* follows.acknowledge({
+    threadId: scope.thread.threadId,
+    environmentId,
+    jobId: job.jobId,
+  });
+});
+
 export const layer = McpToolAccess.toLayer(CommandsToolkit, {
   t3_run: McpToolAccess.afterForwarding(
     McpToolAccess.writesEnvironment(
@@ -65,30 +81,42 @@ export const layer = McpToolAccess.toLayer(CommandsToolkit, {
         Effect.map((notifies) => ({ ...result, notifies })),
       ),
   ),
-  t3_run_output: McpToolAccess.writesEnvironment(
-    (input) =>
-      Effect.gen(function* () {
-        const jobs = yield* CommandJobs.CommandJobs;
-        const options = { since: input.since, maxBytes: input.maxBytes };
-        return yield* (
-          (input.waitSeconds ?? 0) > 0
-            ? jobs.wait(input.jobId, {
-                ...options,
-                timeout: waitFor(input.waitSeconds, 0),
-                untilDone: input.since === undefined,
-              })
-            : jobs.read(input.jobId, options)
-        ).pipe(Effect.mapError(toFailure));
-      }),
-    { linkedCallers: "allowed" },
+  t3_run_output: McpToolAccess.afterForwarding(
+    McpToolAccess.writesEnvironment(
+      (input) =>
+        Effect.gen(function* () {
+          const jobs = yield* CommandJobs.CommandJobs;
+          const options = { since: input.since, maxBytes: input.maxBytes };
+          const read = yield* (
+            (input.waitSeconds ?? 0) > 0
+              ? jobs.wait(input.jobId, {
+                  ...options,
+                  timeout: waitFor(input.waitSeconds, 0),
+                  untilDone: input.since === undefined,
+                })
+              : jobs.read(input.jobId, options)
+          ).pipe(Effect.mapError(toFailure));
+          yield* acknowledgeIfEnded(undefined, read);
+          return read;
+        }),
+      { linkedCallers: "allowed" },
+    ),
+    (_input, environmentId, result) =>
+      acknowledgeIfEnded(environmentId, result).pipe(Effect.as(result)),
   ),
-  t3_run_stop: McpToolAccess.writesEnvironment(
-    (input) =>
-      Effect.gen(function* () {
-        const jobs = yield* CommandJobs.CommandJobs;
-        return yield* jobs.stop(input.jobId).pipe(Effect.mapError(toFailure));
-      }),
-    { linkedCallers: "allowed" },
+  t3_run_stop: McpToolAccess.afterForwarding(
+    McpToolAccess.writesEnvironment(
+      (input) =>
+        Effect.gen(function* () {
+          const jobs = yield* CommandJobs.CommandJobs;
+          const stopped = yield* jobs.stop(input.jobId).pipe(Effect.mapError(toFailure));
+          yield* acknowledgeIfEnded(undefined, stopped);
+          return stopped;
+        }),
+      { linkedCallers: "allowed" },
+    ),
+    (_input, environmentId, result) =>
+      acknowledgeIfEnded(environmentId, result).pipe(Effect.as(result)),
   ),
   t3_run_list: McpToolAccess.writesEnvironment(
     (input) =>
