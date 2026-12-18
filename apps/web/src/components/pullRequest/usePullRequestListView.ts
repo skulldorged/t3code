@@ -1,4 +1,11 @@
 import type { EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
+import {
+  pullRequestProjectRefKey,
+  type EnvironmentPullRequestEntry,
+  type MergedPullRequestList,
+  pullRequestProjectQueries,
+  type PullRequestHostAvailability,
+} from "@t3tools/client-runtime/pull-request-list-merge";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import {
   boundPullRequestFilters,
@@ -29,11 +36,8 @@ import {
   pullRequestEntryViewer,
   pullRequestEnvironmentSetKey,
   pullRequestHostActions,
-  pullRequestProjectRefKey,
   resolveProjectScope,
   resolveSelectedEnvironmentId,
-  type EnvironmentPullRequestEntry,
-  type MergedPullRequestList,
   type PullRequestDiffStats,
   type PullRequestGroup,
   type PullRequestListOverride,
@@ -44,10 +48,6 @@ import {
   type PullRequestListPreferences,
   type PullRequestListSort,
 } from "./pullRequestListPreferences";
-import {
-  pullRequestProjectQueries,
-  type PullRequestHostAvailability,
-} from "./pullRequestProjectAssignment.logic";
 import { useSidebarProjectGroups } from "~/hooks/useSidebarProjectGroups";
 import {
   pullRequestFilterProjects,

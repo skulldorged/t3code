@@ -42,7 +42,7 @@ import { type ComposerImageAttachment, useComposerDraftStore } from "../composer
 import { useDiffPanelStore } from "../diffPanelStore";
 import { isElectron } from "../env";
 import { useNewThreadHandler } from "../hooks/useHandleNewThread";
-import { getClientSettings, useEnvironmentSettings } from "../hooks/useSettings";
+import { getClientSettings, useClientSettings, useEnvironmentSettings } from "../hooks/useSettings";
 import { useLayoutPane } from "../layout/layoutPaneContext";
 import { copyLayoutFilePath } from "../layout/PaneTabs";
 import type { LauncherSurfaceKind } from "./SurfaceLauncher";
@@ -614,6 +614,7 @@ export function ThreadSurfacePane({
   const context = useThreadSurfaceContext(threadRef);
   const openers = useThreadSurfaceOpeners(threadRef);
   const previewState = useThreadPreviewState(threadRef);
+  const sharedPanelWidth = useClientSettings((settings) => settings.sharedPanelWidth);
   const terminalLabels = useTerminalLabels(threadRef);
   const threadTitle = useThreadTitle(threadRef);
   const { visible, paneId } = useLayoutPane();
@@ -658,7 +659,10 @@ export function ThreadSurfacePane({
       mode={popout ? "inline" : "embedded"}
       open={popout?.open ?? true}
       {...popout}
-      widthStorageKey={`t3code:preview-panel-width:${scopedThreadKey(threadRef)}`}
+      // Without a key the panel uses the hook's single app-wide width.
+      {...(sharedPanelWidth
+        ? {}
+        : { widthStorageKey: `t3code:preview-panel-width:${scopedThreadKey(threadRef)}` })}
       selectionScope={scopedThreadKey(threadRef)}
       keybindings={keybindings}
       surfaces={surfaces}

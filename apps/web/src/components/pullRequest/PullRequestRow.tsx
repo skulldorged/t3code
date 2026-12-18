@@ -1,5 +1,6 @@
 import { EyeIcon, SearchIcon, TriangleAlertIcon, UserRoundXIcon } from "lucide-react";
 import type { PullRequestAction } from "@t3tools/contracts";
+import { type EnvironmentPullRequestEntry } from "@t3tools/client-runtime/pull-request-list-merge";
 import { contextMenuSourceOf } from "../../contextMenuSource";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { T, useMessages, Var } from "gt-react";
@@ -18,7 +19,6 @@ import { Badge } from "../ui/badge";
 import { RowTooltipsContext } from "../workItem/WorkItemRowTooltip";
 import { PullRequestChecksPopover } from "./PullRequestChecksPopover";
 import { pullRequestPanelReference } from "./usePullRequestDetail";
-import type { EnvironmentPullRequestEntry } from "./pullRequestList.logic";
 import { openOnHostLabel, showPullRequestLinkContextMenu } from "./pullRequestLinkContextMenu";
 import {
   PULL_REQUEST_ROW_CLASS,

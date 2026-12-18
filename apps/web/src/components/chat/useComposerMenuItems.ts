@@ -59,6 +59,7 @@ import {
   searchSlashCommandItems,
   slashCommandItemsForPromptPosition,
 } from "./composerSlashCommandSearch";
+import { threadOpens } from "~/state/threadOpens";
 
 import { retainPendingComposerMenuItems } from "./composerMenuResults";
 
@@ -269,6 +270,7 @@ export function useComposerMenuItems({
             query: composerTrigger.query,
             now,
             describe: describeComposerThread,
+            threadOpens,
           },
           messages,
         ).map(withThreadAge),
@@ -417,6 +419,7 @@ export function useComposerMenuItems({
           allowEmptyQuery: true,
           now,
           describe: describeComposerThread,
+          threadOpens,
         },
         messages,
       ).map(withThreadAge);

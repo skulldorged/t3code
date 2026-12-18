@@ -30,7 +30,7 @@ import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
 import { preloadPullRequestDetailPanel } from "./rightPanelSurfacePreload";
 import { TimelineRowCtx, type TimelineWorkEntry, WorkGroupViewCtx } from "./timelineRowContext";
 import { ToolActivityIconView } from "./TimelineToolActivityIcon";
-import { workEntryIconName } from "./TimelineWorkEntryRow.logic";
+import { workEntryIconName } from "@t3tools/client-runtime/work-log/entry-icon";
 import { V2ItemInspector } from "./V2ItemInspector";
 import { WORK_LOG_OUTPUT_CLASS_NAME, WorkLogDetails, WorkLogRow } from "./WorkLog";
 
@@ -102,7 +102,7 @@ export function TimelineWakeRow({
           <span className="flex size-3.5 items-center justify-center text-icon-muted">
             <ToolActivityIconView
               icon={undefined}
-              fallbackName={workEntryIconName(workEntry, m)}
+              fallbackName={workEntryIconName(workEntry)}
               className="block size-3.5 shrink-0 stroke-2"
               muted
             />

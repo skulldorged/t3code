@@ -1,5 +1,5 @@
 import { useMessages } from "gt-react";
-import { type ReactNode, type ComponentProps, useLayoutEffect, useRef } from "react";
+import { createContext, type ComponentProps, type ReactNode, useLayoutEffect, useRef } from "react";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { cn } from "~/lib/utils";
 import { type TimestampFormat } from "@t3tools/contracts/settings";
@@ -51,6 +51,8 @@ export function useCarriedTextFade(messageId: string, streaming: boolean) {
   }, [messageId]);
   return ref;
 }
+/** How headings name the thread owner's messages. Unset, the reader is the owner: "You". */
+export const OwnerMessageAuthorContext = createContext<string | undefined>(undefined);
 
 export function MessageAuthorHeading({ children }: { children: string }) {
   return <h3 className="sr-only select-none">{children}</h3>;

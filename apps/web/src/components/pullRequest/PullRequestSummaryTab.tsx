@@ -6,6 +6,7 @@ import {
 import { holdLinkedNodeInView, holdScrollTop } from "./holdLinkedNodeInView";
 import { useAtomValue } from "@effect/atom-react";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+import { workflowRunsAboutPullRequest } from "@t3tools/client-runtime/workflows";
 import { useAtomCommand } from "~/state/use-atom-command";
 import {
   type EnvironmentId,
@@ -1286,19 +1287,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
       >
         {readiness ? <section className="px-4 pt-0.75 pb-1">{readiness}</section> : null}
         <div className="px-4">
-          <WorkflowRunsAbout
-            item={{
-              subject: detail.url,
-              pullRequest: {
-                projectId: reference.projectId,
-                repository: reference.repository,
-                number: reference.number,
-                host:
-                  reference.host ??
-                  (URL.canParse(detail.url) ? new URL(detail.url).hostname : undefined),
-              },
-            }}
-          />
+          <WorkflowRunsAbout item={workflowRunsAboutPullRequest(reference, detail.url)} />
         </div>
 
         <PullRequestSection

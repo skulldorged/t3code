@@ -33,11 +33,14 @@ import {
 } from "./TimelineRowParts";
 import {
   ToolActivityIconView,
-  type WorkEntryIconName,
   failedToolIconClassName,
   toolIconAcceptsTint,
 } from "./TimelineToolActivityIcon";
-import { toolGroupSummaryIconName, workEntryIconName } from "./TimelineWorkEntryRow.logic";
+import {
+  type WorkEntryIconName,
+  toolGroupSummaryIconName,
+  workEntryIconName,
+} from "@t3tools/client-runtime/work-log/entry-icon";
 import { formatWorkingTimer, formatWorkingTimerNow } from "./TimelineWorkGroupRows.logic";
 import { WorkLogButton, WorkLogList, WorkLogRow, WorkLogTarget, WorkLogVerb } from "./WorkLog";
 import { type ToolActivityIcon, type OrchestrationV2TurnItem } from "@t3tools/contracts";
@@ -819,7 +822,7 @@ export function LiveWorkEntryTimelineRow({
             label
           )
         }
-        iconName={workEntryIconName(row.entry, m)}
+        iconName={workEntryIconName(row.entry)}
         toolIcon={row.entry.toolIcon ?? row.entry.toolSource?.icon ?? serverIcon}
         failed={failed}
         active={row.active}
@@ -1140,7 +1143,7 @@ const WorkingWindowItemView = memo(function WorkingWindowItemView({
             label
           )
         }
-        iconName={workEntryIconName(entry, m)}
+        iconName={workEntryIconName(entry)}
         toolIcon={entry.toolIcon ?? entry.toolSource?.icon}
         active={current}
       />

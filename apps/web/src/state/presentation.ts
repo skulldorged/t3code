@@ -11,7 +11,7 @@ import * as Option from "effect/Option";
 import { Atom } from "effect/reactivity";
 
 import { environmentCatalog } from "../connection/catalog";
-import { serverEnvironment } from "./server";
+import { providersByEnvironmentIgnoringCheckedAtAtom, serverEnvironment } from "./server";
 import { expectsPrimaryEnvironment } from "./shell";
 
 function sameConfigFields(left: ServerConfig, right: ServerConfig): boolean {
@@ -76,7 +76,7 @@ export const environmentPresentations = createEnvironmentPresentationAtoms({
 
 export const mcpFailuresByEnvironmentAtom = Atom.make((get) => {
   const presentations = get(environmentPresentations.presentationsAtom);
-  return [...get(environmentPresentations.providersByEnvironmentAtom)].flatMap(
+  return [...get(providersByEnvironmentIgnoringCheckedAtAtom)].flatMap(
     ([environmentId, providers]) => {
       const environment = presentations.get(environmentId);
       if (environment?.connection.phase !== "connected") return [];

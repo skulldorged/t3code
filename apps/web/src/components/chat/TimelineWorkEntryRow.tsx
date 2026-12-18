@@ -17,11 +17,8 @@ import {
   failedToolIconClassName,
   toolIconAcceptsTint,
 } from "./TimelineToolActivityIcon";
-import {
-  buildToolCallExpandedBody,
-  workEntryIconName,
-  workToneIcon,
-} from "./TimelineWorkEntryRow.logic";
+import { workEntryIconName } from "@t3tools/client-runtime/work-log/entry-icon";
+import { buildToolCallExpandedBody, workToneIconClassName } from "./TimelineWorkEntryRow.logic";
 import { WORK_LOG_OUTPUT_CLASS_NAME, WorkLogDetails, WorkLogRow } from "./WorkLog";
 import {
   getQuestionAnswerHistory,
@@ -557,7 +554,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
         wrapLabel
         icon={
           <CircleAlertIcon
-            className={cn("size-4", warning ? "text-warning-foreground" : "text-destructive-foreground")}
+            className={cn(
+              "size-4",
+              warning ? "text-warning-foreground" : "text-destructive-foreground",
+            )}
           />
         }
         label={
@@ -602,7 +602,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       </WorkLogRow>
     );
   }
-  const iconConfig = workToneIcon(workEntry.tone);
+  const toneIconClassName = workToneIconClassName(workEntry.tone);
   const showFailedIndicator =
     !showWarningIndicator && workEntryDisplayIndicatesToolFailure(workEntry);
   const showDestructiveRowStyle =
@@ -612,7 +612,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       workEntrySignalsSevereFailure(workEntry) ||
       !workLogEntryIsToolLike(workEntry));
   const replacesIcon = showWarningIndicator || (showDestructiveRowStyle && !severeFailure);
-  const entryIconName = replacesIcon ? "circle-alert" : workEntryIconName(workEntry, m);
+  const entryIconName = replacesIcon ? "circle-alert" : workEntryIconName(workEntry);
   const entryToolIcon = replacesIcon
     ? undefined
     : (workEntry.toolIcon ?? workEntry.toolSource?.icon ?? serverIcon);
@@ -709,7 +709,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
         : showFailedIndicator
           ? failedToolIconClassName
           : workEntry.tone === "error"
-            ? iconConfig.className
+            ? toneIconClassName
             : "text-dim-foreground",
   );
   const headingClass = showWarningIndicator

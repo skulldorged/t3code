@@ -8,7 +8,7 @@ import { cn } from "~/lib/utils";
 import { Separator } from "../ui/separator";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { changeRequestTermKind } from "./changeRequestTerm";
-import type { EnvironmentPullRequestEntry } from "./pullRequestList.logic";
+import type { EnvironmentPullRequestEntry } from "@t3tools/client-runtime/pull-request-list-merge";
 import { PullRequestChangeBreakdownRows } from "./PullRequestChangeBreakdownStat";
 import {
   PULL_REQUEST_ROW_CLASS,

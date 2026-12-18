@@ -60,7 +60,6 @@
   "3166aac59e03e6b1": "Zacommituj zmiany",
   "7ff599ce2f4147af": "Gałęzie i worktree",
   "32fc3d65c651252d": "Potwierdź działanie",
-  "6f7afa24cd7fc7c1": "Aktywność wątku",
   "ee4d104c54e60bd3": "Agenci",
   "a3a757da09429992": "Praca w tle",
   "ee013911cb499b1e": "Powiązano pull requesty",
@@ -482,7 +481,7 @@
   "774325636ca6ed11": "Ten wątek nie ma aktywnej ścieżki obszaru roboczego.",
   "2bf8727fc8b84460": "Otwieranie pliku...",
   "3ca50086601d8df1": "Skopiuj ścieżkę",
-  "d3fb0919525e849b": "This file contains binary data and cannot be shown as text.",
+  "d3fb0919525e849b": "Ten plik zawiera dane binarne i nie można go wyświetlić jako tekstu.",
   "aba618e6a2fb5f83": "Podgląd ograniczony do pierwszego 1 MB obciętego pliku.",
   "2f88c222a37f8bb1": "Stuknij inny wiersz, aby zaznaczyć zakres",
   "96d0a9d0e6ec43e4": [
@@ -648,26 +647,10 @@
   "d9f2653c30769c69": "Utwórz zadanie, aby rozpocząć nową sesję kodowania.",
   "8b479a8cc85ec5d8": "Szukaj wątków",
   "151bdbc3fd1566aa": "Dodaj środowisko",
-  "7de5e681d2cb7dc4": [
-    [
-      "count",
-      "plural",
-      {
-        "few": [["count"], " komputery"],
-        "many": [["count"], " komputerów"],
-        "one": [["count"], " komputer"],
-        "other": [["count"], " komputera"]
-      }
-    ]
-  ],
   "48fd5559566d388a": "Odrzuć powiadomienie",
   "0f504cbe523e5f00": "Do ustąpienia problemu",
   "51bc0e376d49308f": "1 godzina",
   "e1196451c6b504c9": "Jutro",
-  "7d8b2932ec87f090": "Wysokie użycie pamięci",
-  "676ccd5d97f3bdfc": "Mało miejsca na dysku",
-  "7dc250688f771cd6": "Wysokie obciążenie",
-  "e9257be85e7c50a6": "Obciążenie systemu",
   "c153f5c952ec25fd": [
     [
       "count",
@@ -3891,10 +3874,8 @@
   "82da957e7e4f0b27": "Nie udało się zatrzymać workflow",
   "00dc6c25d399e444": "Nie udało się zatrzymać agenta",
   "c0ba1ec68e4e3faf": "Polecenie",
-  "56a4f42d7088ad75": "Monitor",
   "d5fc26bc0e251a53": "Nic nie działa w tle.",
   "52dc93a40982a2a0": "Nie udało się zaktualizować wątku",
-  "5dc1983b124a8cc9": "Działa",
   "2ac326714c36ea39": "Zatrzymaj",
   "c5385a5c132bc69a": "Przestać udostępniać?",
   "cbd275d81dc7eb35": "Gość straci dostęp, a link przestanie działać.",
@@ -4053,7 +4034,6 @@
       }
     ]
   ],
-  "969c6dfdfacd5f51": "Wymaga uwagi",
   "3d82cd0e788330e4": [
     [
       "count",
@@ -4114,31 +4094,6 @@
       }
     ]
   ],
-  "335c96010fc1e5a6": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " czat boczny"],
-        "few": [["count"], " czaty boczne"],
-        "many": [["count"], " czatów bocznych"],
-        "other": [["count"], " czatów bocznych"]
-      }
-    ]
-  ],
-  "2e10e674de7e474e": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " podgląd"],
-        "few": [["count"], " podglądy"],
-        "many": [["count"], " podglądów"],
-        "other": [["count"], " podglądów"]
-      }
-    ]
-  ],
-  "989d64cad53e883b": "Aktywność wątku, wymaga uwagi",
   "9993eae2878cea04": "Kompaktowanie kontekstu",
   "c00fece8b9e39d92": "Ładowanie wcześniejszej aktywności…",
   "98445e1881643eb7": "Wczytaj wcześniejszą aktywność",
@@ -4201,7 +4156,6 @@
   "e83195b8efce45d6": "Czat boczny nie jest już dostępny.",
   "9f2c6d51d49ab51c": "Nie udało się ustawić trybu uprawnień czatu bocznego.",
   "ca4a81232e0343af": "Nie udało się wysłać wiadomości czatu bocznego.",
-  "74a8b74b9b313558": "Wybierz dostawcę transkrypcji w Ustawienia → Głos, aby dyktować na tym urządzeniu.",
   "f79e35cb72c72980": "Kolejka",
   "106be1e8dc6f2be8": "Steruj",
   "c09ec4b564598a2f": "Uruchom ponownie",
@@ -4334,7 +4288,6 @@
   "3c3a60f7ed588826": "Nie udało się odczytać tego nagrania. Spróbuj nagrać ponownie.",
   "392ddd7038b5cc2b": "Przygotowywanie",
   "b40f317a248dc666": "Nagrywanie",
-  "4afa6e15fb2984d8": "Transkrypcja w toku…",
   "ab3942bf93ba68fc": "Transkrybowanie",
   "14818869352bed1b": "Transkrypcja głosowa nie mogła przygotować tego języka.",
   "cc49f30722bb861a": "Transkrypcja głosowa nie obsługuje żadnego z Twoich języków.",
@@ -4792,8 +4745,6 @@
     ["command"],
     "."
   ],
-  "7448152d3d28bbdc": "Add a Bitbucket token below to enable Bitbucket pull requests and issues.",
-  "9596ea2497ab3328": "Dodaj token Bitbucketa w Ustawienia → Kontrola wersji i zgłoszenia.",
   "6af062189346cfa1": [
     "Zainstaluj Origin CLI poleceniem ",
     ["install"],
@@ -4912,8 +4863,6 @@
   "064af21492c230de": "Nie udało się wysłać Twojej odpowiedzi. Spróbuj ponownie.",
   "efae3b7c2acd13c8": "Podgląd anulowano.",
   "3e707505cd7d6d4c": "Podglądy plików w streamingu są niedostępne w tym środowisku uruchomieniowym.",
-  "29bb51c0edcdcbf8": "Przekazanie kontekstu nie powiodło się",
-  "300ec1d00a839e77": "Zmiana modelu",
   "f2fb5b61a63f3149": "Zaakceptowano",
   "883d489d2c10e9c0": ["Zaakceptowano dla ", ["machine"]],
   "9438f05ee269d191": "Odrzucono",
@@ -7936,10 +7885,6 @@
   "24ad1d8afab5ea75": "Różany",
   "5887433c45d03e78": "Skopiowano wątek",
   "f8dd92a3549f906f": "Nie udało się skopiować wątku",
-  "81f9f7be71072e3d": ["Skopiowano link ", ["shortLabel"]],
-  "709c90f2c68e6d78": ["Nie udało się skopiować linku ", ["shortLabel"]],
-  "86dc00963b0c0848": "Skopiowano link PR",
-  "b081c01918943e5b": "Nie udało się skopiować linku PR",
   "54c7a415088f5c81": "Tytuł wątku",
   "cfa883244b228f98": "Ikona projektu",
   "5ddfcfbf50681002": "Gałąź i worktree",
@@ -8856,8 +8801,6 @@
   "050c92d7ab3abe95": ["Uruchamianie ", ["provider"]],
   "f000b56920d8deae": "Uruchamianie",
   "552052a11ae4c14c": "Bezczynne",
-  "915c92ecde05b381": "Oczekuje",
-  "8e87a705b94895b2": "W toku",
   "522d9cf03359e241": "Oczekiwanie",
   "a9085ba0260e7e7b": "Ukończone",
   "8faa4d870b9d92cd": "Przerwane",
@@ -8911,7 +8854,13 @@
   "82aeb2358dc16045": ["Oczekiwanie na ", ["groups"]],
   "1bd9dfcadea4c554": ["Uruchomiono ", ["groups"]],
   "5caab9cd43475707": ["Czeka na ciebie · ", ["kind"]],
-  "ece450a743ee54dc": ["Czeka na ciebie · ", { "i": 1, "v": "v" }],
+  "ece450a743ee54dc": [
+    "Czeka na ciebie · ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3e1325a7c4923f84": "Czeka na ciebie",
   "94d9357656f20c22": ["Czeka na ciebie · ", ["tasks"]],
   "d0a56145cb89b208": "Oczekiwanie na subagenta",
@@ -9284,96 +9233,6 @@
       }
     ]
   ],
-  "8d57cc63381c466a": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to run ", ["count"], " command"],
-        "other": ["Tried to run ", ["count"], " commands"]
-      }
-    ]
-  ],
-  "2746d9dd0c6645f8": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Read command output ", ["count"], " time"],
-        "other": ["Read command output ", ["count"], " times"]
-      }
-    ]
-  ],
-  "ec7fc41365d2bcc7": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to read command output ", ["count"], " time"],
-        "other": ["Tried to read command output ", ["count"], " times"]
-      }
-    ]
-  ],
-  "91d36fe7583c01f2": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Stopped ", ["count"], " command"],
-        "other": ["Stopped ", ["count"], " commands"]
-      }
-    ]
-  ],
-  "e68ac3e03a63f0f8": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to stop ", ["count"], " command"],
-        "other": ["Tried to stop ", ["count"], " commands"]
-      }
-    ]
-  ],
-  "677cb7dffbb5a928": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Listed commands ", ["count"], " time"],
-        "other": ["Listed commands ", ["count"], " times"]
-      }
-    ]
-  ],
-  "ec05cab355c9d86d": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to list commands ", ["count"], " time"],
-        "other": ["Tried to list commands ", ["count"], " times"]
-      }
-    ]
-  ],
-  "f7fc2cda8cdaf0e3": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Made ", ["count"], " copy"],
-        "other": ["Made ", ["count"], " copies"]
-      }
-    ]
-  ],
-  "e674bf7054686e15": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to make ", ["count"], " copy"],
-        "other": ["Tried to make ", ["count"], " copies"]
-      }
-    ]
-  ],
   "77c48c3c35e9fdd6": [
     [
       "count",
@@ -9449,7 +9308,6 @@
       }
     ]
   ],
-  "d05a0fd1d59cacea": ["od ", ["duration"]],
   "e8f8c6d9d4065968": [
     [
       "status",
@@ -11128,13 +10986,48 @@
   "099eef32a2cf82a1": "Szablon obrazu",
   "26916b8f5cd2d44b": "Szablon e-maila",
   "06b52c7c27f85367": "Szablon Slacka",
-  "2c33eb32e7783729": "Standardowy",
-  "19920805b657c0be": "Płaski",
-  "84db847b832b0931": "Miękki",
-  "b6256356b0d37964": "Połysk",
-  "49c1eadf9a6cd202": "Połysk akcentu",
-  "6da5d86f463c0bb9": "Kontur",
-  "904aef75ef50c49e": "Styl",
+  "1fa5fc7da32a345d": "Open VSX zwróciło nieprawidłowe szczegóły motywu.",
+  "c2e3c3c3b63ea680": "Open VSX zbyt długo nie odpowiadało.",
+  "027f403ccd41459f": "Wyszukiwanie Open VSX jest teraz niedostępne.",
+  "4d61476f04edf4a9": "Open VSX zwróciło nieoczekiwanie dużą odpowiedź.",
+  "2e694fc04d46f45a": "Open VSX zwróciło nieczytelną odpowiedź.",
+  "84f1da06fe6a969e": "Open VSX zwróciło nieczytelną odpowiedź wyszukiwania.",
+  "ec69f8d97868d1c4": "Szczegóły motywu Open VSX są niedostępne.",
+  "6319cbefc79efd83": "Open VSX zwróciło nieoczekiwanie dużą odpowiedź ze szczegółami.",
+  "ebae9b409a1fa046": "Open VSX zwróciło nieoczekiwanie duży manifest.",
+  "2d4b659296aa63ad": "Manifest rozszerzenia",
+  "f6984f01415c7949": "Open VSX zwróciło nieczytelne szczegóły motywu.",
+  "97bc0c1adce990b6": "Szczegóły motywu Open VSX są teraz niedostępne.",
+  "b1af34ecfb358375": [["description"], " nie jest prawidłowym formatem JSON."],
+  "d7c1bbca6cd628f4": "Ścieżka motywu nie jest bezpieczną względną ścieżką pakietu.",
+  "ce1beeedeb1b46a6": "Ścieżka motywu wykracza poza pakiet rozszerzenia.",
+  "9c16b6c4dda2ddbd": "Ten pakiet rozszerzenia nie ma katalogu ZIP.",
+  "8960d0b3fbb841c4": "Ten pakiet rozszerzenia ma nieprawidłowy katalog ZIP.",
+  "037fb626ffb2a749": "Ten pakiet rozszerzenia ma zbyt wiele plików.",
+  "71a445a24349db4f": "Ten pakiet rozszerzenia ma nieobsługiwane metadane ZIP64.",
+  "470973131e369710": "Ten pakiet rozszerzenia rozpakowuje się poza bezpieczny limit importu.",
+  "d433b9cbdfdd059a": "Ten pakiet rozszerzenia ma niebezpieczny współczynnik kompresji.",
+  "1c56b4b9364b22d4": ["Brak ", ["description"], " w pakiecie rozszerzenia."],
+  "95745db4630ee73f": [["description"], " ma nieczytelne metadane rozmiaru."],
+  "9d8ceefbe758be27": [["description"], " jest za duże."],
+  "331d927b0401fd43": "Dołączenia motywu są zagnieżdżone zbyt głęboko.",
+  "a9fea5530c531a91": "Dołączenia motywu zawierają cykl.",
+  "fecee82bdd64ccc9": "To rozszerzenie odwołuje się do zbyt wielu plików motywów.",
+  "91c6c1ad2a9d6a9c": "Nie udało się pobrać tego motywu Open VSX.",
+  "4af9ddcb8e34d86e": "To rozszerzenie motywu jest za duże, aby zaimportować je bezpiecznie.",
+  "a70a730797ff0829": "To rozszerzenie Open VSX nie ma czytelnego manifestu.",
+  "1c63acc81dd47294": "Manifest tego rozszerzenia Open VSX jest za duży.",
+  "7f5db54c4b687546": "To rozszerzenie nie zawiera motywów kolorystycznych.",
+  "89d828d37f0323e9": "To rozszerzenie zawiera zbyt wiele motywów kolorystycznych, aby zaimportować je bezpiecznie.",
+  "75c450c2fa57ab13": "Ten motyw Open VSX nie ma czytelnej sumy kontrolnej.",
+  "0e3160abf579fbe3": "Odpowiedź sumy kontrolnej Open VSX jest nieprawidłowa.",
+  "d714ff16813afa89": "Ten motyw Open VSX ma nieprawidłową sumę kontrolną.",
+  "5567f39cde88160b": "Ten motyw Open VSX nie przeszedł sprawdzenia integralności.",
+  "4d514e1225a5edba": "Nie udało się otworzyć pakietu rozszerzenia Open VSX.",
+  "fa5e7cd6b78fa81f": "Ten pakiet rozszerzenia nie pasuje do wybranego motywu Open VSX.",
+  "db8f903a7fe7f4bc": "Ten pakiet rozszerzenia nie pasuje do deklarowanej licencji.",
+  "1e04834c2ea257b5": "Co najmniej jeden motyw kolorystyczny w tym rozszerzeniu nie mógł zostać zaimportowany bezpiecznie.",
+  "c6b2ce032370ce8d": "To rozszerzenie nie ma zgodnych motywów kolorystycznych.",
   "a9fc75232c0c5868": [["ms"], "ms"],
   "e52d745db2bfc09c": [["minutes"], " min ", ["seconds"], " s"],
   "69643c4709fff61e": [["hours"], " godz. ", ["minutes"], " min ", ["seconds"], " s"],
@@ -11285,6 +11178,35 @@
   "adc1435d48c7bf60": "Wyrenderuj stronę HTML",
   "badd5d18a9ce67c5": "Wyślij wiadomość",
   "0a88f7770070aeed": ["Terminal ", ["number"]],
+  "ad2f325760285323": [
+    "Kolor dla \"",
+    ["role"],
+    "\" musi być dosłownym kolorem CSS, np. oklch(0.62 0.2 280)."
+  ],
+  "d5dfb268e502f3b3": "Kolory motywu muszą być obiektami.",
+  "dd60a46ac888eaea": ["\"", ["role"], "\" nie jest obsługiwaną rolą koloru motywu."],
+  "8a864eb35972718e": "Dodaj co najmniej jedną rolę koloru do pliku motywu.",
+  "e2d0451ba6d5d4b9": ["Wartość \"", ["name"], "\" motywu musi być dosłownym kolorem CSS."],
+  "3dd8c94d9649c4fd": "Pliki motywów muszą zawierać obiekt JSON.",
+  "707881616f159f66": [
+    "Ten plik motywu używa nieobsługiwanej wersji. Oczekiwano ",
+    ["version"],
+    "."
+  ],
+  "5b6419104919e4c6": "Pliki motywów potrzebują nazwy (maksymalnie 48 znaków).",
+  "fca3d4d32e9d71cf": "Pliki motywów potrzebują wyglądu \"light\" lub \"dark\".",
+  "5333882d6c788a59": "Pliki motywów potrzebują obiektu kolorów.",
+  "0e8dde6012141c76": "Identyfikatory motywów mogą zawierać tylko małe litery, cyfry i łączniki.",
+  "3d51a008799623ef": ["Identyfikator motywu \"", ["id"], "\" jest zarezerwowany."],
+  "1b5616c4e07395de": "Kolekcje motywów potrzebują prawidłowego identyfikatora i etykiety.",
+  "ba7d611583efec3f": ["CSS motywu musi być tekstem o długości maksymalnie ", ["max"], " znaków."],
+  "2824b01c94cdc642": "Warianty motywu muszą być obiektem.",
+  "cae547f9f04e2b93": "Warianty motywu mogą mieć tylko nazwy \"light\" lub \"dark\".",
+  "52655ea85f8fb5ab": [
+    "Warianty motywu nie mogą powtarzać wyglądu podstawowego \"",
+    ["appearance"],
+    "\"."
+  ],
   "c6fd2848c9e031cd": ["Wpis licencji ", ["number"], " nie jest obiektem."],
   "2b05c9878fcc5d2a": ["Wpis licencji ", ["number"], " ma nieprawidłowy kształt."],
   "16cb762620e33d30": "Manifest licencji open source ma nieobsługiwany format.",
@@ -11402,8 +11324,9 @@
   "83f1507db48c66df": "resetuje się teraz",
   "39adbae8d6cc5a6e": ["za ", ["duration"]],
   "ef8e07afd76da1f0": ["↻ ", ["duration"]],
-  "32f558587244cfc1": "kończy się teraz",
-  "43132c012590f9e0": ["skończy się za około ", ["duration"]],
+  "5a9071da109c45cb": "Ten plik motywu nie jest prawidłowym formatem JSON.",
+  "891e0ec4c7b45484": "Motyw VS Code",
+  "a7bcc4ed3e4e3383": "Ten motyw VS Code nie ma koloru \"editor.background\", więc nie ma z czego zbudować palety.",
   "816a5b426cba009e": "Archiwum",
   "16da8b4d8924a6a2": "Czat",
   "e16a5f04ad34bea6": "Edytuj zaplanowane zadanie",
@@ -13610,8 +13533,6 @@
   ],
   "43c5fbd02c6f330a": "Pokaż mniej",
   "918cd5477d0c0e9b": "Pokaż pełną wiadomość",
-  "c3f26cc5aa08f000": "Pull requesty i wątki",
-  "d1bec9285da72cb4": "Brak pasujących pull requestów lub wątków.",
   "4be158f9c86c2b99": "Brak pasujących wzmianek.",
   "9202658afc17a39b": "Nie znaleziono umiejętności.",
   "4381c94345c4140e": "Brak pasujących poleceń.",
@@ -13982,7 +13903,6 @@
   "4a837115df4980bb": "Budzenie...",
   "6f1c7414253a4eeb": "Cofanie dokończenia...",
   "172c38e93cdcebc6": "Odrzucanie...",
-  "c5b83ff87e4fbdaa": ["Worth knowing: ", ["title"]],
   "f65f3bee24798a3c": "Nie reaguje na Zatrzymaj",
   "5274e0fdc6fa45c5": "Zatrzymywanie…",
   "382039fd6af12147": "Wymuszanie zatrzymania...",
@@ -13990,9 +13910,6 @@
   "53fefcb6e5f1ac2f": "Nie odpowiedział na Zatrzymaj. Wymuszone zatrzymanie kończy wymianę i ubija procesy agenta, chyba że współdzielą je inne działające wątki.",
   "00a81a460be9ba18": ["Otwórz zatwierdzenie od ", ["title"]],
   "dbfac68a98ec122a": ["Otwórz pytanie od ", ["title"]],
-  "7e4cf6538aa2cf20": "Podglądy",
-  "fa35e73ba929cbdd": "Otwórz przeglądarkę",
-  "5e87a2953ceaeb2f": "Pokaż urządzenie",
   "3f4ff0cbfbaa6f2b": "Wznów cel",
   "38333eaa6421616f": "Wyczyść cel",
   "b502327429c3d723": "Feedback zatwierdzenia",
@@ -14004,22 +13921,6 @@
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " tokenów"],
   "a2195e7a986c1341": "Oczekujące",
   "c2cd1abeed1da46d": "Kompaktowanie kontekstu",
-  "a5ac44b4401b2128": "Ostrzeżenie",
-  "388098f78c6ed7ea": "Ostrzeżenia",
-  "1ca13c28e1b22eec": ["Ostrzeżenie ×", ["count"]],
-  "7f9082282b6178fe": "Ostrzeżenie",
-  "5e7ec250242695cc": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " ostrzeżenie"],
-        "few": [["count"], " ostrzeżenia"],
-        "many": [["count"], " ostrzeżeń"],
-        "other": [["count"], " ostrzeżenia"]
-      }
-    ]
-  ],
   "c37f986818531665": "Edytuj oczekującą wiadomość",
   "de5331276861cb54": "Kopiuj wiadomość",
   "afe99176d9110617": "Forkuj z tej odpowiedzi",
@@ -14047,11 +13948,9 @@
   "980ec2f26bf88a09": "Spróbuj skopiować ten kontekst ponownie.",
   "0cd2f28e806054ac": "Kopiuj umiejętność",
   "173bb3a942561a0e": "Nowa sesja",
-  "e068ab7312d3a55a": "Oczekuje na przekazanie kontekstu",
   "0eacc25529bfcee6": "Wczytywanie pominiętej aktywności…",
   "b305d7ec9afe74c5": "Wczytaj pominiętą aktywność",
   "ded43a280aed9f20": "Otwórz wątek",
-  "656e679e98a23665": "Agent update",
   "5097fdc4275cdf52": "Automatyzacja",
   "7635dd64bbbe10ec": "Otwórz automatyzację",
   "36e611becc48c0fc": "Brak skryptów projektu",
@@ -14239,11 +14138,8 @@
   "d709f5b9ca38b7d9": "Wysyłanie…",
   "55122b5dbc32e6d1": "Wykrywanie dostawców nie powiodło się.",
   "346e42415ac6d374": "Wcześniejsze wyjście niewyświetlone",
-  "fcbb0fb807f28ffe": "Pokaż konto dostawcy",
   "ee1504893044fff8": "Maksymalizuj wątek",
   "97ef817cf428fd96": "Zamknij wątek",
-  "9f51827352b625c7": "Monitorowanie",
-  "0f70597e6d37f416": "Scalono",
   "d6b473a058bd2034": [
     [
       "count",
@@ -14330,7 +14226,6 @@
   "ab6c733017464571": "Otwiera logowanie. Przytrzymaj, aby skopiować.",
   "27846e85774afe71": "Dotknij dwukrotnie, aby ukryć pełne szczegóły. Przytrzymaj, aby skopiować.",
   "cb17ac36a6e97019": "Dotknij dwukrotnie, aby pokazać pełne szczegóły. Przytrzymaj, aby skopiować.",
-  "785964287bb2bb17": ["Powtórzono ", ["count"], " razy"],
   "6d105eb6d0655ea7": [
     [
       "count",
@@ -14352,19 +14247,6 @@
         "many": ["Dotknij dwukrotnie, aby pokazać ", ["count"], " wywołań narzędzi."],
         "one": ["Dotknij dwukrotnie, aby pokazać ", ["count"], " wywołanie narzędzia."],
         "other": ["Dotknij dwukrotnie, aby pokazać ", ["count"], " wywołań narzędzi."]
-      }
-    ]
-  ],
-  "e91fd20bac8e7f58": ["Pokaż ostrzeżenie: ", ["label"]],
-  "13a6fe4140021380": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Pokaż ", ["count"], " ostrzeżenie"],
-        "few": ["Pokaż ", ["count"], " ostrzeżenia"],
-        "many": ["Pokaż ", ["count"], " ostrzeżeń"],
-        "other": ["Pokaż ", ["count"], " ostrzeżenia"]
       }
     ]
   ],
@@ -14436,21 +14318,6 @@
   "dccefaab6417df17": "Wyjście skryptu konfiguracji",
   "b90e87f4b7125237": "Szczegóły",
   "6f4b0e797341e214": "Konfiguracja w tle",
-  "5e258cadc58568b4": "Why",
-  "180a160f89d51b43": "Source",
-  "b49050ab2461b353": "Ask agent",
-  "38cff4f1fa314e4a": "Restore",
-  "1ab61787c279e55a": "Worth knowing",
-  "ad3bf8bfaabafcd4": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " thing worth knowing"],
-        "other": [["count"], " things worth knowing"]
-      }
-    ]
-  ],
   "96e3b0357ff09b65": ["Wpisz ", ["command"], " zamiast tego."],
   "bd3eb121e41826a9": "Nie udało się załadować szkiców.",
   "2fb50136186574af": "Triage",
@@ -14588,7 +14455,6 @@
     "% puli"
   ],
   "427c46cf712e8cb6": "Kredyty resetu",
-  "1cd09074fa10583c": "Użycie niedostępne dla tego połączenia API",
   "79846f578813afa9": "Ukryj etykietę konta",
   "405bf172f0f71621": "Odkryj etykietę konta",
   "fd121a8a212b5242": "To połączenie nie może zarządzać kontami dostawców.",
@@ -14862,7 +14728,6 @@
   "c27acfb3ef5aa68c": "Ustawia tylko ciemny wygląd",
   "ac296deca15da9a3": ["Jasny motyw ", ["theme"]],
   "6d2b4dd6d68b94fa": ["Ciemny motyw ", ["theme"]],
-  "470d334f58a884c3": ["Sets the ", ["appearance"], " appearance"],
   "1ab119761e56e578": "Ustawia zarówno jasny, jak i ciemny wygląd",
   "24acaf6376f08666": ["Motyw ", ["theme"]],
   "fc81bc22e1922b68": ["Wygląd ", ["mode"]],
@@ -15587,173 +15452,6 @@
   "a244ed9424fae977": "Przywróć domyślne akcje przesunięcia",
   "2e7e31ce49484ffa": ["Otwiera wątek. Przesuń w lewo, aby zobaczyć akcje ", ["actions"], "."],
   "21b356f469c39669": "Nieczytane",
-  "8c69f419ff059fe7": "Polecenie zakończone",
-  "40965ed980963a80": "Polecenie nie powiodło się",
-  "865655b5f255f53b": "Polecenie zatrzymane",
-  "230fe4d92067407b": "Polecenie zgłosiło zmiany",
-  "30516258a60a34f6": "Subagent zakończył pracę",
-  "f852c4e299412e40": "Subagent nie powiódł się",
-  "72a8acfb89c2dfbd": "Subagent zatrzymany",
-  "fa0b43fc395bdce8": "Subagent zgłosił zmiany",
-  "5edd8733aed992d3": "Zadanie oddelegowane zakończone",
-  "9db8ec1ad87ac3da": "Zadanie oddelegowane nie powiodło się",
-  "f7a877edf1ebd0f3": "Zadanie oddelegowane zatrzymane",
-  "2f3fe4973eeb2a34": "Zadanie oddelegowane ma pytanie",
-  "e0300aabc59c2d52": "Monitor zakończony",
-  "611e3d1918946fc3": "Monitor nie powiódł się",
-  "966c69237056c9b3": "Monitor zatrzymany",
-  "83a85939b721506b": "Monitor zgłosił zmiany",
-  "3beca2f01c02fa33": "Zadanie w tle zakończone",
-  "ae723392915714b5": "Zadanie w tle nie powiodło się",
-  "a75c86832c0b4e14": "Zadanie w tle zatrzymane",
-  "7b3b3f1955015af3": "Zadanie w tle zgłosiło zmiany",
-  "9632291b725b9bb8": "sprawdzenia nie powiodły się",
-  "0fea61175bfe6347": "sprawdzenia zakończone powodzeniem",
-  "2cabb35678b1b97f": "sprawdzenia nadal nie przechodzą",
-  "e5c3f7d8cca5129b": "sprawdzenia wymagają zatwierdzenia",
-  "3e2785452a6cfc85": "nowe komentarze",
-  "b78c958d499e42bf": "brak zgłoszonych sprawdzeń",
-  "6be0fca214a2e67e": "konflikt scalania",
-  "56d1fee8cb62d9fd": "wymaga rebase",
-  "dd43001afe792426": "usunięto z kolejki merge",
-  "0c469b341a6b807d": "scalony",
-  "9fcc6d453293b931": "zamknięty",
-  "2bcd5a0cacc88d32": "zakończono obserwowanie",
-  "b7699bf8ae4569c3": [
-    [
-      "count",
-      "plural",
-      {
-        "few": [["count"], " nieudane"],
-        "many": [["count"], " nieudanych"],
-        "one": [["count"], " nieudane"],
-        "other": [["count"], " nieudanych"]
-      }
-    ]
-  ],
-  "320bdfe7ab6eb6a4": [
-    [
-      "count",
-      "plural",
-      {
-        "few": [["count"], " z konfliktami"],
-        "many": [["count"], " z konfliktami"],
-        "one": [["count"], " z konfliktami"],
-        "other": [["count"], " z konfliktami"]
-      }
-    ]
-  ],
-  "e0e4f527a986ad43": [
-    [
-      "count",
-      "plural",
-      {
-        "few": [["count"], " poza kolejką merge"],
-        "many": [["count"], " poza kolejką merge"],
-        "one": [["count"], " poza kolejką merge"],
-        "other": [["count"], " poza kolejką merge"]
-      }
-    ]
-  ],
-  "c15dcae87a535c0f": [
-    [
-      "count",
-      "plural",
-      {
-        "few": [["count"], " wymagają rebase"],
-        "many": [["count"], " wymaga rebase"],
-        "one": [["count"], " wymaga rebase"],
-        "other": [["count"], " wymaga rebase"]
-      }
-    ]
-  ],
-  "14863056b2bc1732": [
-    [
-      "count",
-      "plural",
-      {
-        "few": [["count"], " wymagają zatwierdzenia"],
-        "many": [["count"], " wymaga zatwierdzenia"],
-        "one": [["count"], " wymaga zatwierdzenia"],
-        "other": [["count"], " wymaga zatwierdzenia"]
-      }
-    ]
-  ],
-  "de81f5c7984b002a": [
-    [
-      "count",
-      "plural",
-      {
-        "few": [["count"], " z nowymi komentarzami"],
-        "many": [["count"], " z nowymi komentarzami"],
-        "one": [["count"], " z nowymi komentarzami"],
-        "other": [["count"], " z nowymi komentarzami"]
-      }
-    ]
-  ],
-  "12a90d7e22d49e1a": [
-    [
-      "count",
-      "plural",
-      {
-        "few": [["count"], " udane"],
-        "many": [["count"], " udanych"],
-        "one": [["count"], " udane"],
-        "other": [["count"], " udanych"]
-      }
-    ]
-  ],
-  "9b78833eaed47d70": [
-    [
-      "count",
-      "plural",
-      {
-        "few": [["count"], " bez sprawdzeń"],
-        "many": [["count"], " bez sprawdzeń"],
-        "one": [["count"], " bez sprawdzeń"],
-        "other": [["count"], " bez sprawdzeń"]
-      }
-    ]
-  ],
-  "f0fbd934893168da": [
-    [
-      "count",
-      "plural",
-      {
-        "few": [["count"], " scalone"],
-        "many": [["count"], " scalonych"],
-        "one": [["count"], " scalony"],
-        "other": [["count"], " scalonych"]
-      }
-    ]
-  ],
-  "fb5c5d93d3f2ea08": [
-    [
-      "count",
-      "plural",
-      {
-        "few": [["count"], " zamknięte"],
-        "many": [["count"], " zamkniętych"],
-        "one": [["count"], " zamknięty"],
-        "other": [["count"], " zamkniętych"]
-      }
-    ]
-  ],
-  "861600bdb797a6a6": ["#", ["number"], " scalony"],
-  "d68f6e461a86d8bc": ["#", ["number"], " zamknięty"],
-  "e0bba333d73131a1": [
-    [
-      "count",
-      "plural",
-      {
-        "few": [["count"], " pull requesty"],
-        "many": [["count"], " pull requestów"],
-        "one": [["count"], " pull request"],
-        "other": [["count"], " pull requestów"]
-      }
-    ]
-  ],
-  "359ba545c57e988e": ["kod wyjścia ", ["code"]],
   "32f0cde520fa2f89": "Otwórz automatyzację",
   "280f5129804c69ed": [["label"], " (opcjonalnie)"],
   "025dcc42eb22e58a": "Otwieraj wątki od ostatniej wiadomości",
@@ -15957,5 +15655,381 @@
   "1200e62a6d540c14": [["hop"], " · Nie sprawdzono"],
   "35191466396e93e0": ["+", ["percent"], "% teraz"],
   "eb1790e015a8b351": ["+", ["percent"], "% resetuje się za chwilę"],
-  "8e371011c030c973": ["+", ["percent"], "% za ", ["duration"]]
+  "8e371011c030c973": ["+", ["percent"], "% za ", ["duration"]],
+  "6f7afa24cd7fc7c1": "Aktywność wątku",
+  "7de5e681d2cb7dc4": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " komputery"],
+        "many": [["count"], " komputerów"],
+        "one": [["count"], " komputer"],
+        "other": [["count"], " komputera"]
+      }
+    ]
+  ],
+  "7d8b2932ec87f090": "Wysokie użycie pamięci",
+  "676ccd5d97f3bdfc": "Mało miejsca na dysku",
+  "7dc250688f771cd6": "Wysokie obciążenie",
+  "e9257be85e7c50a6": "Obciążenie systemu",
+  "5dc1983b124a8cc9": "Działa",
+  "969c6dfdfacd5f51": "Wymaga uwagi",
+  "335c96010fc1e5a6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " czat boczny"],
+        "few": [["count"], " czaty boczne"],
+        "many": [["count"], " czatów bocznych"],
+        "other": [["count"], " czatów bocznych"]
+      }
+    ]
+  ],
+  "2e10e674de7e474e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " podgląd"],
+        "few": [["count"], " podglądy"],
+        "many": [["count"], " podglądów"],
+        "other": [["count"], " podglądów"]
+      }
+    ]
+  ],
+  "989d64cad53e883b": "Aktywność wątku, wymaga uwagi",
+  "74a8b74b9b313558": "Wybierz dostawcę transkrypcji w Ustawienia → Głos, aby dyktować na tym urządzeniu.",
+  "4afa6e15fb2984d8": "Transkrypcja w toku…",
+  "7448152d3d28bbdc": "Add a Bitbucket token below to enable Bitbucket pull requests and issues.",
+  "29bb51c0edcdcbf8": "Przekazanie kontekstu nie powiodło się",
+  "300ec1d00a839e77": "Zmiana modelu",
+  "81f9f7be71072e3d": ["Skopiowano link ", ["shortLabel"]],
+  "709c90f2c68e6d78": ["Nie udało się skopiować linku ", ["shortLabel"]],
+  "915c92ecde05b381": "Oczekuje",
+  "8e87a705b94895b2": "W toku",
+  "8d57cc63381c466a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to run ", ["count"], " command"],
+        "other": ["Tried to run ", ["count"], " commands"]
+      }
+    ]
+  ],
+  "2746d9dd0c6645f8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Read command output ", ["count"], " time"],
+        "other": ["Read command output ", ["count"], " times"]
+      }
+    ]
+  ],
+  "ec7fc41365d2bcc7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to read command output ", ["count"], " time"],
+        "other": ["Tried to read command output ", ["count"], " times"]
+      }
+    ]
+  ],
+  "91d36fe7583c01f2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Stopped ", ["count"], " command"],
+        "other": ["Stopped ", ["count"], " commands"]
+      }
+    ]
+  ],
+  "e68ac3e03a63f0f8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to stop ", ["count"], " command"],
+        "other": ["Tried to stop ", ["count"], " commands"]
+      }
+    ]
+  ],
+  "677cb7dffbb5a928": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listed commands ", ["count"], " time"],
+        "other": ["Listed commands ", ["count"], " times"]
+      }
+    ]
+  ],
+  "ec05cab355c9d86d": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to list commands ", ["count"], " time"],
+        "other": ["Tried to list commands ", ["count"], " times"]
+      }
+    ]
+  ],
+  "f7fc2cda8cdaf0e3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Made ", ["count"], " copy"],
+        "other": ["Made ", ["count"], " copies"]
+      }
+    ]
+  ],
+  "e674bf7054686e15": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to make ", ["count"], " copy"],
+        "other": ["Tried to make ", ["count"], " copies"]
+      }
+    ]
+  ],
+  "d05a0fd1d59cacea": ["od ", ["duration"]],
+  "2c33eb32e7783729": "Standardowy",
+  "19920805b657c0be": "Płaski",
+  "84db847b832b0931": "Miękki",
+  "b6256356b0d37964": "Połysk",
+  "49c1eadf9a6cd202": "Połysk akcentu",
+  "6da5d86f463c0bb9": "Kontur",
+  "904aef75ef50c49e": "Styl",
+  "32f558587244cfc1": "kończy się teraz",
+  "43132c012590f9e0": ["skończy się za około ", ["duration"]],
+  "c3f26cc5aa08f000": "Pull requesty i wątki",
+  "d1bec9285da72cb4": "Brak pasujących pull requestów lub wątków.",
+  "c5b83ff87e4fbdaa": ["Worth knowing: ", ["title"]],
+  "7e4cf6538aa2cf20": "Podglądy",
+  "fa35e73ba929cbdd": "Otwórz przeglądarkę",
+  "5e87a2953ceaeb2f": "Pokaż urządzenie",
+  "a5ac44b4401b2128": "Ostrzeżenie",
+  "388098f78c6ed7ea": "Ostrzeżenia",
+  "1ca13c28e1b22eec": ["Ostrzeżenie ×", ["count"]],
+  "7f9082282b6178fe": "Ostrzeżenie",
+  "5e7ec250242695cc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " ostrzeżenie"],
+        "few": [["count"], " ostrzeżenia"],
+        "many": [["count"], " ostrzeżeń"],
+        "other": [["count"], " ostrzeżenia"]
+      }
+    ]
+  ],
+  "656e679e98a23665": "Agent update",
+  "9f51827352b625c7": "Monitorowanie",
+  "0f70597e6d37f416": "Scalono",
+  "785964287bb2bb17": ["Powtórzono ", ["count"], " razy"],
+  "e91fd20bac8e7f58": ["Pokaż ostrzeżenie: ", ["label"]],
+  "13a6fe4140021380": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Pokaż ", ["count"], " ostrzeżenie"],
+        "few": ["Pokaż ", ["count"], " ostrzeżenia"],
+        "many": ["Pokaż ", ["count"], " ostrzeżeń"],
+        "other": ["Pokaż ", ["count"], " ostrzeżenia"]
+      }
+    ]
+  ],
+  "5e258cadc58568b4": "Why",
+  "180a160f89d51b43": "Source",
+  "b49050ab2461b353": "Ask agent",
+  "38cff4f1fa314e4a": "Restore",
+  "1ab61787c279e55a": "Worth knowing",
+  "ad3bf8bfaabafcd4": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " thing worth knowing"],
+        "other": [["count"], " things worth knowing"]
+      }
+    ]
+  ],
+  "1cd09074fa10583c": "Użycie niedostępne dla tego połączenia API",
+  "470d334f58a884c3": ["Sets the ", ["appearance"], " appearance"],
+  "8c69f419ff059fe7": "Polecenie zakończone",
+  "40965ed980963a80": "Polecenie nie powiodło się",
+  "865655b5f255f53b": "Polecenie zatrzymane",
+  "230fe4d92067407b": "Polecenie zgłosiło zmiany",
+  "30516258a60a34f6": "Subagent zakończył pracę",
+  "f852c4e299412e40": "Subagent nie powiódł się",
+  "72a8acfb89c2dfbd": "Subagent zatrzymany",
+  "fa0b43fc395bdce8": "Subagent zgłosił zmiany",
+  "5edd8733aed992d3": "Zadanie oddelegowane zakończone",
+  "9db8ec1ad87ac3da": "Zadanie oddelegowane nie powiodło się",
+  "f7a877edf1ebd0f3": "Zadanie oddelegowane zatrzymane",
+  "2f3fe4973eeb2a34": "Zadanie oddelegowane ma pytanie",
+  "e0300aabc59c2d52": "Monitor zakończony",
+  "611e3d1918946fc3": "Monitor nie powiódł się",
+  "966c69237056c9b3": "Monitor zatrzymany",
+  "83a85939b721506b": "Monitor zgłosił zmiany",
+  "3beca2f01c02fa33": "Zadanie w tle zakończone",
+  "ae723392915714b5": "Zadanie w tle nie powiodło się",
+  "a75c86832c0b4e14": "Zadanie w tle zatrzymane",
+  "7b3b3f1955015af3": "Zadanie w tle zgłosiło zmiany",
+  "9632291b725b9bb8": "sprawdzenia nie powiodły się",
+  "0fea61175bfe6347": "sprawdzenia zakończone powodzeniem",
+  "2cabb35678b1b97f": "sprawdzenia nadal nie przechodzą",
+  "e5c3f7d8cca5129b": "sprawdzenia wymagają zatwierdzenia",
+  "3e2785452a6cfc85": "nowe komentarze",
+  "b78c958d499e42bf": "brak zgłoszonych sprawdzeń",
+  "6be0fca214a2e67e": "konflikt scalania",
+  "56d1fee8cb62d9fd": "wymaga rebase",
+  "dd43001afe792426": "usunięto z kolejki merge",
+  "0c469b341a6b807d": "scalony",
+  "9fcc6d453293b931": "zamknięty",
+  "2bcd5a0cacc88d32": "zakończono obserwowanie",
+  "b7699bf8ae4569c3": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " nieudane"],
+        "many": [["count"], " nieudanych"],
+        "one": [["count"], " nieudane"],
+        "other": [["count"], " nieudanych"]
+      }
+    ]
+  ],
+  "320bdfe7ab6eb6a4": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " z konfliktami"],
+        "many": [["count"], " z konfliktami"],
+        "one": [["count"], " z konfliktami"],
+        "other": [["count"], " z konfliktami"]
+      }
+    ]
+  ],
+  "e0e4f527a986ad43": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " poza kolejką merge"],
+        "many": [["count"], " poza kolejką merge"],
+        "one": [["count"], " poza kolejką merge"],
+        "other": [["count"], " poza kolejką merge"]
+      }
+    ]
+  ],
+  "c15dcae87a535c0f": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " wymagają rebase"],
+        "many": [["count"], " wymaga rebase"],
+        "one": [["count"], " wymaga rebase"],
+        "other": [["count"], " wymaga rebase"]
+      }
+    ]
+  ],
+  "14863056b2bc1732": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " wymagają zatwierdzenia"],
+        "many": [["count"], " wymaga zatwierdzenia"],
+        "one": [["count"], " wymaga zatwierdzenia"],
+        "other": [["count"], " wymaga zatwierdzenia"]
+      }
+    ]
+  ],
+  "de81f5c7984b002a": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " z nowymi komentarzami"],
+        "many": [["count"], " z nowymi komentarzami"],
+        "one": [["count"], " z nowymi komentarzami"],
+        "other": [["count"], " z nowymi komentarzami"]
+      }
+    ]
+  ],
+  "12a90d7e22d49e1a": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " udane"],
+        "many": [["count"], " udanych"],
+        "one": [["count"], " udane"],
+        "other": [["count"], " udanych"]
+      }
+    ]
+  ],
+  "9b78833eaed47d70": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " bez sprawdzeń"],
+        "many": [["count"], " bez sprawdzeń"],
+        "one": [["count"], " bez sprawdzeń"],
+        "other": [["count"], " bez sprawdzeń"]
+      }
+    ]
+  ],
+  "f0fbd934893168da": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " scalone"],
+        "many": [["count"], " scalonych"],
+        "one": [["count"], " scalony"],
+        "other": [["count"], " scalonych"]
+      }
+    ]
+  ],
+  "fb5c5d93d3f2ea08": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " zamknięte"],
+        "many": [["count"], " zamkniętych"],
+        "one": [["count"], " zamknięty"],
+        "other": [["count"], " zamkniętych"]
+      }
+    ]
+  ],
+  "861600bdb797a6a6": ["#", ["number"], " scalony"],
+  "d68f6e461a86d8bc": ["#", ["number"], " zamknięty"],
+  "e0bba333d73131a1": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " pull requesty"],
+        "many": [["count"], " pull requestów"],
+        "one": [["count"], " pull request"],
+        "other": [["count"], " pull requestów"]
+      }
+    ]
+  ],
+  "359ba545c57e988e": ["kod wyjścia ", ["code"]]
 }
