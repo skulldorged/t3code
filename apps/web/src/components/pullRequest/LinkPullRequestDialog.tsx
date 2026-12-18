@@ -10,18 +10,19 @@ import { sourceControlClients } from "@t3tools/client-runtime/source-control-cli
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { msg, T, useGT, useMessages, Var, select } from "gt-react";
 import { useLayoutEffect, useRef, useState } from "react";
-import { m } from "~/i18n/messages";
 import { observeResize } from "~/lib/observeResize";
 
 import { usePullRequestPreviewTarget } from "~/lib/openPullRequestLink";
 import { cn } from "~/lib/utils";
-import { useProjects, useThreadShell } from "~/state/entities";
+import { useProjects } from "~/state/entities";
 import { linkedPullRequestDetailAtom } from "~/state/pullRequests";
+import { environmentThreadShells } from "~/state/threads";
 import { useDebouncedValue } from "~/state/queries";
 import { useEnvironmentQuery } from "~/state/query";
 import { usePullRequestLinking } from "~/hooks/usePullRequestLinking";
 import { useOwnerWindow } from "~/lib/ownerWindow";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
+import { textDirection } from "~/textDirection";
 import { threadPopoutWindow } from "~/threadPopoutStore";
 import { registerChatOverlay } from "../chat/threadOverlayRetention";
 import { Atom } from "effect/reactivity";
@@ -30,6 +31,7 @@ import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Dialog, DialogDescription, DialogPopup, DialogTitle } from "../ui/dialog";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
+import { MiddleTruncate } from "../ui/middle-truncate";
 import { resolvePullRequestState } from "./pullRequestPresentation";
 import { PullRequestGlyph } from "./pullRequestIcons";
 import { changeRequestTermKind } from "./changeRequestTerm";
@@ -56,13 +58,11 @@ export function openLinkPullRequestDialog(threadRef: ScopedThreadRef): void {
 interface LinkPullRequestDialogProps {
   open: boolean;
   threadRef: ScopedThreadRef;
-  projectId: string | null;
   onOpenChange: (open: boolean) => void;
 }
 
 export function LinkPullRequestDialogHost({ hostThreadRef }: { hostThreadRef?: ScopedThreadRef }) {
   const threadRef = useAtomValue(linkPullRequestDialogThreadAtom);
-  const thread = useThreadShell(threadRef);
   const linking = usePullRequestLinking(threadRef?.environmentId);
   const view = useOwnerWindow();
   if (threadRef === null || linking.mode === "unsupported") return null;
@@ -79,7 +79,6 @@ export function LinkPullRequestDialogHost({ hostThreadRef }: { hostThreadRef?: S
     <LinkPullRequestDialog
       open
       threadRef={threadRef}
-      projectId={thread?.projectId ?? null}
       onOpenChange={(open) => {
         if (!open && appAtomRegistry.get(linkPullRequestDialogThreadAtom) === threadRef) {
           appAtomRegistry.set(linkPullRequestDialogThreadAtom, null);
@@ -125,8 +124,9 @@ function LinkPullRequestPreview({
   ).data;
   if (preview === null) {
     return (
-      <p className="truncate text-muted-foreground text-meta">
-        {link.host}/{link.repository} #{link.number}
+      <p className="flex min-w-0 items-baseline gap-1 text-muted-foreground text-meta">
+        <MiddleTruncate value={`${link.host}/${link.repository}`} />
+        <span className="shrink-0 tabular-nums">#{link.number}</span>
       </p>
     );
   }
@@ -143,7 +143,9 @@ function LinkPullRequestPreview({
     <div className="flex min-w-0 items-center gap-2.5 rounded-lg border border-border surface-card px-3 py-2.5">
       <state.Icon aria-hidden className={cn("size-4 shrink-0", state.toneClassName)} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p className="truncate text-foreground text-label">{preview.title}</p>
+        <p className="truncate text-foreground text-label" dir={textDirection(preview.title)}>
+          {preview.title}
+        </p>
         <div className="flex min-w-0 items-baseline gap-1.5 text-dim-foreground text-meta">
           <span className="shrink-0">#{preview.number}</span>
           <p className="truncate">
@@ -158,12 +160,7 @@ function LinkPullRequestPreview({
   );
 }
 
-function LinkPullRequestDialog({
-  open,
-  threadRef,
-  projectId,
-  onOpenChange,
-}: LinkPullRequestDialogProps) {
+function LinkPullRequestDialog({ open, threadRef, onOpenChange }: LinkPullRequestDialogProps) {
   const gt = useGT();
   const resolveMessage = useMessages();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -183,6 +180,8 @@ function LinkPullRequestDialog({
   const [reference, setReference] = useState("");
   const [dirty, setDirty] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const projectId =
+    useAtomValue(environmentThreadShells.threadWorkspaceAtom(threadRef))?.projectId ?? null;
   const projects = useProjects();
   const project = projects.find(
     (project) => project.environmentId === threadRef.environmentId && project.id === projectId,
@@ -231,8 +230,8 @@ function LinkPullRequestDialog({
     if (result._tag === "Failure") {
       const error = squashAtomCommandFailure(result);
       setSubmitError(
-        thrownErrorMessage(error, m) ??
-          m(
+        thrownErrorMessage(error, resolveMessage) ??
+          resolveMessage(
             msg`Could not link the ${select(
               { term: changeRequestTermKind(terminology) },
               {

@@ -1,5 +1,5 @@
 import type { EnvironmentId } from "@t3tools/contracts";
-import { useGT } from "gt-react";
+import { useGT, useMessages } from "gt-react";
 import { FolderOpenIcon, MessageSquarePlusIcon } from "lucide-react";
 
 import { Button } from "~/components/ui/button";
@@ -23,6 +23,7 @@ export function FileMediaDetails(props: {
   readonly metadata: ReadonlyArray<string>;
 }) {
   const gt = useGT();
+  const m = useMessages();
   const composerRef = useComposerHandleContext();
   const fileContextMenu = useFileContextMenu(props.environmentId);
   const primaryEnvironmentId = usePrimaryEnvironmentId();
@@ -50,7 +51,7 @@ export function FileMediaDetails(props: {
           type="button"
           variant="secondary"
           size="xs"
-          onClick={() => addFileMentionToChat(composerRef, props.relativePath)}
+          onClick={() => addFileMentionToChat(composerRef, props.relativePath, m)}
         >
           <MessageSquarePlusIcon aria-hidden />
           {gt`Add to chat`}

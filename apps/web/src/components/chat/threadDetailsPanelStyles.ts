@@ -7,6 +7,7 @@ const PANEL_ROW_INTERACTION_CLASS =
 
 export const THREAD_DETAILS_PANEL_ROW_CLASS = `${MENU_ITEM_ROW_CLASS} ${PANEL_ROW_INTERACTION_CLASS} h-7 min-h-7 sm:min-h-7 gap-2.5 ps-2.5 pe-1 py-0 text-meta`;
 export const THREAD_DETAILS_PANEL_CHOICE_ROW_CLASS = `${MENU_SUB_TRIGGER_ROW_CLASS} ${PANEL_ROW_INTERACTION_CLASS} min-h-7 sm:min-h-7 gap-2.5 ps-2.5 pe-1 py-0 text-meta`;
+export const THREAD_DETAILS_PANEL_INLINE_CLASS = `${THREAD_DETAILS_PANEL_ROW_CLASS} w-auto px-2`;
 
 export const THREAD_DETAILS_PANEL_LABEL_CLASS = "min-w-0 truncate";
 export const THREAD_DETAILS_PANEL_META_CLASS =
@@ -20,3 +21,10 @@ export const THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS =
 export const THREAD_DETAILS_PANEL_ACTION_GROUP_CLASS = "flex w-full min-w-0 items-center";
 export const THREAD_DETAILS_PANEL_ICON_ACTION_CLASS = `${THREAD_DETAILS_PANEL_ROW_CLASS} size-6 min-h-6 w-6 justify-center p-0 sm:min-h-6`;
 export const THREAD_DETAILS_PANEL_META_ACTION_CLASS = `${THREAD_DETAILS_PANEL_ROW_CLASS} h-6 min-h-6 w-auto gap-1 px-1.5 text-meta text-muted-foreground sm:min-h-6`;
+
+export const BACKGROUND_WORK_TOOLTIP = {
+  side: "top",
+  align: "center",
+  sideOffset: 4,
+  collisionAvoidance: { align: "shift", fallbackAxisSide: "none" },
+} as const;

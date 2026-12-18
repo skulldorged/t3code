@@ -4,7 +4,7 @@ import { useStableCallback } from "~/hooks/useStableCallback";
 import { type ResolvedKeybindingsConfig } from "@t3tools/contracts";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import { ChevronRightIcon } from "lucide-react";
-import { type ReactNode, type RefObject, useState } from "react";
+import { memo, type ReactNode, type RefObject, useState } from "react";
 import { T } from "gt-react";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
@@ -333,7 +333,7 @@ function CommandPaletteRowContent({
   );
 }
 
-function CommandPaletteResultRow(props: {
+const CommandPaletteResultRow = memo(function CommandPaletteResultRow(props: {
   index?: number;
   item: CommandPaletteResultItem;
   isActive: boolean;
@@ -342,7 +342,11 @@ function CommandPaletteResultRow(props: {
 }) {
   // Terminal-only keys (splits) have no binding outside a terminal; show the terminal's.
   const shortcutLabel = props.item.shortcutCommand
-    ? (shortcutLabelForCommand(props.keybindings, props.item.shortcutCommand) ??
+    ? (shortcutLabelForCommand(
+        props.keybindings,
+        props.item.shortcutCommand,
+        props.item.shortcutContext && { context: props.item.shortcutContext },
+      ) ??
       shortcutLabelForCommand(props.keybindings, props.item.shortcutCommand, {
         context: { terminalFocus: true },
       }))
@@ -394,4 +398,4 @@ function CommandPaletteResultRow(props: {
       ) : null}
     </CommandItem>
   );
-}
+});

@@ -1,5 +1,5 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { m } from "~/i18n/messages";
+
 import {
   isAtomCommandInterrupted,
   settlePromise,
@@ -61,6 +61,7 @@ export function ProviderAuthenticationSection({
   /** "settings" renders a quiet SettingsRow + modal dialog; "inline" renders the flow directly inside a wizard. */
   readonly presentation?: "settings" | "inline";
 }) {
+  const m = useMessages();
   const gt = useGT();
   const callbackFormId = useId();
   const methodSelectId = useId();

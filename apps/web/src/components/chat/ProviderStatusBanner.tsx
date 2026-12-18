@@ -10,7 +10,7 @@ import {
   type ServerProvider,
 } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
-import { msg, T, useGT } from "gt-react";
+import { mSource, msg, T, useGT } from "gt-react";
 import {
   BotOffIcon,
   CircleAlertIcon,
@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { Button } from "../ui/button";
 import { InlineCodeText } from "../InlineCodeText";
-import { m, type MessageResolver } from "../../i18n/messages";
+import type { MessageResolver } from "../../i18n/messages";
 import { welcomeGuidesInstance } from "../../onboarding/welcomePage.logic";
 import { formatProviderDriverKindLabel } from "../../providerModels";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
@@ -124,7 +124,7 @@ export function welcomeSetupFor(status: ServerProvider): "install" | "signIn" | 
 /** Components pass `useMessages()` so the message follows a language switch. */
 export function getProviderStatusMessage(
   status: ServerProvider,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   if (
     status.auth.status !== "unauthenticated" &&
@@ -168,7 +168,7 @@ export function providerStatusBannerItem({
   onOpenProviderSetup,
   onOpenTerminal,
   status,
-  resolve = m,
+  resolve = mSource,
 }: {
   environmentId: EnvironmentId;
   environmentLabel?: string | null;

@@ -1,15 +1,18 @@
 export {
   VoiceInputController,
   MOBILE_VOICE_INPUT_BEHAVIOR,
+  resolveVoiceInputState,
   MICROPHONE_PERMISSION_ERROR,
   resolveTranscriptCommit,
   voiceInputBlocksSubmission,
   type VoiceDraftSnapshot,
   type VoiceInputControllerDependencies,
   type VoiceInputErrorCode,
+  type VoiceInputFailure,
   type VoiceInputPhase,
   type VoiceInputState,
   type VoiceRecorder,
+  type VoiceRecordingHandler,
   type VoiceRecorderStatus,
 } from "./controller.ts";
 export {
@@ -54,6 +57,7 @@ export {
   downloadSpeechSynthesisModel,
   getSpeechSynthesisModels,
   getSpeechSynthesisTimings,
+  isSpeechModelBusyError,
   speakSpeechMath,
   linkSpeechSynthesisModels,
   prepareSpeechSynthesis,

@@ -5,6 +5,9 @@ import type * as React from "react";
 
 import { cn } from "~/lib/utils";
 
+const mediaActionClassName =
+  "[--control-icon-color:currentColor] border-transparent text-white/90 [:hover,[data-pressed]]:bg-white/10 [:hover,[data-pressed]]:text-white focus-visible:outline-white";
+
 const buttonVariants = cva(
   "[--control-icon-color:currentColor] kbd-in-control [&_svg]:-mx-0.5 relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-(--button-gap) [--button-gap:--spacing(2)] has-[>[data-slot=kbd]:last-child]:pe-[calc(var(--button-gap)-1px)] whitespace-nowrap rounded-[var(--control-radius)] border text-label outline-none transition-[box-shadow,scale] [&:not([aria-haspopup]):not(:disabled):not([aria-disabled=true])]:will-change-[scale] [&:active:not([aria-haspopup])]:scale-[0.97] before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--control-radius)-1px)] pointer-coarse:after:absolute pointer-coarse:after:size-full pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-64 aria-disabled:cursor-not-allowed aria-disabled:opacity-64 [&_svg:not([class*='text-'])]:text-[var(--control-icon-color)] [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
@@ -39,6 +42,8 @@ const buttonVariants = cva(
         "sm-multiline":
           "min-h-8 [--button-gap:--spacing(1.5)] px-[calc(--spacing(2.5)-1px)] py-[calc(--spacing(1)-1px)] whitespace-normal sm:min-h-7",
         xs: "h-7 [--button-gap:--spacing(1.5)] px-[calc(--spacing(2)-1px)] text-meta sm:h-6 [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-3.5",
+        "xs-multiline":
+          "min-h-7 [--button-gap:--spacing(1.5)] px-[calc(--spacing(2)-1px)] py-[calc(--spacing(1)-1px)] text-meta whitespace-normal sm:min-h-6 [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-3.5",
         "xs-pill":
           "h-5.5 [--button-gap:--spacing(1)] rounded-full px-[6px] text-meta before:rounded-full [&_svg:not([class*='size-'])]:size-3.5",
         "icon-xs-pill":
@@ -68,10 +73,10 @@ const buttonVariants = cva(
         floating:
           "surface-floating [--control-icon-color:var(--contrast-muted-foreground)] rounded-full text-foreground before:rounded-full [:hover,[data-pressed]]:surface-floating-hover",
         link: "border-transparent underline-offset-4 [:hover,[data-pressed]]:underline",
+        "media-action": mediaActionClassName,
         "media-close":
           "[--control-icon-color:currentColor] border-transparent bg-black/65 text-white surface-media-control [:hover,[data-pressed]]:bg-black/80 focus-visible:outline-white",
-        "media-navigation":
-          "[--control-icon-color:currentColor] absolute top-1/2 z-20 -translate-y-1/2 border-transparent text-white/90 [:hover,[data-pressed]]:bg-white/10 [:hover,[data-pressed]]:text-white focus-visible:outline-white",
+        "media-navigation": [mediaActionClassName, "absolute top-1/2 z-20 -translate-y-1/2"],
         overlay: "border-transparent bg-black/70 text-white/65 [:hover,[data-pressed]]:bg-black/90",
         pill: "surface-neutral-pill text-foreground [:hover,[data-pressed]]:surface-raised-hover",
         // Secondary: the raised recipe.

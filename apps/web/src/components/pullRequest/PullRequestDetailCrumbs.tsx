@@ -228,7 +228,7 @@ export function PullRequestDetailCrumbs({
                   other: "pull request",
                 },
               )} #${{ number: detail.number }} on host`,
-              openLabel: openOnHostLabel(sourceControlClients.get(detail.provider)),
+              openLabel: openOnHostLabel(sourceControlClients.get(detail.provider), messages),
             }
           : null
       }

@@ -15,7 +15,12 @@ import {
   AutocompleteListHeading,
   AutocompleteListVirtualized,
 } from "~/components/ui/autocomplete";
-import { COMMAND_DIALOG_POPUP_CLASS, DIALOG_BACKDROP_CLASS } from "~/components/ui/dialog-styles";
+import {
+  COMMAND_DIALOG_POPUP_CLASS,
+  COMMAND_DIALOG_SURFACE_CLASS,
+  DIALOG_BACKDROP_CLASS,
+  DIALOG_POPUP_LAYOUT_CLASS,
+} from "~/components/ui/dialog-styles";
 import { Button } from "~/components/ui/button";
 import { Kbd, KbdGroup } from "~/components/ui/kbd";
 import { closeOpenPopups } from "~/components/ui/open-popups";
@@ -45,28 +50,40 @@ function CommandDialogBackdrop({ className, ...props }: CommandDialogPrimitive.B
   );
 }
 
+const COMMAND_POPUP_CLASS =
+  "pointer-events-auto max-h-[min(36rem,calc(100dvh-8rem))] text-foreground";
+
+type CommandDialogSize = "default" | "content";
+
+const commandPopupWidthClass = (size: CommandDialogSize) =>
+  size === "content" ? "max-w-150" : "max-w-140";
+
+const commandViewportClass = (size: CommandDialogSize) =>
+  cn(
+    // Keep palette actions above the toast stack (z-70).
+    "pointer-events-none fixed inset-0 z-[80] flex flex-col items-center px-4 [-webkit-app-region:no-drag] pt-[max(--spacing(4),4vh,calc(var(--command-titlebar-height)+--spacing(2)))] pb-[max(--spacing(4),4vh)]",
+    size === "content"
+      ? "sm:pt-[max(--spacing(22),calc(var(--command-titlebar-height)+--spacing(2)))] sm:pb-22"
+      : "sm:pt-[max(--spacing(24),calc(var(--command-titlebar-height)+--spacing(2)))] sm:pb-24",
+  );
+
+// Short desktop windows would put the search field under the native window controls.
+function useCommandViewportStyle() {
+  const nativeTitlebarHeight = useNativeTitlebarHeight();
+  return { "--command-titlebar-height": `${nativeTitlebarHeight}px` } as React.CSSProperties;
+}
+
 function CommandDialogViewport({
   className,
   size = "default",
   ...props
-}: CommandDialogPrimitive.Viewport.Props & { size?: "default" | "content" }) {
-  // Short desktop windows would put the search field under the native window controls.
-  const nativeTitlebarHeight = useNativeTitlebarHeight();
-  const titlebarStyle = {
-    "--command-titlebar-height": `${nativeTitlebarHeight}px`,
-  } as React.CSSProperties;
+}: CommandDialogPrimitive.Viewport.Props & { size?: CommandDialogSize }) {
+  const viewportStyle = useCommandViewportStyle();
   return (
     <CommandDialogPrimitive.Viewport
-      className={cn(
-        // Keep palette actions above the toast stack (z-70).
-        "pointer-events-none fixed inset-0 z-[80] flex flex-col items-center px-4 [-webkit-app-region:no-drag] pt-[max(--spacing(4),4vh,calc(var(--command-titlebar-height)+--spacing(2)))] pb-[max(--spacing(4),4vh)]",
-        size === "content"
-          ? "sm:pt-[max(--spacing(22),calc(var(--command-titlebar-height)+--spacing(2)))] sm:pb-22"
-          : "sm:pt-[max(--spacing(24),calc(var(--command-titlebar-height)+--spacing(2)))] sm:pb-24",
-        className,
-      )}
+      className={cn(commandViewportClass(size), className)}
       data-slot="command-dialog-viewport"
-      style={titlebarStyle}
+      style={viewportStyle}
       {...props}
     />
   );
@@ -101,7 +118,7 @@ function CommandDialogPopup({
 }: CommandDialogPrimitive.Popup.Props & {
   onBackdropPointerDown?: React.PointerEventHandler<HTMLDivElement>;
   surface?: "palette" | "dialog";
-  size?: "default" | "content";
+  size?: CommandDialogSize;
 }) {
   const popupRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
@@ -144,8 +161,9 @@ function CommandDialogPopup({
           className={cn(
             COMMAND_DIALOG_POPUP_CLASS,
             surface === "dialog" && "[--surface-shadow:var(--dialog-shadow)]!",
-            "pointer-events-auto max-h-[min(36rem,calc(100dvh-8rem))] text-foreground data-ending-style:pointer-events-none",
-            size === "content" ? "max-w-150" : "max-w-140",
+            COMMAND_POPUP_CLASS,
+            "data-ending-style:pointer-events-none",
+            commandPopupWidthClass(size),
             className,
           )}
           data-slot="command-dialog-popup"
@@ -156,6 +174,31 @@ function CommandDialogPopup({
         </CommandDialogPrimitive.Popup>
       </CommandDialogViewport>
     </CommandDialogPortal>
+  );
+}
+
+/** The palette's surface and placement without its dialog: no backdrop, and it takes no focus. */
+function CommandOverlayPopup({
+  className,
+  size = "default",
+  ...props
+}: React.ComponentProps<"div"> & { size?: CommandDialogSize }) {
+  const viewportStyle = useCommandViewportStyle();
+  return (
+    <div className={commandViewportClass(size)} style={viewportStyle}>
+      <div
+        className={cn(
+          COMMAND_DIALOG_SURFACE_CLASS,
+          DIALOG_POPUP_LAYOUT_CLASS,
+          COMMAND_POPUP_CLASS,
+          commandPopupWidthClass(size),
+          "overflow-hidden",
+          className,
+        )}
+        data-slot="command-overlay-popup"
+        {...props}
+      />
+    </div>
   );
 }
 
@@ -358,6 +401,7 @@ export {
   CommandList,
   CommandListHeading,
   CommandListVirtualized,
+  CommandOverlayPopup,
   CommandPanel,
   CommandShortcut,
 };

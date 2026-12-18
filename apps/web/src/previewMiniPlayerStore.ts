@@ -1,5 +1,5 @@
-import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { DevicePlatform, ScopedThreadRef } from "@t3tools/contracts";
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import type { DevicePlatform, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
 import { create } from "zustand";
 
 export interface PreviewMiniPlayerPosition {
@@ -14,7 +14,12 @@ export interface PreviewMiniPlayerSize {
 
 /** What the floating player mirrors: a browser tab, a device stream or an agent's desktop. */
 export type PreviewMiniPlayerSource =
-  | { readonly kind: "browser"; readonly tabId: string }
+  | {
+      readonly kind: "browser";
+      readonly tabId: string;
+      /** A side chat's tab floating over the chat whose panel hosts that side chat. */
+      readonly threadId?: ThreadId;
+    }
   | { readonly kind: "agent-desktop"; readonly desktopId: string; readonly title: string }
   | {
       readonly kind: "device";
@@ -60,10 +65,24 @@ export function previewMiniPlayerSourceKey(source: PreviewMiniPlayerSource): str
   }
 }
 
-export const browserMiniPlayerSource = (tabId: string): PreviewMiniPlayerSource => ({
+export const browserMiniPlayerSource = (
+  tabId: string,
+  threadId?: ThreadId,
+): PreviewMiniPlayerSource => ({
   kind: "browser",
   tabId,
+  ...(threadId === undefined ? {} : { threadId }),
 });
+
+/** The thread whose preview state backs a floating source shown over `ref`'s chat. */
+export function previewMiniPlayerSourceThreadRef(
+  ref: ScopedThreadRef,
+  source: PreviewMiniPlayerSource,
+): ScopedThreadRef {
+  return source.kind === "browser" && source.threadId !== undefined
+    ? scopeThreadRef(ref.environmentId, source.threadId)
+    : ref;
+}
 
 export const usePreviewMiniPlayerStore = create<PreviewMiniPlayerStoreState>()((set) => ({
   byThreadKey: {},

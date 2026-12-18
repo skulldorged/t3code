@@ -30,7 +30,7 @@ vi.mock(import("../../state/use-orchestration-command"), async (importOriginal) 
 // Not importOriginal: the original imports itself back through PaneTabs' thread menu.
 vi.mock(import("../../hooks/useThreadActions"), () => ({
   useThreadActions: (() => state.threadActions) as never,
-  useAcknowledgeThreadWoke: (() => () => undefined) as never,
+  useMarkThreadVisited: (() => () => undefined) as never,
   canTurnThreadIntoProject: () => false,
   navigateAfterThreadDeletion: async () => undefined,
 }));
@@ -159,7 +159,6 @@ function RestoreBranchHarness(props: {
     activePendingApproval: null as never,
     activePendingUserInput: null as never,
     gitStatusQuery: { refresh: props.refreshGitStatus },
-    nowMinute: "",
     composerRef: {
       current: {
         focusAtEnd: props.focusComposer,

@@ -8,6 +8,7 @@ import { Button } from "../ui/button";
 import {
   THREAD_DETAILS_PANEL_ROW_CLASS,
   THREAD_DETAILS_PANEL_CHOICE_ROW_CLASS,
+  THREAD_DETAILS_PANEL_INLINE_CLASS,
   THREAD_DETAILS_PANEL_ICON_ACTION_CLASS,
   THREAD_DETAILS_PANEL_META_ACTION_CLASS,
   THREAD_DETAILS_PANEL_CHEVRON_CLASS,
@@ -16,6 +17,13 @@ import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon } from "lucide-react";
 
 const parts = {
   row: THREAD_DETAILS_PANEL_ROW_CLASS,
+  backgroundAgent:
+    "group/subagent h-5.5 pointer-coarse:h-8 w-full min-w-0 justify-start gap-1.5 rounded-md border-transparent bg-transparent px-1.5 text-left text-xs font-normal text-muted-foreground shadow-none hover:!bg-black/[0.035] data-pressed:!bg-black/[0.035] dark:hover:!bg-white/[0.08] dark:data-pressed:!bg-white/[0.08] data-popup-open:bg-black/[0.035] dark:data-popup-open:bg-white/[0.08]",
+  inlinePrimary: cn(
+    THREAD_DETAILS_PANEL_INLINE_CLASS,
+    "flex-1 justify-start hover:text-foreground max-sm:h-auto max-sm:min-h-8 max-sm:py-1.5",
+  ),
+  inlineMeta: cn(THREAD_DETAILS_PANEL_INLINE_CLASS, "w-8 justify-center"),
   heading:
     // oxlint-disable-next-line t3code/no-untranslated-copy -- class names, not copy
     "flex min-w-0 flex-1 items-center gap-1.5 rounded-md text-left text-caption text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",

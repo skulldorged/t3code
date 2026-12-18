@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { m } from "~/i18n/messages";
+
 import {
   isAtomCommandInterrupted,
   settlePromise,
@@ -33,6 +33,7 @@ import { WizardFooter, WizardPanel } from "../ui/wizard";
 import { ProviderAuthenticationSection } from "./ProviderAuthenticationSection";
 import { getProviderVersionLabel } from "./providerStatus";
 import { SettingsRow } from "./settingsLayout";
+import { useFormattingLocale } from "~/i18n/I18nProvider";
 
 interface ProviderSetupSectionProps {
   readonly environmentId: EnvironmentId;
@@ -60,10 +61,6 @@ export function readAntigravityAuthMethod(config: unknown): AntigravityAuthMetho
   );
 }
 
-function formatMegabytes(bytes: number): string {
-  return (bytes / 1_000_000).toFixed(1);
-}
-
 function AntigravityInstallProgressPanel({
   installation,
   name,
@@ -72,6 +69,11 @@ function AntigravityInstallProgressPanel({
   readonly name: string;
 }) {
   const gt = useGT();
+  const megabytes = new Intl.NumberFormat(useFormattingLocale(), {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  const formatMegabytes = (bytes: number) => megabytes.format(bytes / 1_000_000);
   const isDownloading = installation.phase === "downloading";
   const hasKnownTotal =
     isDownloading && installation.totalBytes !== null && installation.totalBytes > 0;
@@ -241,6 +243,7 @@ function ProviderSetupActions({
   readonly name: string;
   readonly managedRuntime: boolean;
 }) {
+  const m = useMessages();
   const gt = useGT();
   const target = { environmentId, input: { instanceId } };
   const authQuery = useEnvironmentQuery(serverEnvironment.providerAuthState(target), useMessages());

@@ -1,8 +1,7 @@
 import { focusActivePanelTerminal } from "../../lib/terminalFocus";
 import { useOwnerWindow } from "../../lib/ownerWindow";
-import { msg } from "gt-react";
+import { useMessages, msg } from "gt-react";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
-import { m } from "~/i18n/messages";
 import type { ToolCallDiffTarget } from "../../diffPanelStore";
 import { AuthTerminalOperateScope } from "@t3tools/contracts";
 import { useEnvironmentScope } from "../../state/session";
@@ -17,9 +16,8 @@ import {
   toggleThreadSurfaceTab,
 } from "../../layout/openRules";
 import type { useChatTerminalActions } from "./useChatTerminalActions";
-import { isPreviewSupportedInRuntime } from "../../previewStateStore";
+import { isPreviewSupportedInRuntime, readThreadPreviewState } from "../../previewStateStore";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import type { ThreadPreviewState } from "../../previewStateStore";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import {
   type DeviceServiceState,
@@ -68,7 +66,6 @@ interface RightPanelActionsInput {
   readonly activeThreadRef: ScopedThreadRef | null;
   readonly activeProject: EnvironmentProject | null;
   readonly activeRightPanelSurface: RightPanelSurface | null;
-  readonly activePreviewState: ThreadPreviewState;
   readonly serverSettings: ServerSettings | null;
   readonly pullRequestPanelTarget: ReturnType<typeof threadPullRequestPanelTarget> | null;
   readonly threadPanelPresentation: ThreadPanelPresentation;
@@ -101,12 +98,12 @@ export function needsDeviceSetup(
  * open-beside actions. Surface tabs own their rendering, arrangement, and closing.
  */
 export function useRightPanelActions(input: RightPanelActionsInput) {
+  const m = useMessages();
   const {
     startTerminal,
     activeThreadRef,
     activeProject,
     activeRightPanelSurface,
-    activePreviewState,
     serverSettings,
     pullRequestPanelTarget,
     threadPanelPresentation,
@@ -186,8 +183,8 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     });
   };
   const duplicateBrowserSurface = (surface: RightPanelSurface) => {
-    if (surface.kind !== "preview" || !surface.resourceId) return;
-    const snapshot = activePreviewState.sessions[surface.resourceId];
+    if (!activeThreadRef || surface.kind !== "preview" || !surface.resourceId) return;
+    const snapshot = readThreadPreviewState(activeThreadRef).sessions[surface.resourceId];
     if (snapshot) createBrowserSurface(undefined, snapshot);
   };
   const duplicateBrowserSurfaceStable = useStableCallback(duplicateBrowserSurface);
@@ -233,7 +230,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
       if (source) {
         floatPanelSurfaceOnClose(activeThreadRef, source, {
           autoShowFloatingPreview: getClientSettings().browserAutoShowFloatingPreview,
-          previewState: activePreviewState,
+          previewState: readThreadPreviewState(activeThreadRef),
           deviceState:
             source.kind === "device" ? readLoadedDeviceState(activeThreadRef.environmentId) : null,
         });
@@ -257,7 +254,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
       activeThreadRef,
     );
     const tabId = panelBrowserTabId(
-      activePreviewState,
+      readThreadPreviewState(activeThreadRef),
       panelSurface?.kind === "preview" ? panelSurface.resourceId : null,
     );
     if (tabId) {

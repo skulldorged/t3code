@@ -4,6 +4,7 @@ import {
   secretRequestDisplay,
   secretRequestFailureMessage,
   secretRequestInputs,
+  secretRequestPrivacyLabel,
   secretRequestPrivacyNote,
   secretRequestReasonParts,
   secretRequestReference,
@@ -37,7 +38,15 @@ import {
   MinusIcon,
   ShieldCheckIcon,
 } from "lucide-react";
-import { useId, useRef, useState, type FormEvent, type MouseEvent } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type MouseEvent,
+} from "react";
 import { flushSync } from "react-dom";
 
 import { serverEnvironment } from "../../state/server";
@@ -80,6 +89,18 @@ export function SecretRequestCard(props: {
     );
   }
   return <PendingSecretRequestForm environmentId={props.environmentId} item={item} />;
+}
+
+type FillSecret = (value: string) => boolean;
+const pendingRequests = new Map<string, Set<FillSecret>>();
+
+export function fillPendingSecretRequest(
+  environmentId: EnvironmentId,
+  threadId: string,
+  value: string,
+) {
+  const requests = pendingRequests.get(`${environmentId}\u0000${threadId}`);
+  return requests ? [...requests].reverse().some((fill) => fill(value)) : false;
 }
 
 const NO_SOURCES: ReadonlyArray<SecretRequestSource> = [];
@@ -137,7 +158,6 @@ function PendingSecretRequestForm(props: {
   readonly item: SecretRequestItem;
 }) {
   const { item } = props;
-  const gt = useGT();
   const messages = useMessages();
   const formId = useId();
   const errorId = useId();
@@ -167,6 +187,33 @@ function PendingSecretRequestForm(props: {
     source === null
       ? secretRequestAnswerInput(item, { type: "save", values }) !== null
       : reference.trim().length > 0;
+
+  const formRef = useRef<HTMLFormElement>(null);
+  const fill = useEffectEvent((value: string) => {
+    if (inFlight.current || source !== null) return false;
+    const index = inputs.findIndex(
+      (input) => input.secret && !secretRequestValue(values, input.key),
+    );
+    const input = inputs[index];
+    if (!input) return false;
+    flushSync(() => {
+      setError(null);
+      setValues((current) => ({ ...current, [input.key]: value }));
+    });
+    formRef.current?.ownerDocument.getElementById(inputId(index))?.focus();
+    return true;
+  });
+  const requestKey = `${props.environmentId}\u0000${item.threadId}`;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- register the mounted request as a paste target for this thread
+  useEffect(() => {
+    const requests = pendingRequests.get(requestKey) ?? new Set<FillSecret>();
+    const take = (value: string) => fill(value);
+    pendingRequests.set(requestKey, requests.add(take));
+    return () => {
+      requests.delete(take);
+      if (!requests.size) pendingRequests.delete(requestKey);
+    };
+  }, [requestKey]);
 
   const send = async (reply: SecretRequestReply) => {
     const input = secretRequestAnswerInput(item, reply);
@@ -210,13 +257,14 @@ function PendingSecretRequestForm(props: {
   // moves focus back off the input. A click that ends a text selection
   // leaves it alone so the reason can still be copied.
   const onCardClick = (event: MouseEvent<HTMLFormElement>) => {
-    if (!(event.target instanceof Element)) return;
+    if (!(event.target instanceof Element) || !event.currentTarget.contains(event.target)) return;
     if (event.target.closest("input, button, a, [data-slot='tooltip-trigger']")) return;
     if (window.getSelection()?.isCollapsed === false) return;
     const empty = inputs.findIndex((input) => !secretRequestValue(values, input.key).trim());
     document.getElementById(inputId(Math.max(empty, 0)))?.focus();
   };
   const reason = secretRequestReasonParts(item);
+  const privacyNote = secretRequestPrivacyNote(item, messages);
   const prefix = !multiple && VARIABLE_NAME.test(item.label) ? item.label : null;
   const field = (input: SecretRequestInput, index: number) => (
     <SecretRequestField
@@ -236,6 +284,7 @@ function PendingSecretRequestForm(props: {
 
   return (
     <form
+      ref={formRef}
       data-v2-item-type={item.type}
       className="@container/secret-card flex min-w-0 flex-col rounded-xl surface-tray p-1"
       onSubmit={onSubmit}
@@ -266,14 +315,14 @@ function PendingSecretRequestForm(props: {
           >
             <ShieldCheckIcon className="size-3 shrink-0" aria-hidden />
             <span className="@max-[30rem]/secret-card:sr-only">
-              {item.delivery === "file" ? gt`Private file, 24 hours` : gt`Hidden from agent`}
+              {secretRequestPrivacyLabel(item, messages)}
             </span>
           </TooltipTrigger>
-          <TooltipPopup>{secretRequestPrivacyNote(item, messages)}</TooltipPopup>
+          <TooltipPopup>{privacyNote}</TooltipPopup>
         </Tooltip>
       </div>
       <span id={privacyId} className="sr-only">
-        {secretRequestPrivacyNote(item, messages)}
+        {privacyNote}
       </span>
       {/* Flat paints wells and secondary buttons with the composer fill, so this box takes the tray fill. */}
       <div className="flex min-w-0 flex-col gap-2.5 rounded-lg surface-composer px-2.5 pt-2 pb-2.5 in-data-[surface-style=flat]:[--composer-fill:var(--tray-fill)]">

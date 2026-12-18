@@ -8,6 +8,7 @@ export const zh: Messages = {
       "T3 Code：面向编程智能体的开源控制中心，支持 Claude Code、Codex、OpenCode、Grok Build、Muse Code 和 Antigravity。",
     homeLabel: "T3 Code 首页",
     docs: "文档",
+    webApp: "网页版",
     download: "下载",
     starsLabel: "在 GitHub 上为 T3 Code 加星标，已有 {stars} 个星标",
     githubStars: "{stars} GitHub 星标",
@@ -88,8 +89,9 @@ export const zh: Messages = {
     nightlyTagline: "第一时间用上最新改动，早于稳定版。可能还有些粗糙。",
     intelNote: "使用 Intel 芯片的 Mac？{link}。",
     intelLink: "下载 x64 版本",
-    armNote: "ARM 架构？下载 arm64 版 {deb} 或 {appimage}。",
     exeArmNote: "ARM 架构？下载 arm64 版 {exe}。",
+    linuxNote:
+      "如需在应用内更新，请安装 .deb 软件包或直接运行 AppImage。解压后的副本无法自行更新。",
     mobile: "移动端",
     iphoneIpad: "iPhone 和 iPad",
     terminal: "终端",

@@ -1,11 +1,17 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import type { ContextMenuSource } from "@t3tools/contracts";
 import { contextMenuSourceOf } from "../../contextMenuSource";
-import { m as resolveMessage } from "~/i18n/messages";
+
 import { settingsScopeEnvironmentLabels } from "./settingsScopeAxis";
 import { ArchiveIcon, ArchiveRestoreIcon, CheckCheckIcon, Trash2Icon } from "lucide-react";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { presentThreadShell } from "@t3tools/client-runtime/state/shell";
+import { threadSearchSubject } from "@t3tools/client-runtime/state/thread-search";
+import {
+  foldSearchQuery,
+  projectSearchPathTerm,
+  scoreThreadSearch,
+} from "@t3tools/shared/paletteSearch";
 import {
   type AtomCommandResult,
   isAtomCommandInterrupted,
@@ -111,7 +117,6 @@ export function ArchivedThreadsPanel() {
     refresh: refreshArchivedThreads,
   } = useArchivedThreadSnapshots(scope.environmentIds);
   const [archiveQuery, setArchiveQuery] = useState("");
-  const normalizedArchiveQuery = archiveQuery.trim().toLowerCase();
 
   const { groups: allArchivedGroups, hasMultipleEnvironments } = (() => {
     const selectedProjectKeys =
@@ -127,7 +132,15 @@ export function ArchivedThreadsPanel() {
               selectedProjectKeys.has(`${environmentId}:${project.id}`),
           )
           .map(
-            (project) => [`${environmentId}:${project.id}`, { ...project, environmentId }] as const,
+            (project) =>
+              [
+                `${environmentId}:${project.id}`,
+                {
+                  ...project,
+                  environmentId,
+                  searchPath: projectSearchPathTerm(project.workspaceRoot),
+                },
+              ] as const,
           ),
       ),
     );
@@ -138,21 +151,19 @@ export function ArchivedThreadsPanel() {
       }),
     );
     const threads = archivedSnapshots.flatMap(({ environmentId, snapshot }) =>
-      snapshot.threads.map((thread) => ({
-        ...presentThreadShell(environmentId, thread),
-        projectTitle:
-          projectsByEnvironmentAndId.get(`${environmentId}:${thread.projectId}`)?.title ?? "",
-        environmentLabel: environmentLabels.get(environmentId) ?? environmentId,
-      })),
+      snapshot.threads.flatMap((thread) => {
+        const project = projectsByEnvironmentAndId.get(`${environmentId}:${thread.projectId}`);
+        if (!project) return [];
+        return [
+          {
+            ...presentThreadShell(environmentId, thread),
+            environmentLabel: environmentLabels.get(environmentId) ?? environmentId,
+            project,
+          },
+        ];
+      }),
     );
-    const hasMultipleEnvironments =
-      new Set(
-        threads
-          .filter((thread) =>
-            projectsByEnvironmentAndId.has(`${thread.environmentId}:${thread.projectId}`),
-          )
-          .map((thread) => thread.environmentId),
-      ).size > 1;
+    const hasMultipleEnvironments = new Set(threads.map((thread) => thread.environmentId)).size > 1;
     const logicalGroupsByProjectKey = new Map(
       projectGroups.flatMap((group) =>
         group.memberProjectRefs.map(
@@ -171,12 +182,7 @@ export function ArchivedThreadsPanel() {
       }
     >();
     for (const project of archivedProjects) {
-      const projectThreads: Array<(typeof threads)[number]> = [];
-      for (const thread of threads) {
-        if (thread.projectId === project.id && thread.environmentId === project.environmentId) {
-          projectThreads.push(thread);
-        }
-      }
+      const projectThreads = threads.filter((thread) => thread.project === project);
       if (projectThreads.length > 0) {
         const physicalProjectKey = `${project.environmentId}:${project.id}` as const;
         const logicalGroup = hasMultipleEnvironments
@@ -196,42 +202,66 @@ export function ArchivedThreadsPanel() {
       }
     }
     const sortedGroups = [];
-    let firstRow = 0;
     for (const [key, group] of groups) {
       sortedGroups.push({
         ...group,
         key,
-        firstRow,
         threads: group.threads.toSorted((left, right) => {
           const leftKey = left.archivedAt ?? left.createdAt;
           const rightKey = right.archivedAt ?? right.createdAt;
           return rightKey.localeCompare(leftKey) || right.id.localeCompare(left.id);
         }),
       });
-      firstRow += group.threads.length;
     }
     return { groups: sortedGroups, hasMultipleEnvironments };
   })();
-  // Filters the loaded snapshots on the client: a thread matches on its title
-  // or its project's name.
+  // Filters the loaded snapshots on the client: a thread matches on its title, its project, its
+  // environment, or a scored search hit.
   const archivedGroups = (() => {
-    if (normalizedArchiveQuery.length === 0) return allArchivedGroups;
-    const filteredGroups = [];
+    const query = archiveQuery.trim().toLocaleLowerCase();
+    const foldedQuery = foldSearchQuery(archiveQuery);
+    const matches = (text: string) => text.toLocaleLowerCase().includes(query);
+    const filtered = [];
     let firstRow = 0;
     for (const group of allArchivedGroups) {
-      const projectMatches = group.title.toLowerCase().includes(normalizedArchiveQuery);
-      const threads = projectMatches
-        ? group.threads
-        : group.threads.filter(
-            (thread) =>
-              thread.title.toLowerCase().includes(normalizedArchiveQuery) ||
-              thread.projectTitle.toLowerCase().includes(normalizedArchiveQuery),
-          );
+      let threads = group.threads;
+      if (query && !matches(group.title)) {
+        // As in rankSearchItems, only try typos without a strong match. Keep archive order.
+        for (const typos of [false, true]) {
+          let strong = false;
+          threads = [];
+          for (const thread of group.threads) {
+            if (
+              matches(thread.project.title) ||
+              matches(thread.project.searchPath) ||
+              (hasMultipleEnvironments && matches(thread.environmentLabel))
+            ) {
+              strong = true;
+              threads.push(thread);
+              continue;
+            }
+            if (!foldedQuery) continue;
+            const match = scoreThreadSearch(
+              foldedQuery,
+              threadSearchSubject(
+                thread,
+                group.title,
+                hasMultipleEnvironments ? thread.environmentLabel : undefined,
+              ),
+              0,
+              { typos, picks: false },
+            );
+            if (match?.strong) strong = true;
+            if (match) threads.push(thread);
+          }
+          if (strong || !foldedQuery) break;
+        }
+      }
       if (threads.length === 0) continue;
-      filteredGroups.push({ ...group, firstRow, threads });
+      filtered.push({ ...group, threads, firstRow });
       firstRow += threads.length;
     }
-    return filteredGroups;
+    return filtered;
   })();
 
   type ArchivedThread = (typeof archivedGroups)[number]["threads"][number];
@@ -245,7 +275,7 @@ export function ArchivedThreadsPanel() {
         title,
         description:
           error instanceof Error
-            ? (thrownErrorMessage(error, resolveMessage) ?? error.message)
+            ? (thrownErrorMessage(error, m) ?? error.message)
             : gt`An error occurred.`,
       }),
     );

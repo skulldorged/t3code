@@ -106,7 +106,9 @@ export function collectShellThreads(input: ShellThreadsInput): DesktopShellThrea
       resolved === "reconnecting" ||
       resolved === "offline"
         ? "working"
-        : resolved;
+        : resolved === "action"
+          ? "input"
+          : resolved;
     if (status === "ready" && thread.latestRun?.status === "failed") status = "failed";
     const parent = listedParent(thread);
     const visited = { ...thread, lastVisitedAt: lastVisit(thread) };

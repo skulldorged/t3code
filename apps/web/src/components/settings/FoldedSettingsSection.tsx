@@ -73,11 +73,11 @@ export function FoldedSettingsSection({
   return (
     <section id={id} ref={targetRef} tabIndex={-1} className="outline-none">
       <Collapsible open={open} onOpenChange={setOpen} render={<SettingsGroup divided={false} />}>
-        {/* On a narrow screen the controls drop below the title instead of covering it. */}
+        {/* Controls drop below the title once it and 2.5rem of summary no longer fit beside them. */}
         <div className="flex flex-wrap items-center gap-x-4 px-3 sm:px-4">
           <CollapsibleTrigger
             variant="ghost"
-            className="flex min-h-11 min-w-0 flex-1 basis-40 items-center gap-2 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring rounded-md"
+            className="flex min-h-11 min-w-0 flex-1 basis-auto items-center gap-2 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring rounded-md"
           >
             <ChevronRightIcon
               aria-hidden
@@ -88,7 +88,7 @@ export function FoldedSettingsSection({
             />
             <span className="shrink-0 text-label text-foreground">{title}</span>
             {summary ? (
-              <span className="min-w-0 truncate text-body text-muted-foreground [--type-body:var(--type-meta)]">
+              <span className="min-w-10 grow truncate text-body text-muted-foreground contain-inline-size [--type-body:var(--type-meta)]">
                 {summary}
               </span>
             ) : null}

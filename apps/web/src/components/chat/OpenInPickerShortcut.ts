@@ -4,12 +4,11 @@ import {
   type EnvironmentId,
   type ResolvedKeybindingsConfig,
 } from "@t3tools/contracts";
-import { msg } from "gt-react";
+import { useMessages, msg } from "gt-react";
 import { usePaneCommands } from "../../layout/paneCommands";
 
 import { usePreferredEditor } from "../../editorPreferences";
 import { editorLabelForPlatform } from "../../editorLabels";
-import { m } from "../../i18n/messages";
 import { announce } from "../../lib/announce";
 import { openRemoteEditorUrl, useRemoteCapableEditors, useRemoteOpenState } from "../../remoteOpen";
 import { registerCommands } from "../../shortcuts/dispatcher";
@@ -54,6 +53,7 @@ export function useOpenFavoriteEditorShortcut({
   availableEditors: ReadonlyArray<EditorId>;
   openInCwd: string | null;
 }) {
+  const m = useMessages();
   const openInEditorMutation = useAtomCommand(shellEnvironment.openInEditor, "open in editor");
   const remote = useRemoteOpenState(environmentId);
   const remoteCapableEditors = useRemoteCapableEditors();
@@ -66,7 +66,7 @@ export function useOpenFavoriteEditorShortcut({
       "editor.openFavorite": (event) => {
         if (event.repeat || !openInCwd || !preferredEditor) return false;
         event.preventDefault();
-        const label = editorLabelForPlatform(preferredEditor, navigator.platform);
+        const label = editorLabelForPlatform(preferredEditor, navigator.platform, m);
         if (remote.mode === "remote-links") {
           const url = buildRemoteOpenUrl({
             editor: preferredEditor,

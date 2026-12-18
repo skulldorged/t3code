@@ -87,7 +87,7 @@ import { LIVE_REFRESH_MIN_INTERVAL_MS, useLiveRefresh } from "../hooks/useLiveRe
 import {
   useProject,
   useThreadCheckpointSummaries,
-  useQuietThreadShell,
+  useThreadWorkspace,
   useQuietThreadVisibleTurnItems,
   useQuietThreadProjection,
 } from "../state/entities";
@@ -361,7 +361,7 @@ export default function DiffPanel({
   const urlThreadRef = useThreadRouteRef();
   const threadRef = explicitThreadRef === undefined ? urlThreadRef : explicitThreadRef;
   const activeThreadId = threadRef?.threadId ?? null;
-  const threadShell = useQuietThreadShell(threadRef);
+  const serverThreadWorkspace = useThreadWorkspace(threadRef);
   // A new thread has no server thread yet; its draft names the checkout to diff.
   const draftThread = useComposerDraftStore((store) =>
     threadRef === null && typeof composerDraftTarget === "string"
@@ -378,7 +378,15 @@ export default function DiffPanel({
       : folder && folderEnvironmentId !== null
         ? { environmentId: folderEnvironmentId, projectId: null, worktreePath: folder }
         : null;
-  const activeThread = threadShell ?? draftThread ?? projectCheckout;
+  const threadWorkspace =
+    threadRef !== null && serverThreadWorkspace !== null
+      ? {
+          environmentId: threadRef.environmentId,
+          projectId: serverThreadWorkspace.projectId,
+          worktreePath: serverThreadWorkspace.worktreePath,
+        }
+      : null;
+  const activeThread = threadWorkspace ?? draftThread ?? projectCheckout;
   const panelThreadRef =
     threadRef ??
     (draftThread ? scopeThreadRef(draftThread.environmentId, draftThread.threadId) : null);
@@ -394,13 +402,14 @@ export default function DiffPanel({
       : null,
   );
   const activeCwd = activeThread?.worktreePath ?? activeProject?.workspaceRoot;
-  const serverConfig = useAtomValue(
+  const availableEditors = useAtomValue(
     serverEnvironment.configValueAtom(activeThread?.environmentId ?? null),
+    (config) => config?.availableEditors,
   );
   const onFileContextMenu = useFileContextMenuHandler(activeThread?.environmentId ?? null);
   const openInPreferredEditor = useOpenInPreferredEditor(
     activeThread?.environmentId ?? null,
-    serverConfig?.availableEditors ?? [],
+    availableEditors ?? [],
   );
   const getDiffFileContents = useAtomCommand(reviewEnvironment.diffFileContents);
   const atomRegistry = useContext(RegistryContext);
@@ -426,7 +435,9 @@ export default function DiffPanel({
   const threadFolderIsRepo = gitStatusData?.isRepo ?? true;
   // The checkout the Git scopes read: the thread's folder, or a repository the thread changed.
   // A plain folder has no history of its own, so it starts on the latest one changed.
-  const repositoryStructure = useQuietThreadProjection(threadRef);
+  const repositoryStructure = useQuietThreadProjection(
+    visible || storedDiffSelection.kind === "tool-call" ? threadRef : null,
+  );
   const tracksFolders = (activeProject?.trackedFolders?.length ?? 0) > 0;
   const threadWorktreePath = activeThread?.worktreePath ?? null;
   // Unchanged repositories are listed too: work done outside a turn only shows in these scopes.
@@ -464,11 +475,16 @@ export default function DiffPanel({
     projectFoldersQuery.data,
     !visible,
   );
+  const retainedRepositoryStructure = useRetainedScopedValue(
+    threadRef ? JSON.stringify([threadRef.environmentId, threadRef.threadId]) : null,
+    repositoryStructure,
+    !visible,
+  );
   const gitRepositories = threadGitRepositories({
     changed:
-      repositoryStructure === null
+      retainedRepositoryStructure === null
         ? NO_GIT_REPOSITORIES
-        : threadChangedRepositories(repositoryStructure.projection),
+        : threadChangedRepositories(retainedRepositoryStructure.projection),
     taskFolder: taskFolderData?.taskFolder ?? null,
     folders: projectFoldersData?.folders ?? null,
     threadCwd: activeCwd ?? null,
@@ -880,7 +896,12 @@ export default function DiffPanel({
       : null;
   const renderablePatch =
     shownSections.length > 0
-      ? getRenderablePatchSections(shownSections, `diff-panel:${resolvedTheme}`)
+      ? getRenderablePatchSections(
+          shownSections,
+          `diff-panel:${resolvedTheme}`,
+          undefined,
+          messages,
+        )
       : getRenderablePatch(
           lazySource ? undefined : selectedPatch,
           `diff-panel:${resolvedTheme}`,

@@ -38,6 +38,7 @@ import { beginLayoutContentDrag, beginLayoutTabDrag } from "../../layout/layoutD
 import { THREAD_TERMINAL_SURFACE_ID } from "../../layout/layoutModel";
 import { useClientSettings } from "../../hooks/useSettings";
 import { useProjects, useQuietThreadShell } from "../../state/entities";
+import { useProjectIconFallbacks } from "../../state/projects";
 import { threadEnvironment } from "../../state/threads";
 import { canShareWithGuestAtom } from "./guestShareAvailability";
 import { shortcutLabelForCommand } from "../../keybindings";
@@ -147,12 +148,20 @@ export const ChatHeader = memo(function ChatHeader({
   const layoutMenuItems = () =>
     layoutTabId === null
       ? []
-      : buildLayoutTabMenuItems(useLayoutStore.getState().layout, layoutTabId, keybindings);
+      : buildLayoutTabMenuItems(
+          useLayoutStore.getState().layout,
+          layoutTabId,
+          keybindings,
+          messages,
+        );
   const runLayoutMenuAction = (id: string) => {
-    if (layoutTabId !== null && isLayoutTabMenuId(id)) runLayoutTabMenuAction(id, layoutTabId);
+    if (layoutTabId !== null && isLayoutTabMenuId(id)) {
+      runLayoutTabMenuAction(id, layoutTabId, messages);
+    }
   };
   const projects = useProjects();
   const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
+  const iconFallbacks = useProjectIconFallbacks(activeProject, projectGroupingSettings);
   const activeProjectName = activeProject
     ? activeProject.isScratch
       ? gt`No project`
@@ -330,7 +339,11 @@ export const ChatHeader = memo(function ChatHeader({
       <GitForkIcon aria-hidden className="size-3.5 shrink-0" />
     ) : isServerThread ? (
       activeProject ? (
-        <ProjectFavicon project={activeProject} className="size-3.5" />
+        <ProjectFavicon
+          project={activeProject}
+          fallbackProjects={iconFallbacks}
+          className="size-3.5"
+        />
       ) : null
     ) : (
       <SquarePenIcon aria-hidden className="size-3.5 shrink-0 text-foreground" />

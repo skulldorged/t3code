@@ -14,12 +14,12 @@ import type {
 } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import * as Option from "effect/Option";
-import { msg, T, useGT, useMessages, Var } from "gt-react";
+import { mSource, msg, T, useGT, useMessages, Var } from "gt-react";
 import { CheckIcon, ChevronDownIcon, GlobeIcon, LockIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
 import { useOpenLink } from "~/browser/useOpenLink";
-import { m, type MessageResolver } from "~/i18n/messages";
+import type { MessageResolver } from "~/i18n/messages";
 import { useSourceControlPublishRepositoryAction } from "~/state/sourceControlActions";
 import { cn } from "~/lib/utils";
 import { useEnvironmentQuery } from "~/state/query";
@@ -76,6 +76,7 @@ const PUBLISH_PROVIDER_OPTIONS = sourceControlClients.definitions
       label: definition.pickerLabel,
       tileLabel: TILE_LABELS[definition.kind],
       ownerLabel: ownerSegment.charAt(0).toUpperCase() + ownerSegment.slice(1),
+      definition,
       Icon: sourceControlIcon(definition),
     };
   });
@@ -92,7 +93,7 @@ function getPublishProviderReadiness(
     provider: SourceControlProviderKind;
     sourceControlProviders: ReadonlyArray<SourceControlProviderDiscoveryItem>;
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): PublishProviderReadiness {
   const discovered = input.sourceControlProviders.find(
     (provider) => provider.kind === input.provider,
@@ -255,12 +256,26 @@ export function PublishRepositoryDialog(props: PublishRepositoryDialogProps) {
   const signedInProvider = discoveredProviders?.find((entry) => entry.kind === provider);
   const signedInAccount = signedInProvider ? Option.getOrNull(signedInProvider.auth.account) : null;
   const owner = ownerOverride ?? signedInAccount ?? "";
+  const definitionPublishHost = providerOption.definition.publishHost(
+    Option.getOrNull(signedInProvider?.auth.host ?? Option.none()),
+  );
+  // A definition without a fixed host leaves it to the checkout, as creation does.
+  const checkoutPublishHost = useEnvironmentQuery(
+    props.open && props.environmentId !== null && definitionPublishHost === null
+      ? sourceControlEnvironment.publishHost({
+          environmentId: props.environmentId,
+          input: { cwd: props.gitCwd, provider },
+        })
+      : null,
+  );
+  const publishHost = definitionPublishHost ?? checkoutPublishHost.data?.host ?? null;
 
   const repositoryPath = `${owner.trim()}/${repositoryName.trim()}`;
   const canSubmit =
     publishRepositoryAction.isAllowed &&
     hasReadyProvider &&
     providerReady &&
+    !checkoutPublishHost.isPending &&
     !publishRepositoryAction.isPending &&
     owner.trim().length > 0 &&
     repositoryName.trim().length > 0;
@@ -274,6 +289,7 @@ export function PublishRepositoryDialog(props: PublishRepositoryDialogProps) {
         provider,
         repository: repositoryPath,
         visibility,
+        ...(definitionPublishHost === null && publishHost ? { expectedHost: publishHost } : {}),
         remoteName: remoteName.trim() || "origin",
         protocol,
       });
@@ -282,7 +298,7 @@ export function PublishRepositoryDialog(props: PublishRepositoryDialogProps) {
       if (result._tag === "Failure") {
         if (!isAtomCommandInterrupted(result)) {
           const error = squashAtomCommandFailure(result);
-          setPublishError(thrownErrorMessage(error, m) ?? gt`An error occurred.`);
+          setPublishError(thrownErrorMessage(error, messages) ?? gt`An error occurred.`);
         }
         return;
       }
@@ -429,6 +445,19 @@ export function PublishRepositoryDialog(props: PublishRepositoryDialogProps) {
                   />
                 </div>
               </div>
+              {publishHost ? (
+                <SharedTooltipTrigger
+                  render={
+                    <p
+                      className="min-w-0 truncate font-mono text-caption text-dim-foreground"
+                      dir="ltr"
+                    />
+                  }
+                  label={publishHost}
+                >
+                  {publishHost}/{repositoryPath}
+                </SharedTooltipTrigger>
+              ) : null}
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex min-w-0 flex-col gap-1.5">

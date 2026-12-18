@@ -22,7 +22,7 @@ import { Badge } from "../ui/badge";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { useState } from "react";
 
-import { m, type MessageResolver } from "~/i18n/messages";
+import { type MessageResolver } from "~/i18n/messages";
 
 import { pullRequestEnvironment } from "~/state/pullRequests";
 import { useEnvironmentQuery } from "~/state/query";
@@ -130,11 +130,11 @@ export function PullRequestReviewerPicker({
     toastManager.add({
       type: "error",
       title: requested
-        ? m(msg`Could not ask ${{ logins }} for a review`)
-        : m(msg`Could not take back the review request to ${{ logins }}`),
+        ? resolve(msg`Could not ask ${{ logins }} for a review`)
+        : resolve(msg`Could not take back the review request to ${{ logins }}`),
       description: readableFailure(
         squashAtomCommandFailure(result),
-        m(
+        resolve(
           msg(
             "The host refused it. Check that you have write access on this repository, and that they still have access to it.",
           ),

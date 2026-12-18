@@ -1,4 +1,5 @@
 import type { PullRequestListEntry, PullRequestSummary, ScopedThreadRef } from "@t3tools/contracts";
+import { textDirection } from "~/textDirection";
 import {
   ArrowLeftIcon,
   ChevronRightIcon,
@@ -15,6 +16,7 @@ import {
 } from "@t3tools/client-runtime/source-control-clients";
 
 import { useOpenLink } from "~/browser/useOpenLink";
+import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { cn } from "~/lib/utils";
 import { RelativeTime } from "~/components/RelativeTime";
 
@@ -122,6 +124,7 @@ export function PullRequestDetailGhost({
   threadRef?: ScopedThreadRef | null | undefined;
 }) {
   const gt = useGT();
+  const formatCount = new Intl.NumberFormat(useFormattingLocale()).format;
   const resolve = useMessages();
   const openLink = useOpenLink(threadRef);
   const tabs = requestedTabs ?? resolveFilterOptions(DEFAULT_DETAIL_TABS, resolve);
@@ -208,7 +211,12 @@ export function PullRequestDetailGhost({
                   <span className={statePresentation?.toneClassName}>#{seed.number}</span>
                   <ExternalLinkIcon aria-hidden className="size-2.5" />
                 </InlineButton>
-                <span className="min-w-0 truncate text-label text-foreground">{seed.title}</span>
+                <span
+                  className="min-w-0 truncate text-label text-foreground"
+                  dir={textDirection(seed.title)}
+                >
+                  {seed.title}
+                </span>
               </>
             ) : (
               <>
@@ -305,11 +313,12 @@ export function PullRequestDetailGhost({
                 {changedFiles === null ? (
                   <GhostBar className="h-3 w-4" />
                 ) : (
-                  changedFiles.toLocaleString()
+                  formatCount(changedFiles)
                 )}
               </span>
               {seed ? (
                 <PullRequestDiffStat
+                  formatCount={formatCount}
                   additions={seed.additions ?? 0}
                   deletions={seed.deletions ?? 0}
                   className="shrink-0 font-mono text-caption"

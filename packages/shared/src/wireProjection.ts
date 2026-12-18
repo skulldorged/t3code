@@ -20,7 +20,7 @@ import {
   dedupeTurnItemBodies,
 } from "@t3tools/shared/orchestrationV2DedupedBodies";
 import { MCP_APP_OUTPUT_KEY, readMcpAppReference } from "@t3tools/shared/mcpApp";
-import { graphemeCutIndex, trimCutPrefix } from "./String.ts";
+import { graphemeCutIndex, graphemePrefix, trimCutPrefix } from "./String.ts";
 import {
   commandIndicatesFailure,
   commandRunsTests,
@@ -425,10 +425,8 @@ function summarizeDynamicValue(value: unknown): unknown {
     pendingSpace = false;
     if (firstLine.length > 160) break;
   }
-  const last = firstLine.charCodeAt(158);
-  const end = last >= 0xd800 && last <= 0xdbff ? 158 : 159;
   return {
-    summary: firstLine.length <= 160 ? firstLine : `${firstLine.slice(0, end).trimEnd()}…`,
+    summary: firstLine.length <= 160 ? firstLine : `${graphemePrefix(firstLine, 159).trimEnd()}…`,
     truncated: true,
   };
 }
@@ -598,6 +596,14 @@ function projectRewindCheckpoint(checkpoint: OrchestrationV2Checkpoint) {
 export function capProjectionCheckpointFilesForWire(
   projection: OrchestrationV2ThreadProjection,
 ): OrchestrationV2ThreadProjection {
+  // A fork can inherit a checkpoint through visible rows without a local checkpoint record.
+  if (
+    projection.checkpoints.length === 0 &&
+    !projection.turnItems.some((item) => item.type === "checkpoint") &&
+    !projection.visibleTurnItems.some((row) => row.item.type === "checkpoint")
+  ) {
+    return projection;
+  }
   const checkpoints = projection.checkpoints.map(projectRewindCheckpoint);
   const turnItems = projection.turnItems.map(capCheckpointItemFiles);
   const visibleTurnItems = projection.visibleTurnItems.map((row) => {

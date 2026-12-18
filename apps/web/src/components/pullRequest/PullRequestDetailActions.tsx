@@ -1,5 +1,4 @@
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { m } from "~/i18n/messages";
 import { pullRequestEnvironment } from "~/state/pullRequests";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { Badge } from "../ui/badge";
@@ -602,6 +601,7 @@ export function PullRequestApproveAction({
   onFinishReview: () => void;
   onApproved: () => void;
 }) {
+  const m = useMessages();
   const gt = useGT();
   const inlineConfirm = useInlineActionConfirm(pullRequestKey);
   const approvalNoteId = useId();

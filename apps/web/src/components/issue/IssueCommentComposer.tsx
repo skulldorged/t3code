@@ -7,12 +7,11 @@ import {
 } from "@t3tools/client-runtime/state/issues";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId, IssueCommentAudience, IssueRef } from "@t3tools/contracts";
-import { msg, useGT } from "gt-react";
+import { useMessages, msg, useGT } from "gt-react";
 import { ChevronDownIcon } from "lucide-react";
 import { useContext, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
-import { m } from "~/i18n/messages";
 import { issueEnvironment, refreshIssueLists } from "~/state/issues";
 import { useAtomCommand } from "~/state/use-atom-command";
 
@@ -43,6 +42,7 @@ export function IssueCommentComposer({
   /** Each comment is an internal note unless the viewer picks a reply to the customer. */
   audiences: boolean;
 }) {
+  const m = useMessages();
   const gt = useGT();
   const [open, setOpen] = useState(false);
   // The draft outlives the issue view, so leaving an issue keeps an unsent comment.

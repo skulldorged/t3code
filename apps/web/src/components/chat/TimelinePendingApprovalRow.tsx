@@ -5,6 +5,7 @@ import {
   PUSH_HOOKS_APPROVAL_QUESTION,
 } from "@t3tools/client-runtime/state/thread-requests";
 import type {
+  EnvironmentId,
   OrchestrationV2TurnItem,
   ProviderApprovalDecision,
   RuntimeRequestId,
@@ -146,6 +147,7 @@ function ApprovalDiffLines({ diff }: { diff: string }) {
 }
 
 export function TimelineApprovalCard({
+  environmentId,
   approval,
   title,
   ariaLabel,
@@ -159,6 +161,7 @@ export function TimelineApprovalCard({
   onRespond,
   onAnswered,
 }: {
+  environmentId: EnvironmentId;
   approval: PendingApproval;
   title?: string | undefined;
   ariaLabel?: string | undefined;
@@ -414,6 +417,7 @@ export function TimelineApprovalCard({
             </Button>
           ) : null}
           <ComposerPendingApprovalActions
+            environmentId={environmentId}
             designLabels
             showShortcutHints={showShortcutHints && canUseShortcuts}
             requestId={approval.requestId}
@@ -448,6 +452,7 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
   const approvalCtx = use(TimelineApprovalCtx);
   return (
     <TimelineApprovalCard
+      environmentId={rowCtx.activeThreadEnvironmentId}
       approval={approval}
       workspaceRoot={rowCtx?.workspaceRoot}
       disabled={!approvalCtx.canOperateThread}

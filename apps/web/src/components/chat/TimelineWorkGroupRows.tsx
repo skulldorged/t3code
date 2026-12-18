@@ -174,11 +174,12 @@ export const WorkGroupSection = memo(function WorkGroupSection({
 });
 
 function WorkingTimer({ createdAt, clock = false }: { createdAt: string; clock?: boolean }) {
+  const m = useMessages();
   const { activeThreadEnvironmentId } = use(TimelineRowCtx);
   return (
     <span
       ref={tickTextContent(
-        () => formatWorkingTimerNow(createdAt, activeThreadEnvironmentId, clock),
+        () => formatWorkingTimerNow(createdAt, activeThreadEnvironmentId, m, clock),
         true,
       )}
       className="tabular-nums"
@@ -818,7 +819,7 @@ export function LiveWorkEntryTimelineRow({
             label
           )
         }
-        iconName={workEntryIconName(row.entry)}
+        iconName={workEntryIconName(row.entry, m)}
         toolIcon={row.entry.toolIcon ?? row.entry.toolSource?.icon ?? serverIcon}
         failed={failed}
         active={row.active}
@@ -1111,6 +1112,7 @@ const WorkingWindowItemView = memo(function WorkingWindowItemView({
   current: boolean;
 }) {
   const ctx = use(TimelineRowCtx);
+  const m = useMessages();
   if (item.kind === "text") {
     return <WorkingWindowText item={item} itemKey={itemKey} />;
   }
@@ -1138,7 +1140,7 @@ const WorkingWindowItemView = memo(function WorkingWindowItemView({
             label
           )
         }
-        iconName={workEntryIconName(entry)}
+        iconName={workEntryIconName(entry, m)}
         toolIcon={entry.toolIcon ?? entry.toolSource?.icon}
         active={current}
       />

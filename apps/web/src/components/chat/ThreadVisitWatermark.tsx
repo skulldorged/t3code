@@ -15,6 +15,7 @@ import { useUiStateStore } from "../../uiStateStore";
 import { environmentThreadShells, threadEnvironment } from "../../state/threads";
 import { findLayoutTab, type LayoutTab } from "../../layout/layoutModel";
 import { useLayoutStore } from "../../layout/layoutStore";
+import { threadOpens } from "~/state/threadOpens";
 
 // A thread pop-out is viewed through its own window, so each window has its own viewing state.
 const documentViewedAtoms = new WeakMap<Window, Atom.Atom<boolean>>();
@@ -58,6 +59,7 @@ const wakeAwareVisitShell = Atom.family((key: string) => {
 function makeVisitTracker(view: Window) {
   return createThreadVisitTracker({
     dispatchedVisits: new Map(),
+    threadOpens,
     threadShellAtom: (ref) => wakeAwareVisitShell(threadKey(ref)),
     sessionGenerationAtom: environmentCatalog.sessionGenerationAtom,
     visit: threadEnvironment.visit,

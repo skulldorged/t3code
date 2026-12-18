@@ -328,8 +328,7 @@ function resolveEffort(
   descriptor: Extract<ProviderOptionDescriptor, { type: "select" }> | undefined,
 ) {
   if (descriptor === undefined) {
-    // Pi states its effort as `thinking`; the catalog would otherwise mark it a reasoning control.
-    for (const id of [...REASONING_EFFORT_OPTION_IDS, "thinking"]) {
+    for (const id of REASONING_EFFORT_OPTION_IDS) {
       const value = getModelSelectionStringOptionValue(selection, id)?.trim();
       if (value) return statedEffortLabel(value);
     }

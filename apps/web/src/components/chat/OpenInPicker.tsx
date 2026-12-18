@@ -169,7 +169,7 @@ export const OpenInPicker = memo(function OpenInPicker({
     : gt({ context: "verb, opens the project in the preferred editor" })`Open`;
   const handleOpenPreferredEditor = () => {
     if (!preferredEditor) return;
-    const label = editorLabelForPlatform(preferredEditor, navigator.platform);
+    const label = editorLabelForPlatform(preferredEditor, navigator.platform, messages);
     void openInEditor(preferredEditor).then((opened) => {
       if (opened) announce(gt`Opened in ${{ editor: label }}`);
     });

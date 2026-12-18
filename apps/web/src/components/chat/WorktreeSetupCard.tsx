@@ -40,9 +40,10 @@ function LiveElapsed({
   startedAt: string;
   environmentId: EnvironmentId | undefined;
 }) {
+  const m = useMessages();
   const now = useNowSecond();
   const hostNow = environmentId ? toServerClock(environmentId, now) : now;
-  return <>{formatWorkingTimer(startedAt, new Date(hostNow).toISOString())}</>;
+  return <>{formatWorkingTimer(startedAt, new Date(hostNow).toISOString(), m)}</>;
 }
 
 function Elapsed({

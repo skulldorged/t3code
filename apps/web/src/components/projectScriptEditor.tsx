@@ -578,6 +578,7 @@ function ProjectScriptEditorForm({
                             <button
                               key={entry.id}
                               type="button"
+                              aria-pressed={isSelected}
                               className={`relative flex flex-col items-center gap-2 rounded-item border px-2 py-2 text-xs ${
                                 isSelected
                                   ? "border-border surface-selected-soft text-strong-foreground"
@@ -691,7 +692,11 @@ function ProjectScriptEditorForm({
                 <T>Stop this action when the thread settles</T>
               </label>
             </div>
-            {validationError && <p className="text-body text-destructive">{validationError}</p>}
+            {validationError && (
+              <p role="alert" className="text-body text-destructive">
+                {validationError}
+              </p>
+            )}
           </fieldset>
         </form>
       </DialogPanel>

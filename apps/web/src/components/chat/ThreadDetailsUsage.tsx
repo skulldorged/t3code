@@ -21,7 +21,7 @@ import { Link } from "@tanstack/react-router";
 import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
 import { GaugeIcon, Minimize2Icon, TimerIcon, TrendingUpIcon } from "lucide-react";
 import * as Schema from "effect/Schema";
-import { useId, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
 import { useNowMinute } from "../../hooks/useNowMinute";
@@ -634,15 +634,14 @@ function StatusRow({
   readonly label: string;
   readonly icon: ReactNode;
   readonly value: string;
-  /** The tooltip's reason, which a screen reader announces after the row's name. */
+  /** The tooltip's reason, which a screen reader reads after the value, as part of the row's name. */
   readonly description?: string | undefined;
   readonly tooltip: ReactNode;
   readonly opensUsage?: boolean;
 }) {
   const gt = useGT();
-  const descriptionId = useId();
-  const ariaLabel = gt`${{ label }}: ${{ value }}`;
-  const describedBy = description ? descriptionId : undefined;
+  // A description is only read on focus, so NVDA browse mode would skip these details.
+  const ariaLabel = [gt`${{ label }}: ${{ value }}`, description].filter(Boolean).join(". ");
   return (
     <Tooltip>
       <TooltipTrigger
@@ -658,10 +657,9 @@ function StatusRow({
                     saveUsagePagePreferences({ ...readUsagePagePreferences(), metric: "limits" })
                   }
                   aria-label={ariaLabel}
-                  aria-describedby={describedBy}
                 />
               ) : (
-                <span tabIndex={0} aria-label={ariaLabel} aria-describedby={describedBy} />
+                <span tabIndex={0} aria-label={ariaLabel} />
               )
             }
           />
@@ -672,11 +670,6 @@ function StatusRow({
         <span className="ms-auto shrink-0 whitespace-nowrap text-muted-foreground tabular-nums">
           {value}
         </span>
-        {description ? (
-          <span id={descriptionId} hidden>
-            {description}
-          </span>
-        ) : null}
       </TooltipTrigger>
       <TooltipPopup side="left" sideOffset={12}>
         <div className="flex flex-col gap-0.5 text-muted-foreground">

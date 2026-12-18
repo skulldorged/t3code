@@ -12,15 +12,17 @@ import {
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
 import type {
   EnvironmentId,
+  OrchestrationProjectShell,
   OrchestrationV2Subagent,
   OrchestrationV2ThreadProjection,
   OrchestrationV2ThreadShell,
+  ProjectId,
   ScopedThreadRef,
   ThreadId,
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import { AsyncResult, Atom } from "effect/reactivity";
-import { msg } from "gt-i18n";
+import { msg, part, plural } from "gt-i18n";
 import { useMemo, useState } from "react";
 import { type StackNavigationProp, useNavigation, useRoute } from "nitro-ui-navigation";
 import { Text, View } from "nitro-ui-renderer";
@@ -33,7 +35,9 @@ import { useDeviceSupportEnabled, useThreadDevicePreviewCount } from "../../stat
 import { useServerBrowserEnabled, useThreadServerBrowserTabCount } from "../../state/preview.ts";
 import { useEnvironmentScope } from "../../state/server.ts";
 import { peerLinkEnvironment } from "../../state/peerLinks.ts";
+import { serverEnvironment } from "../../state/server.ts";
 import {
+  environmentProjects,
   environmentThreadDetails,
   environmentThreadShells,
   threadFamilies,
@@ -42,17 +46,25 @@ import { Button } from "../../ui/Button.tsx";
 import { NavigationBar } from "../../ui/NavigationBar.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useTheme } from "../../ui/theme.ts";
-import { TreeBranch, TreeCard, TreeRow, type TreeRowProps } from "../../ui/TreeRow.tsx";
 import {
+  TreeBranch,
+  TreeCard,
+  TreeRow,
+  type TreeRowProps,
+  type TreeRowStop,
+} from "../../ui/TreeRow.tsx";
+import {
+  buildSubagentProviderLookup,
   MetaElapsed,
   MetaSeparator,
   MetaText,
   SubagentMetadataSegments,
+  type SubagentProviderLookup,
   SubagentStatusDot,
   toneColor,
 } from "./SubagentMeta.tsx";
 import { resolveSubagentRowPresentation } from "./threadAgentsPresentation.ts";
-import { BackgroundWorkLine } from "./ThreadBackgroundWorkScreen.tsx";
+import { BackgroundWorkLines } from "./ThreadBackgroundWorkScreen.tsx";
 import { ThreadGuestShareBar, useThreadGuestShare } from "./ThreadGuestShareBar.tsx";
 import { useThreadInspectorPreviewOpener } from "./threadInspectorContext.ts";
 import { ThreadSideChatsSection } from "./ThreadSideChatsRow.tsx";
@@ -205,6 +217,10 @@ function agentSections(rows: ReadonlyArray<ThreadSubagentOverviewRow>): AgentSec
 type AgentTreeContext = {
   readonly environmentId: EnvironmentId;
   readonly reach: ReturnType<typeof useLinkedThreadReach>;
+  readonly providerLookup: SubagentProviderLookup;
+  readonly parentShell: OrchestrationV2ThreadShell | null;
+  readonly shellsById: ReadonlyMap<ThreadId, OrchestrationV2ThreadShell>;
+  readonly projectsById: ReadonlyMap<ProjectId, OrchestrationProjectShell>;
   readonly onOpen: (target: SubagentThreadTarget, title: string) => void;
 };
 
@@ -265,18 +281,43 @@ function AgentRow(props: {
   readonly stem: TreeRowProps["stem"];
   readonly tree: AgentTreeContext;
 }) {
-  const theme = useTheme();
-  const m = useMessages();
-  const { row } = props;
-  const { environmentId, reach } = props.tree;
+  if (props.row.stopTarget !== null) {
+    return <StoppableAgentRow {...props} />;
+  }
+  return <AgentRowBody {...props} stop={null} />;
+}
+
+function StoppableAgentRow(props: {
+  readonly row: ThreadSubagentOverviewRow;
+  readonly level: number;
+  readonly branch: TreeRowProps["branch"];
+  readonly stem: TreeRowProps["stem"];
+  readonly tree: AgentTreeContext;
+}) {
+  const { row, tree } = props;
   const stop = useSubagentStop({
-    environmentId,
+    environmentId: tree.environmentId,
     subagent: row.rawSubagent ?? row.subagent,
     childThreadId: row.childThreadId,
     childShell: row.childShell,
     active: row.active,
     stopTarget: row.stopTarget,
   });
+  return <AgentRowBody {...props} stop={stop} />;
+}
+
+function AgentRowBody(props: {
+  readonly row: ThreadSubagentOverviewRow;
+  readonly level: number;
+  readonly branch: TreeRowProps["branch"];
+  readonly stem: TreeRowProps["stem"];
+  readonly tree: AgentTreeContext;
+  readonly stop: TreeRowStop | null;
+}) {
+  const theme = useTheme();
+  const m = useMessages();
+  const { row, tree } = props;
+  const { environmentId, reach } = tree;
   const displaySubagent =
     row.subagent ??
     (row.childShell !== null
@@ -328,7 +369,16 @@ function AgentRow(props: {
             </>
           )}
           <MetaSeparator />
-          <SubagentMetadataSegments environmentId={environmentId} subagent={displaySubagent} />
+          <SubagentMetadataSegments
+            environmentId={environmentId}
+            subagent={displaySubagent}
+            hoisted={{
+              providerLookup: tree.providerLookup,
+              parentShell: tree.shellsById.get(row.parentThreadId) ?? tree.parentShell,
+              childShell: row.childShell,
+              projectsById: tree.projectsById,
+            }}
+          />
         </>
       }
       footer={
@@ -342,8 +392,8 @@ function AgentRow(props: {
           </Text>
         ) : null
       }
-      onPress={target === null ? undefined : () => props.tree.onOpen(target, presentation.title)}
-      stop={stop}
+      onPress={target === null ? undefined : () => tree.onOpen(target, presentation.title)}
+      stop={props.stop}
     />
   );
 }
@@ -387,6 +437,30 @@ export function ThreadAgentsScreen(props?: { readonly inspector?: ThreadAgentsIn
   const deviceEnabled = useDeviceSupportEnabled(environmentId);
   const deviceCount = useThreadDevicePreviewCount({ ...threadRef, enabled: deviceEnabled });
   const hasPreviews = browserCount > 0 || deviceCount > 0;
+  const parentShell =
+    useAtomValue(environmentThreadShells.quietThreadShellAtom(threadRef))?.source ?? null;
+  const serverConfig = useAtomValue(serverEnvironment.configValueAtom(threadRef.environmentId));
+  const allProjects = useAtomValue(environmentProjects.projectsAtom);
+
+  const providerLookup = useMemo(() => buildSubagentProviderLookup(serverConfig), [serverConfig]);
+  const projectsById = useMemo(() => {
+    const map = new Map<ProjectId, OrchestrationProjectShell>();
+    for (const project of allProjects) {
+      if (project.environmentId === threadRef.environmentId) {
+        map.set(project.id, project);
+      }
+    }
+    return map;
+  }, [allProjects, threadRef.environmentId]);
+  const shellsById = useMemo(() => {
+    const map = new Map<ThreadId, OrchestrationV2ThreadShell>();
+    if (parentShell !== null) map.set(parentShell.id, parentShell);
+    for (const shell of descendantShells) {
+      map.set(shell.id, shell);
+    }
+    return map;
+  }, [descendantShells, parentShell]);
+
   const overview = useMemo(
     () =>
       deriveThreadSubagentsOverview({
@@ -477,13 +551,31 @@ export function ThreadAgentsScreen(props?: { readonly inspector?: ThreadAgentsIn
     navigation.push("Thread", threadParams);
   };
 
-  const tree: AgentTreeContext = { environmentId: threadRef.environmentId, reach, onOpen: open };
+  const tree: AgentTreeContext = {
+    environmentId: threadRef.environmentId,
+    reach,
+    providerLookup,
+    parentShell,
+    shellsById,
+    projectsById,
+    onOpen: open,
+  };
+  const running = overview.liveCount;
 
   return (
     <View layout={{ flex: 1 }} style={{ background: theme.screen }}>
-      {inspector === undefined ? null : (
-        <NavigationBar title={{ text: m(msg("Thread activity")) }} />
-      )}
+      <NavigationBar
+        title={{
+          text: m(msg("Thread activity")),
+          ...(running > 0
+            ? {
+                subtitle: m(
+                  msg`${plural({ count: running }, { one: part`${{ count: running }} running`, other: part`${{ count: running }} running` })}`,
+                ),
+              }
+            : {}),
+        }}
+      />
       <ScrollPage paddingHorizontal={20} paddingBottom={24}>
         {overview.rows.length > 0 ? (
           <Text fontSize={12} color={theme.muted} layout={{ paddingTop: 16 }}>
@@ -583,7 +675,12 @@ export function ThreadAgentsScreen(props?: { readonly inspector?: ThreadAgentsIn
           </View>
         ) : null}
         <ThreadGuestShareBar threadRef={threadRef} canOperateThread={canOperate} />
-        <BackgroundWorkLine threadRef={threadRef} canOperate={canOperate} />
+        <BackgroundWorkLines
+          threadRef={threadRef}
+          canOperate={canOperate}
+          showBackground
+          onClose={null}
+        />
       </ScrollPage>
     </View>
   );

@@ -24,10 +24,8 @@ import {
 } from "./TimelineWorkEntryRow.logic";
 import { WORK_LOG_OUTPUT_CLASS_NAME, WorkLogDetails, WorkLogRow } from "./WorkLog";
 import {
-  getQuestionAnswerPreview,
-  getQuestionAnswerText,
+  getQuestionAnswerHistory,
   getQuestionTextPreview,
-  hasQuestionAnswer,
   userInputRequestQuestions,
 } from "@t3tools/client-runtime/work-log/user-input";
 import {
@@ -64,6 +62,7 @@ import {
 import ChatMarkdown from "../ChatMarkdown";
 import { ChatMarkdownAssetImage } from "./ChatMarkdownMedia";
 import type { ExpandedImagePreview } from "./ExpandedImagePreview";
+import { findRevealRef } from "./markdownFindContext";
 import { workGroupImageGallery } from "./markdownImageGallery";
 import { McpSignInAction } from "./McpSignInAction";
 import { useMcpServerIcon } from "./McpServerIconsContext";
@@ -74,7 +73,7 @@ import { CircleAlertIcon, ExternalLinkIcon, XIcon, RotateCcwIcon } from "lucide-
 import { Button } from "../ui/button";
 import { useAssetUrls } from "../../assets/assetUrls";
 import { observeResize } from "../../lib/observeResize";
-import { useThreadShell } from "../../state/entities";
+import { environmentThreadShells } from "../../state/threads";
 import { RunningFor } from "./RunningFor";
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult, Atom } from "effect/reactivity";
@@ -85,6 +84,7 @@ import { useEnvironmentQuerySelector } from "../../state/query";
 import { useTurnItemDetail } from "../../state/queries";
 import { workEntryDisplayLabel, workEntryReadOutput } from "./MessagesTimeline.logic";
 import { cn } from "~/lib/utils";
+import { textDirection } from "~/textDirection";
 import type { MessageResolver } from "~/i18n/messages";
 import { formatUpcomingTimestamp } from "../../timestampFormat";
 import {
@@ -97,7 +97,9 @@ import { SubagentNotificationLink } from "./V2LifecycleRow";
 import { TimelineWakeRow } from "./TimelineWakeRow";
 import { inspectorRepeatsLabel } from "./V2ItemInspector.logic";
 
-const NO_TARGET_ENVIRONMENT = Atom.make(null);
+const NO_TARGET = Atom.make(null);
+const readShellTitle = (shell: { readonly title: string } | null) =>
+  shell === null ? null : shell.title.trim();
 const readThreadTitles = (result: AsyncResult.AsyncResult<Record<ThreadId, string>, unknown>) =>
   AsyncResult.getOrElse(result, () => null);
 
@@ -112,13 +114,16 @@ export function useThreadReadTarget(
   const connectionPhase = useAtomValue(
     canNavigate && remote
       ? environmentPresentations.presentationAtom(ref.environmentId)
-      : NO_TARGET_ENVIRONMENT,
+      : NO_TARGET,
     (environment) => environment?.connection.phase ?? null,
   );
   const connected = connectionPhase === "connected";
-  const shell = useThreadShell(canNavigate ? ref : null);
+  const shellTitle = useAtomValue(
+    canNavigate && ref !== null ? environmentThreadShells.quietThreadShellAtom(ref) : NO_TARGET,
+    readShellTitle,
+  );
   const titles = useEnvironmentQuerySelector(
-    canNavigate && ref && shell === null && (!remote || connected)
+    canNavigate && ref && shellTitle === null && (!remote || connected)
       ? orchestrationEnvironment.threadTitles({
           environmentId: ref.environmentId,
           input: { threadIds: [ref.threadId] },
@@ -130,9 +135,7 @@ export function useThreadReadTarget(
   const { environmentId, threadId } = target.ref;
   const lookedUpTitle = titles?.[threadId];
   const title =
-    shell?.title.trim() ||
-    (typeof lookedUpTitle === "string" ? lookedUpTitle.trim() : "") ||
-    target.title;
+    shellTitle || (typeof lookedUpTitle === "string" ? lookedUpTitle.trim() : "") || target.title;
   if (!title) return null;
   return {
     environmentId,
@@ -207,15 +210,21 @@ export function ThreadReadLabel({
     linked && label.checkLinkedRoute ? label.sourceEnvironmentId : null,
     linked && label.checkLinkedRoute ? label.environmentId : undefined,
   );
+  const dir = textDirection(label.title);
   const linkProps = {
     className:
       "min-w-0 truncate rounded-sm text-foreground underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring",
     onClick: stopRowToggle,
     onKeyDown: stopRowToggle,
+    dir,
     children: label.title,
   };
   const title = !linked ? (
-    <span className="min-w-0 truncate">{label.title}</span>
+    // Not `truncate`: the live row's `background-clip: text` shine paints a right-to-left
+    // scroll container's text at the wrong offset, so this clips without scrolling.
+    <span className="min-w-0 overflow-clip text-ellipsis whitespace-nowrap" dir={dir}>
+      {label.title}
+    </span>
   ) : label.useLinkedRoute || links.has(label.environmentId) ? (
     <Link
       {...linkProps}
@@ -548,14 +557,14 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
         wrapLabel
         icon={
           <CircleAlertIcon
-            className={cn("size-4", warning ? "text-warning-foreground" : "text-destructive")}
+            className={cn("size-4", warning ? "text-warning-foreground" : "text-destructive-foreground")}
           />
         }
         label={
           <span
             className={cn(
               "text-sm font-medium",
-              warning ? "text-warning-foreground" : "text-destructive",
+              warning ? "text-warning-foreground" : "text-destructive-foreground",
             )}
           >
             {label}
@@ -603,7 +612,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       workEntrySignalsSevereFailure(workEntry) ||
       !workLogEntryIsToolLike(workEntry));
   const replacesIcon = showWarningIndicator || (showDestructiveRowStyle && !severeFailure);
-  const entryIconName = replacesIcon ? "circle-alert" : workEntryIconName(workEntry);
+  const entryIconName = replacesIcon ? "circle-alert" : workEntryIconName(workEntry, m);
   const entryToolIcon = replacesIcon
     ? undefined
     : (workEntry.toolIcon ?? workEntry.toolSource?.icon ?? serverIcon);
@@ -613,13 +622,13 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     (editItem.additions !== undefined || editItem.deletions !== undefined)
       ? { additions: editItem.additions ?? 0, deletions: editItem.deletions ?? 0 }
       : null;
-  const answerPreview =
-    workEntry.questionAnswer && hasQuestionAnswer(workEntry.questionAnswer)
-      ? getQuestionAnswerPreview(
-          workEntry.questionAnswer,
-          userInputRequestQuestions(workEntry.structuredPayload),
-        )
-      : null;
+  const answerPreview = workEntry.questionAnswer
+    ? getQuestionAnswerHistory(
+        workEntry.questionAnswer,
+        userInputRequestQuestions(workEntry.structuredPayload),
+        m,
+      ).preview
+    : null;
   const mcpSignIn = mcpSignInNotice ? (
     <McpSignInAction
       environmentId={ctx.activeThreadEnvironmentId}
@@ -706,7 +715,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   const headingClass = showWarningIndicator
     ? "text-label text-warning-foreground"
     : showDestructiveRowStyle
-      ? "font-medium text-destructive"
+      ? "font-medium text-destructive-foreground"
       : workLogEntryIsToolLike(workEntry)
         ? "text-secondary-label"
         : "text-foreground/80";
@@ -854,11 +863,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
               <span
                 className={cn(
                   "min-w-0 truncate",
-                  !expanded &&
-                    workEntry.questionAnswer &&
-                    hasQuestionAnswer(workEntry.questionAnswer)
-                    ? "text-foreground"
-                    : "text-muted-foreground",
+                  expanded ? "text-muted-foreground" : "text-foreground",
                 )}
               >
                 {answerPreview}
@@ -906,10 +911,14 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
         </>
       }
     >
-      {expanded && workEntry.questionAnswer ? (
+      {(expanded || ctx.findActive) && workEntry.questionAnswer ? (
         <QuestionAnswerHistory
           answer={workEntry.questionAnswer}
           questions={userInputRequestQuestions(workEntry.structuredPayload)}
+          hidden={!expanded}
+          revealRef={findRevealRef(() => {
+            if (!expanded) toggleExpanded();
+          })}
         />
       ) : null}
       {expanded && isReasoning ? <ReasoningTraceContent entries={[workEntry]} /> : null}
@@ -970,11 +979,16 @@ const questionAnswerTextSizeClassName = "text-sm";
 function QuestionAnswerHistory({
   answer,
   questions,
+  hidden,
+  revealRef,
 }: {
   answer: import("@t3tools/contracts").UserInputAttachmentAnswerPayload;
   questions: ReturnType<typeof userInputRequestQuestions>;
+  hidden: boolean;
+  revealRef: ReturnType<typeof findRevealRef>;
 }) {
   const { activeThreadEnvironmentId } = use(TimelineRowCtx);
+  const { entries } = getQuestionAnswerHistory(answer, questions, useMessages());
   const attachments = Object.values(answer.attachmentsByQuestionId).flat();
   const resources = attachments.map((attachment) => ({
     _tag: "attachment" as const,
@@ -982,42 +996,39 @@ function QuestionAnswerHistory({
   }));
   const urls = useAssetUrls(activeThreadEnvironmentId, resources);
   return (
-    <div className="ms-7.5 mt-2 space-y-2" onClick={stopRowToggle}>
-      {[
-        ...new Set([
-          ...Object.keys(answer.questionTextById ?? {}),
-          ...Object.keys(answer.answers),
-          ...Object.keys(answer.attachmentsByQuestionId),
-        ]),
-      ].map((questionId) => {
-        const answerText = getQuestionAnswerText(
-          answer.answers[questionId],
-          questions?.find((question) => question.id === questionId),
-        );
+    // Mounted while find is open so a collapsed card's matches exist; `beforematch` does not bubble.
+    <div
+      ref={revealRef}
+      hidden={hidden}
+      className="ms-7.5 mt-2 space-y-2"
+      onClick={stopRowToggle}
+      data-thread-find-text="true"
+    >
+      {entries.map((entry) => {
         return (
-          <div key={questionId} className="space-y-1">
-            {answer.questionTextById?.[questionId] ? (
+          <div key={entry.id} className="space-y-1">
+            {answer.questionTextById?.[entry.id] ? (
               <p
                 className={cn(
                   questionAnswerTextSizeClassName,
                   "whitespace-pre-wrap text-muted-foreground",
                 )}
               >
-                {answer.questionTextById[questionId]}
+                {answer.questionTextById[entry.id]}
               </p>
             ) : null}
-            {answerText ? (
+            {entry.text ? (
               <p
                 className={cn(
                   questionAnswerTextSizeClassName,
                   "ms-3 whitespace-pre-wrap text-muted-foreground",
                 )}
               >
-                {answerText}
+                {entry.text}
               </p>
             ) : null}
             <div className="flex flex-wrap gap-2">
-              {(answer.attachmentsByQuestionId[questionId] ?? []).map((attachment) => {
+              {entry.attachments.map((attachment) => {
                 const url = urls[attachments.indexOf(attachment)];
                 return (
                   <a

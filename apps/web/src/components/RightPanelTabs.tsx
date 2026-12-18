@@ -1,8 +1,11 @@
+import { useAtomValue } from "@effect/atom-react";
 import { contextMenuSourceOf } from "../contextMenuSource";
 import { preloadRightPanelSurface } from "./chat/rightPanelSurfacePreload";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { formatSubagentDisplayTitle } from "@t3tools/client-runtime/state/subagent-display";
-import { useQuietThreadShell } from "~/state/entities";
+import { Atom } from "effect/reactivity";
+import { environmentThreadShells } from "~/state/threads";
 import { useLayoutPane, useLayoutPaneFocusedRef } from "../layout/layoutPaneContext";
 import { closeLayoutTabOrSelectionByUser } from "../layout/layoutActions";
 import { beginLayoutTabDrag } from "../layout/layoutDrag";
@@ -256,6 +259,14 @@ function previewTabIdOf(
   if (surface.kind !== "preview" || !surface.resourceId) return null;
   return sessions[surface.resourceId]?.tabId ?? null;
 }
+
+const NO_THREAD_SHELL = Atom.make<EnvironmentThreadShell | null>(null);
+const selectSideChatTabTitle = (shell: EnvironmentThreadShell | null) =>
+  shell === null
+    ? null
+    : shell.lineage.sideChat === true
+      ? shell.title
+      : formatSubagentDisplayTitle(shell.title);
 
 type TabAudioState = "none" | "audible" | "muted";
 
@@ -651,10 +662,13 @@ function RightPanelTab(
       strip.style.removeProperty("--selected-tab-drag-transform");
     };
   }, [groupTranslation, tabListRef]);
-  const sideChatShell = useQuietThreadShell(
+  const sideChatTitle = useAtomValue(
     surface.kind === "thread" && props.environmentId !== null
-      ? scopeThreadRef(props.environmentId, surface.threadId)
-      : null,
+      ? environmentThreadShells.quietThreadShellAtom(
+          scopeThreadRef(props.environmentId, surface.threadId),
+        )
+      : NO_THREAD_SHELL,
+    selectSideChatTabTitle,
   );
   const layoutTab = useLayoutStore((state) =>
     layoutTabId === null
@@ -662,12 +676,7 @@ function RightPanelTab(
       : (findLayoutTab(state.layout, (tab) => tab.id === layoutTabId)?.tab ?? null),
   );
   const layoutLabel = useLayoutTabLabel(layoutTab ?? NO_LAYOUT_TAB);
-  const shellTitle =
-    sideChatShell === null
-      ? props.title
-      : sideChatShell.lineage.sideChat === true
-        ? sideChatShell.title
-        : formatSubagentDisplayTitle(sideChatShell.title);
+  const shellTitle = sideChatTitle ?? props.title;
   const title = layoutTab ? layoutLabel.title : shellTitle;
   const tooltip = layoutTab
     ? layoutLabel.tooltip
@@ -749,6 +758,7 @@ function RightPanelTab(
                 type="button"
                 className="cursor-pointer flex size-4 shrink-0 items-center justify-center rounded-kbd hover:surface-ghost-hover"
                 aria-label={audio === "muted" ? gt`Unmute ${{ title }}` : gt`Mute ${{ title }}`}
+                onPointerDown={(event) => event.stopPropagation()}
                 onClick={(event) => {
                   event.stopPropagation();
                   void previewBridge

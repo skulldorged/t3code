@@ -1,6 +1,8 @@
+import type { ProviderMentionSkill } from "@t3tools/client-runtime/providerSkills";
 import { copySnapshot as copySnapshotToClipboard } from "./copySnapshot";
 import { InlineAudioPreview } from "../files/InlineAudioPreview";
 import { filePreviewKind } from "@t3tools/shared/filePreview";
+import { voiceMessageDuration } from "@t3tools/shared/speech";
 import type { MarkdownExtensions } from "~/markdown/wordsHast";
 import { msg, part, plural, T, useGT, useMessages, Var, type Msg } from "gt-react";
 import { mergeProps } from "@base-ui/react/merge-props";
@@ -15,6 +17,8 @@ import {
   TimelineRowTimestamp,
 } from "./TimelineRowParts";
 import {
+  LONE_IMAGE_MIN_SIDE_PX,
+  loneImageFrameSize,
   resolvePreviewAnnotationImage,
   userMessageFileLabel,
 } from "./TimelineUserMessageRow.logic";
@@ -25,7 +29,6 @@ import {
   isThreadMoveMessage,
   type MessageId,
   type ScheduledTaskId,
-  type ServerProviderSkill,
   ThreadId,
 } from "@t3tools/contracts";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
@@ -34,7 +37,7 @@ import {
   splitUserMessageFileQuotes,
 } from "@t3tools/client-runtime/user-message";
 import { Link } from "@tanstack/react-router";
-import { useQuietThreadShell } from "../../state/entities";
+import { useQuietThreadShellSelector } from "../../state/entities";
 import { useEnvironment } from "../../state/environments";
 import { useEnvironmentQuery } from "../../state/query";
 import { EMPTY_SERVER_PROVIDERS, serverEnvironment } from "../../state/server";
@@ -47,7 +50,10 @@ import {
 import {
   replaceComposerContextReferences,
   collectComposerContextReferences,
+  formatComposerContextHref,
   formatComposerContextReference,
+  markdownLinkExclusionRanges,
+  toComposerContextId,
 } from "@t3tools/shared/composerContextReferences";
 import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineTokens";
 import { memo, use, useState, type ReactNode } from "react";
@@ -105,80 +111,71 @@ import {
 } from "@t3tools/shared/composerContextClipboard";
 import { chatMarkdownClipboardPayload } from "../../markdown-clipboard";
 import { cn } from "~/lib/utils";
-import { markdownProseDirection } from "~/textDirection";
+import { markdownProseDirection, textDirection } from "~/textDirection";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { formatChatTimestampTooltip, formatDayAwareTimestamp } from "../../timestampFormat";
 import { WorkflowOpeningBlock } from "./WorkflowOpeningBlock";
 import { useTallEnoughToFold } from "./useTallEnoughToFold";
 import type { MessageResolver } from "~/i18n/messages";
+import { pastedSecretReferenceFiles } from "@t3tools/client-runtime/secret-request";
+import { SavedSecretChip } from "./SavedSecretChip";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 // Drawn inside the media so dark screenshots keep an edge on the dark background.
 const MEDIA_EDGE_CLASS_NAME =
   "relative after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[inherit] after:ring-1 after:ring-inset after:ring-black/9 dark:after:ring-white/12";
 
-interface LoneImageSize {
-  readonly width: number;
-  readonly height: number;
-}
-
-// Keyed by attachment id, so a row the list mounts again starts at its final size.
-const LONE_IMAGE_SIZE_CACHE_LIMIT = 512;
-const loneImageSizeCache = new Map<string, LoneImageSize>();
-
-function rememberLoneImageSize(id: string, size: LoneImageSize) {
-  if (!loneImageSizeCache.has(id) && loneImageSizeCache.size >= LONE_IMAGE_SIZE_CACHE_LIMIT) {
-    const oldestId = loneImageSizeCache.keys().next().value;
-    if (oldestId !== undefined) loneImageSizeCache.delete(oldestId);
-  }
-  loneImageSizeCache.set(id, size);
-}
-
-/** A lone image is 12rem tall at most and shorter when the column caps its width. */
-function LoneUserAttachmentImage({
-  id,
+// Attachments carry no dimensions, so the frame keeps its 192px reservation until the image
+// loads. Most screenshots fill that height; only a short image that loads on screen shrinks it.
+function LoneMessageImage({
   name,
   mimeType,
   src,
 }: {
-  readonly id: string;
   readonly name: string;
   readonly mimeType: string;
   readonly src: string;
 }) {
-  const [size, setSize] = useState(() => loneImageSizeCache.get(id) ?? null);
-
+  const [natural, setNatural] = useState<{ width: number; height: number } | null>(null);
+  const measure = (image: HTMLImageElement | null) => {
+    if (natural !== null || !image?.complete) return;
+    if (image.naturalWidth <= 0 || image.naturalHeight <= 0) return;
+    setNatural({ width: image.naturalWidth, height: image.naturalHeight });
+  };
+  const frame = natural ? loneImageFrameSize(natural) : null;
   return (
     <AttachmentImage
+      ref={measure}
       name={name}
       mimeType={mimeType}
       src={src}
       alt={name}
       decoding="async"
       loading="lazy"
-      onLoad={(event) => {
-        const { naturalWidth: width, naturalHeight: height } = event.currentTarget;
-        if (width <= 0 || height <= 0) return;
-        rememberLoneImageSize(id, { width, height });
-        setSize((current) =>
-          current?.width === width && current.height === height ? current : { width, height },
-        );
-      }}
+      onLoad={(event) => measure(event.currentTarget)}
       className={cn(
-        "block min-w-24 max-w-full transform-gpu object-contain",
-        size === null ? "h-48 w-auto" : "h-auto max-h-48",
+        "block max-w-full transform-gpu object-contain",
+        frame ? "h-auto" : "h-48 w-auto min-w-24",
       )}
       style={
-        size === null
-          ? undefined
-          : {
-              aspectRatio: `${size.width} / ${size.height}`,
-              width: `calc(12rem * ${size.width} / ${size.height})`,
+        frame
+          ? {
+              width: frame.width,
+              // A narrower column shrinks the frame through its aspect ratio.
+              aspectRatio: `${frame.width} / ${frame.height}`,
+              minHeight: Math.min(LONE_IMAGE_MIN_SIDE_PX, frame.height),
             }
+          : undefined
       }
     />
   );
 }
+
+// A scroller's own border-radius does not clip its classic scrollbar; an ancestor's clip does.
+const FOLDED_BODY_CLIP_CLASS_NAME = "overflow-hidden rounded-b-2xl";
+
+const selectShellTitle = (shell: { readonly title: string } | null) =>
+  shell === null ? null : shell.title.trim();
 
 const BUBBLE_CHIP_CLASS_NAME =
   "[&_[data-slot=context-chip]]:[--context-chip-message-ink:var(--context-chip-message)]";
@@ -216,7 +213,12 @@ function UserFileCard({
         <PierreEntryIcon pathValue={file.name} kind="file" theme={ctx.resolvedTheme} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-body group-hover/file:underline">{label}</span>
+        <span
+          className="block truncate text-body group-hover/file:underline"
+          dir={textDirection(label)}
+        >
+          {label}
+        </span>
         <span className="block text-caption text-dim-foreground tabular-nums">
           {file.downloadable === false ? <T>Sending…</T> : <>{formatBytes(file.sizeBytes)}</>}
         </span>
@@ -518,19 +520,21 @@ function AutomationMessageRow({
           onToggle={() => setExpanded((value) => !value)}
         />
         {bodyMounted ? (
-          // `beforematch` does not bubble, so the reveal listener sits on the hidden fold itself.
-          <div
-            ref={revealRef}
-            hidden={!expanded}
-            className={cn("px-3 pb-3", !ctx.findActive && "max-h-96 overflow-auto")}
-            data-thread-find-text="true"
-          >
-            <UserMessageBody
-              text={text}
-              skills={ctx.skills}
-              markdownCwd={ctx.markdownCwd}
-              leadingCommand={row.command?.sigil === "/" ? row.command.name : undefined}
-            />
+          <div className={FOLDED_BODY_CLIP_CLASS_NAME}>
+            {/* `beforematch` does not bubble, so the reveal listener sits on the hidden fold itself. */}
+            <div
+              ref={revealRef}
+              hidden={!expanded}
+              className={cn("px-3 pb-3", !ctx.findActive && "max-h-96 overflow-auto")}
+              data-thread-find-text="true"
+            >
+              <UserMessageBody
+                text={text}
+                skills={ctx.skills}
+                markdownCwd={ctx.markdownCwd}
+                leadingCommand={row.command?.sigil === "/" ? row.command.name : undefined}
+              />
+            </div>
           </div>
         ) : null}
       </div>
@@ -701,7 +705,9 @@ function UserTimelineRow({
   const userFiles = (row.message.attachments ?? []).filter(isFileAttachment);
   const userVideos = userFiles.filter(isVideoAttachment);
   const userAudio = userFiles.filter(
-    (file) => file.downloadable !== false && filePreviewKind(file) === "audio",
+    (file) =>
+      voiceMessageDuration(file) !== null ||
+      (file.downloadable !== false && filePreviewKind(file) === "audio"),
   );
   const otherUserFiles = userFiles.filter(
     (file) => !isVideoAttachment(file) && !userAudio.includes(file),
@@ -714,8 +720,8 @@ function UserTimelineRow({
   const folded = userMessage.attribution === "agent";
   const [expanded, setExpanded] = useState(false);
   const revealFoldRef = findRevealRef(() => setExpanded(true));
-  const senderShell = useQuietThreadShell(folded ? senderRef : null);
-  const senderTitle = senderShell?.title.trim() || row.message.linkedSender?.title.trim();
+  const senderShellTitle = useQuietThreadShellSelector(folded ? senderRef : null, selectShellTitle);
+  const senderTitle = senderShellTitle || row.message.linkedSender?.title.trim();
   const senderLabel =
     senderTitle || gt({ context: "sender of a message from another agent" })`Agent`;
   // Only an environment this client is connected to can open the sender's thread there.
@@ -1036,8 +1042,7 @@ function UserTimelineRow({
               >
                 {/* Isolate the thumbnail raster from nearby activity repaints in Chromium. */}
                 {loneImage && image.source?.kind !== "snap-shot" ? (
-                  <LoneUserAttachmentImage
-                    id={image.id}
+                  <LoneMessageImage
                     name={image.name}
                     mimeType={image.mimeType}
                     src={image.previewUrl}
@@ -1269,136 +1274,150 @@ function UserTimelineRow({
         ) : null}
         {/* Find reads the DOM, so a folded message stays mounted but hidden while find is open. */}
         {!folded || expanded || ctx.findActive ? (
-          <div
-            ref={folded ? revealFoldRef : undefined}
-            hidden={folded && !expanded}
-            dir={markdownProseDirection(resolvedContext.text)}
-            className={cn(
-              folded && "px-3 pb-3",
-              folded && !ctx.findActive && "max-h-96 overflow-auto",
-            )}
-          >
-            {!mediaAboveText && mediaBlock}
-            {userAudio.length > 0 ? (
-              <div className={cn("flex max-w-full flex-col gap-1", !audioOnly && "mb-2")}>
-                {userAudio.map((file) => (
-                  <InlineAudioPreview
-                    key={file.id}
-                    name={file.name}
-                    variant={audioOnly ? "bubble" : "chip"}
-                    environmentId={ctx.activeThreadEnvironmentId}
-                    resource={{
-                      _tag: "attachment",
-                      attachmentId: file.id,
-                      fileName: file.name,
-                      mimeType: file.mimeType,
-                      disposition: "inline",
-                    }}
-                    onOpen={() => ctx.onFileOpen(file)}
-                  />
-                ))}
-              </div>
-            ) : null}
-            {fileCardsOnly ? (
-              <div className="flex flex-col items-end gap-1" onCopyCapture={onBodyCopyCapture}>
-                <UserFileCards files={otherUserFiles} copyMarkdownFor={fileCopyMarkdown} />
-              </div>
-            ) : null}
-            {!fileCardsOnly &&
-            ((!filesAboveText && unchippedFiles.length > 0) || unknownAttachments.length > 0) ? (
-              <div className="mb-2 flex flex-col gap-1">
-                {(filesAboveText ? [] : unchippedFiles).map((file) => {
-                  const pastedText = file.source?._tag === "pasted-text";
-                  const label = userMessageFileLabel(file, m);
-                  const fileIdentity = (
-                    <>
+          <div className={cn(folded && FOLDED_BODY_CLIP_CLASS_NAME)}>
+            <div
+              ref={folded ? revealFoldRef : undefined}
+              hidden={folded && !expanded}
+              dir={markdownProseDirection(resolvedContext.text)}
+              className={cn(
+                folded && "px-3 pb-3",
+                folded && !ctx.findActive && "max-h-96 overflow-auto",
+              )}
+            >
+              {!mediaAboveText && mediaBlock}
+              {userAudio.length > 0 ? (
+                <div className={cn("flex max-w-full flex-col gap-1", !audioOnly && "mb-2")}>
+                  {userAudio.map((file) => (
+                    <InlineAudioPreview
+                      key={file.id}
+                      name={file.name}
+                      voiceDuration={voiceMessageDuration(file)}
+                      variant={audioOnly ? "bubble" : "chip"}
+                      environmentId={ctx.activeThreadEnvironmentId}
+                      resource={
+                        file.downloadable === false
+                          ? undefined
+                          : {
+                              _tag: "attachment",
+                              attachmentId: file.id,
+                              fileName: file.name,
+                              mimeType: file.mimeType,
+                              disposition: "inline",
+                            }
+                      }
+                      onOpen={file.downloadable === false ? undefined : () => ctx.onFileOpen(file)}
+                    />
+                  ))}
+                </div>
+              ) : null}
+              {fileCardsOnly ? (
+                <div className="flex flex-col items-end gap-1" onCopyCapture={onBodyCopyCapture}>
+                  <UserFileCards files={otherUserFiles} copyMarkdownFor={fileCopyMarkdown} />
+                </div>
+              ) : null}
+              {!fileCardsOnly &&
+              ((!filesAboveText && unchippedFiles.length > 0) || unknownAttachments.length > 0) ? (
+                <div className="mb-2 flex flex-col gap-1">
+                  {(filesAboveText ? [] : unchippedFiles).map((file) => {
+                    const pastedText = file.source?._tag === "pasted-text";
+                    const label = userMessageFileLabel(file, m);
+                    const fileIdentity = (
+                      <>
+                        <PierreEntryIcon
+                          pathValue={file.name}
+                          kind="file"
+                          theme={ctx.resolvedTheme}
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate" dir={textDirection(label)}>
+                            {label}
+                          </span>
+                          {file.downloadable === false || pastedText ? (
+                            <span className="block text-caption text-dim-foreground tabular-nums">
+                              {file.downloadable === false ? (
+                                <T>Sending…</T>
+                              ) : (
+                                formatBytes(file.sizeBytes)
+                              )}
+                            </span>
+                          ) : null}
+                        </span>
+                      </>
+                    );
+                    if (file.downloadable !== false) {
+                      return (
+                        <div key={file.id} className="flex min-w-0 items-center gap-1">
+                          <InlineButton
+                            aria-label={gt`Preview ${{ label }}`}
+                            onClick={() => ctx.onFileOpen(file)}
+                            className="min-w-0 flex-1 text-left"
+                          >
+                            <span className="flex min-w-0 flex-1 items-center gap-2 py-1 text-body">
+                              {fileIdentity}
+                              <EyeIcon className="size-4 shrink-0" />
+                            </span>
+                          </InlineButton>
+                          <SharedTooltipTrigger
+                            render={
+                              <Button
+                                size="icon-xs"
+                                variant="ghost-muted"
+                                aria-label={gt`Download ${{ label }}`}
+                                onClick={() => ctx.onFileDownload(file)}
+                              />
+                            }
+                            label={
+                              <T>
+                                Download <Var>{label}</Var>
+                              </T>
+                            }
+                          >
+                            <DownloadIcon />
+                          </SharedTooltipTrigger>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div key={file.id} className="flex min-w-0 items-center gap-2 py-1 text-body">
+                        {fileIdentity}
+                      </div>
+                    );
+                  })}
+                  {unknownAttachments.map((attachment) => (
+                    <div
+                      key={attachment.id}
+                      className="flex min-w-0 items-center gap-2 py-1 text-body"
+                    >
                       <PierreEntryIcon
-                        pathValue={file.name}
+                        pathValue={attachment.name}
                         kind="file"
                         theme={ctx.resolvedTheme}
                       />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate">{label}</span>
-                        {file.downloadable === false || pastedText ? (
-                          <span className="block text-caption text-dim-foreground tabular-nums">
-                            {file.downloadable === false ? (
-                              <T>Sending…</T>
-                            ) : (
-                              formatBytes(file.sizeBytes)
-                            )}
-                          </span>
-                        ) : null}
+                      <span
+                        className="min-w-0 flex-1 truncate"
+                        dir={textDirection(attachment.name)}
+                      >
+                        {attachment.name}
                       </span>
-                    </>
-                  );
-                  if (file.downloadable !== false) {
-                    return (
-                      <div key={file.id} className="flex min-w-0 items-center gap-1">
-                        <InlineButton
-                          aria-label={gt`Preview ${{ label }}`}
-                          onClick={() => ctx.onFileOpen(file)}
-                          className="min-w-0 flex-1 text-left"
-                        >
-                          <span className="flex min-w-0 flex-1 items-center gap-2 py-1 text-body">
-                            {fileIdentity}
-                            <EyeIcon className="size-4 shrink-0" />
-                          </span>
-                        </InlineButton>
-                        <SharedTooltipTrigger
-                          render={
-                            <Button
-                              size="icon-xs"
-                              variant="ghost-muted"
-                              aria-label={gt`Download ${{ label }}`}
-                              onClick={() => ctx.onFileDownload(file)}
-                            />
-                          }
-                          label={
-                            <T>
-                              Download <Var>{label}</Var>
-                            </T>
-                          }
-                        >
-                          <DownloadIcon />
-                        </SharedTooltipTrigger>
-                      </div>
-                    );
-                  }
-
-                  return (
-                    <div key={file.id} className="flex min-w-0 items-center gap-2 py-1 text-body">
-                      {fileIdentity}
                     </div>
-                  );
-                })}
-                {unknownAttachments.map((attachment) => (
-                  <div
-                    key={attachment.id}
-                    className="flex min-w-0 items-center gap-2 py-1 text-body"
-                  >
-                    <PierreEntryIcon
-                      pathValue={attachment.name}
-                      kind="file"
-                      theme={ctx.resolvedTheme}
-                    />
-                    <span className="min-w-0 flex-1 truncate">{attachment.name}</span>
-                  </div>
-                ))}
-              </div>
-            ) : null}
-            {fileCardsOnly || audioOnly ? null : (
-              <div onCopyCapture={onBodyCopyCapture}>
-                <CollapsibleUserMessageBody
-                  text={body.text}
-                  quotes={body.quotes}
-                  renderContextReference={renderContextReference}
-                  skills={ctx.skills}
-                  markdownCwd={ctx.markdownCwd}
-                  leadingCommand={row.command?.sigil === "/" ? row.command.name : undefined}
-                  collapsible={!folded}
-                />
-              </div>
-            )}
+                  ))}
+                </div>
+              ) : null}
+              {fileCardsOnly || audioOnly ? null : (
+                <div onCopyCapture={onBodyCopyCapture}>
+                  <CollapsibleUserMessageBody
+                    text={body.text}
+                    quotes={body.quotes}
+                    renderContextReference={renderContextReference}
+                    skills={ctx.skills}
+                    markdownCwd={ctx.markdownCwd}
+                    leadingCommand={row.command?.sigil === "/" ? row.command.name : undefined}
+                    collapsible={!folded}
+                  />
+                </div>
+              )}
+            </div>
           </div>
         ) : null}
         {floatActions ? (
@@ -1483,7 +1502,7 @@ const CollapsibleUserMessageBody = memo(function CollapsibleUserMessageBody(prop
   text: string;
   quotes: ReturnType<typeof splitUserMessageFileQuotes>["quotes"];
   renderContextReference: (reference: ChatMarkdownContextReference) => ReactNode;
-  skills: ReadonlyArray<ServerProviderSkill>;
+  skills: ReadonlyArray<ProviderMentionSkill>;
   markdownCwd: string | undefined;
   /** The provider command the prompt opens with, drawn as a chip in place of its `/name`. */
   leadingCommand?: string | undefined;
@@ -1565,7 +1584,7 @@ const USER_MESSAGE_MARKDOWN: MarkdownExtensions = { userMessage: true, leadingWh
 const UserMessageBody = memo(function UserMessageBody(props: {
   text: string;
   renderContextReference?: ((reference: ChatMarkdownContextReference) => ReactNode) | undefined;
-  skills: ReadonlyArray<ServerProviderSkill>;
+  skills: ReadonlyArray<ProviderMentionSkill>;
   markdownCwd: string | undefined;
   leadingCommand?: string | undefined;
 }) {
@@ -1574,9 +1593,9 @@ const UserMessageBody = memo(function UserMessageBody(props: {
     return null;
   }
   const token = props.leadingCommand === undefined ? null : `/${props.leadingCommand}`;
-  const text = props.text.trimStart();
-  if (token !== null && text.startsWith(token)) {
-    const rest = text.slice(token.length).trimStart();
+  const trimmed = props.text.trimStart();
+  if (token !== null && trimmed.startsWith(token)) {
+    const rest = trimmed.slice(token.length).trimStart();
     return (
       <div className="flex items-baseline gap-1.5">
         <SlashCommandChip name={token.slice(1)} />
@@ -1593,9 +1612,33 @@ const UserMessageBody = memo(function UserMessageBody(props: {
       </div>
     );
   }
+  // Only the display copy uses context links. The actual prompt keeps its full file references.
+  const secrets = pastedSecretReferenceFiles(props.text);
+  const excluded = secrets.length ? markdownLinkExclusionRanges(props.text) : [];
+  let text = props.text;
+  for (let index = secrets.length - 1; index >= 0; index--) {
+    const { name, start, end } = secrets[index]!;
+    if (excluded.some((range) => range.start <= start && start < range.end)) continue;
+    const href = formatComposerContextHref("secret", toComposerContextId(String(index)));
+    text = text.slice(0, start) + `[${name}](${href})` + text.slice(end);
+  }
+  const renderReference = (reference: ChatMarkdownContextReference) => {
+    if (reference.kind === "secret") {
+      const secret = secrets[Number(reference.contextId)];
+      if (secret) {
+        return (
+          <SavedSecretChip
+            name={secret.name}
+            copyMarkdown={props.text.slice(secret.start, secret.end)}
+          />
+        );
+      }
+    }
+    return props.renderContextReference ? props.renderContextReference(reference) : reference.label;
+  };
   return (
     <ChatMarkdown
-      text={props.text}
+      text={text}
       cwd={props.markdownCwd}
       threadRef={ctx.threadRef ?? undefined}
       skills={props.skills}
@@ -1603,7 +1646,7 @@ const UserMessageBody = memo(function UserMessageBody(props: {
       lineBreaks
       parseRawHtml={false}
       extensions={USER_MESSAGE_MARKDOWN}
-      renderContextReference={props.renderContextReference}
+      renderContextReference={secrets.length ? renderReference : props.renderContextReference}
       headingLevelOffset={MESSAGE_HEADING_LEVEL}
     />
   );

@@ -6,14 +6,14 @@ import {
   writeTextToClipboard,
 } from "../hooks/useCopyToClipboard";
 import * as Schema from "effect/Schema";
+import { Atom } from "effect/reactivity";
 import { formatFilePathForClipboard } from "@t3tools/client-runtime/media-actions";
 import { readLocalApi } from "../localApi";
 import { stackedThreadToast, toastManager } from "./ui/toast";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
-import { msg, T, useGT, useMessages, plural, part as gtPart } from "gt-react";
-import { m as resolveMessage } from "../i18n/messages";
+import { type M, msg, T, useGT, useMessages, plural, part as gtPart } from "gt-react";
 import {
   ChevronDownIcon,
   FolderGit2Icon,
@@ -37,7 +37,11 @@ import {
 import { flushSync } from "react-dom";
 
 import { useAtomValue } from "@effect/atom-react";
-import { useComposerDraftStore, type DraftId } from "../composerDraftStore";
+import {
+  useComposerDraftStore,
+  type ComposerThreadTarget,
+  type DraftId,
+} from "../composerDraftStore";
 import {
   handleHighlightedPinKeyDown,
   isPinnedSectionBoundary,
@@ -48,7 +52,8 @@ import { shortcutLabelForCommand } from "../keybindings";
 import { primaryServerKeybindingsAtom } from "../state/server";
 import { EnvironmentMachineIcon } from "./EnvironmentMachineIcon";
 import { ProjectPinButton } from "./ProjectPinButton";
-import { useProject, useServerConfigs, useThreadShellsForProjectRefs } from "../state/entities";
+import { useProject, useServerConfigs } from "../state/entities";
+import { environmentThreadShells } from "../state/threads";
 import {
   ADD_TO_MACHINE_LABEL_CLASS,
   type EnvMode,
@@ -117,6 +122,33 @@ import { textDirection } from "~/textDirection";
 const isClipboardApiUnavailableError = Schema.is(ClipboardApiUnavailableError);
 const isClipboardWriteError = Schema.is(ClipboardWriteError);
 
+const EMPTY_PREVIOUS_WORKTREE_SEED_ATOM = Atom.make<PreviousWorktreeSeed | null>(null);
+
+const previousWorktreeSeedAtomFamily = Atom.family((key: string) => {
+  const [environmentId, projectId, currentWorktreePath] = JSON.parse(key) as [
+    EnvironmentId,
+    ProjectId,
+    string | null,
+  ];
+  const projectRefs = [scopeProjectRef(environmentId, projectId)];
+  return Atom.make((get) =>
+    resolvePreviousWorktreeSeed({
+      threads: get(environmentThreadShells.threadShellsForProjectRefsAtom(projectRefs)),
+      currentWorktreePath,
+    }),
+  ).pipe(
+    Atom.withEquality(
+      (previous: PreviousWorktreeSeed | null, next: PreviousWorktreeSeed | null) =>
+        previous === next ||
+        (previous !== null &&
+          next !== null &&
+          previous.branch === next.branch &&
+          previous.worktreePath === next.worktreePath),
+    ),
+    Atom.setIdleTTL(5 * 60_000),
+  );
+});
+
 export interface BranchToolbarHandle {
   openBranchPicker: () => void;
   focusBranchPicker: () => void;
@@ -126,7 +158,11 @@ export interface BranchToolbarHandle {
 interface BranchToolbarProps {
   layout?: "composer" | "panel";
   onOpenWorkspaceDetails?: (() => void) | undefined;
-  panelSection?: "all" | "workspace" | "branch";
+  panelSection?: "all" | "machine" | "workspace" | "branch";
+  /** Marks the machine row's icon with local checkout or worktree, for when no workspace row shows. */
+  badgeWorkspaceMode?: boolean;
+  /** The machine row is hidden, so the workspace row shows even for a folder with no worktrees. */
+  machineRowHidden?: boolean;
   forceNewWorktree?: boolean;
   ref?: Ref<BranchToolbarHandle>;
   environmentId: EnvironmentId;
@@ -148,8 +184,10 @@ interface BranchToolbarProps {
   autoEnvironmentLabel?: string | undefined;
   onAutoEnvironment?: (() => void) | undefined;
   envLocked: boolean;
+  machineLocked?: boolean;
   onCheckoutPullRequestRequest?: (reference: string) => void;
   onComposerFocusRequest?: () => void;
+  composerTarget?: ComposerThreadTarget | undefined;
   /** Shown at the end of the composer strip, such as the new thread's permissions. */
   trailing?: ReactNode;
   afterBranch?: ReactNode;
@@ -629,14 +667,14 @@ const MachineMenu = memo(function MachineMenu({
 });
 
 /** The thread panel's run-context row: machine, workspace, and a copy-path context menu. */
-function showWorkspaceContextMenu(event: ReactMouseEvent, workspacePath: string) {
+function showWorkspaceContextMenu(event: ReactMouseEvent, workspacePath: string, m: M) {
   const api = readLocalApi();
   if (!api) return;
   event.preventDefault();
   event.stopPropagation();
   void api.contextMenu
     .show(
-      [{ id: "copy-path", label: resolveMessage(msg("Copy full path")), icon: "copy" }],
+      [{ id: "copy-path", label: m(msg("Copy full path")), icon: "copy" }],
       { x: event.clientX, y: event.clientY },
       contextMenuSourceOf(event),
     )
@@ -651,13 +689,12 @@ function showWorkspaceContextMenu(event: ReactMouseEvent, workspacePath: string)
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: resolveMessage(msg("Failed to copy path")),
+            title: m(msg("Failed to copy path")),
             description: isClipboardApiUnavailableError(error)
-              ? resolveMessage(msg("Clipboard API is unavailable while copying workspace path."))
+              ? m(msg("Clipboard API is unavailable while copying workspace path."))
               : isClipboardWriteError(error)
-                ? resolveMessage(msg("Failed to copy workspace path to the clipboard."))
-                : (thrownErrorMessage(error, resolveMessage) ??
-                  resolveMessage(msg("An error occurred."))),
+                ? m(msg("Failed to copy workspace path to the clipboard."))
+                : (thrownErrorMessage(error, m) ?? m(msg("An error occurred."))),
           }),
         );
       });
@@ -692,11 +729,14 @@ interface RunContextSelectorProps {
   noProject?: boolean;
   /** Panel only: the machine row lists Run on, the workspace row lists the workspace modes. */
   section?: "machine" | "workspace";
+  /** Marks the machine row's icon with local checkout or worktree, for when no workspace row shows. */
+  badgeWorkspaceMode?: boolean;
 }
 
 export const RunContextSelector = memo(function RunContextSelector({
   displayMode = "toolbar",
   section,
+  badgeWorkspaceMode = false,
   panelEnvironmentActions,
   workspaceRoot,
   forceNewWorktree: requestedForceNewWorktree,
@@ -782,7 +822,7 @@ export const RunContextSelector = memo(function RunContextSelector({
           }}`;
   const handleContextMenu = (event: ReactMouseEvent) => {
     if (isPanel && workspacePath) {
-      showWorkspaceContextMenu(event, workspacePath);
+      showWorkspaceContextMenu(event, workspacePath, m);
     }
   };
   const workspaceIcon = (
@@ -826,13 +866,24 @@ export const RunContextSelector = memo(function RunContextSelector({
       {isPanel ? (
         section === "workspace" ? (
           <WorkspaceIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} />
-        ) : autoEnvironmentLabel ? (
-          <ScaleIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
         ) : (
-          <EnvironmentMachineIcon
-            kind={activeEnvironment?.machine ?? "server"}
-            className={THREAD_DETAILS_PANEL_ICON_CLASS}
-          />
+          <span className="relative inline-flex shrink-0">
+            {autoEnvironmentLabel ? (
+              <ScaleIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
+            ) : (
+              <EnvironmentMachineIcon
+                kind={activeEnvironment?.machine ?? "server"}
+                className={THREAD_DETAILS_PANEL_ICON_CLASS}
+              />
+            )}
+            {badgeWorkspaceMode ? (
+              <WorkspaceIcon
+                className="absolute -end-1 -bottom-1 size-2.5 rounded-xs bg-popover text-muted-foreground"
+                strokeWidth={2.5}
+                aria-hidden="true"
+              />
+            ) : null}
+          </span>
         )
       ) : (
         icon
@@ -1274,6 +1325,8 @@ export const BranchToolbar = memo(function BranchToolbar({
   layout = "composer",
   onOpenWorkspaceDetails,
   panelSection = "all",
+  badgeWorkspaceMode = false,
+  machineRowHidden = false,
   forceNewWorktree = false,
   ref,
   environmentId,
@@ -1293,8 +1346,10 @@ export const BranchToolbar = memo(function BranchToolbar({
   autoEnvironmentLabel,
   onAutoEnvironment,
   envLocked,
+  machineLocked = envLocked,
   onCheckoutPullRequestRequest,
   onComposerFocusRequest,
+  composerTarget,
   availableEnvironments,
   onEnvironmentChange,
   trailing,
@@ -1316,15 +1371,13 @@ export const BranchToolbar = memo(function BranchToolbar({
   const envModeLocked = envLocked || (isServerThread && activeWorktreePath !== null);
 
   const canUsePreviousWorktree = !isServerThread && !envModeLocked && !forceNewWorktree;
-  const projectRefsForWorktreeLookup = canUsePreviousWorktree ? [activeProjectRef] : [];
-  const projectThreads = useThreadShellsForProjectRefs(projectRefsForWorktreeLookup);
-  const previousWorktreeSeed = canUsePreviousWorktree
-    ? resolvePreviousWorktreeSeed({
-        threads: projectThreads,
-        currentWorktreePath: activeWorktreePath,
-      })
-    : null;
-
+  const previousWorktreeSeed = useAtomValue(
+    canUsePreviousWorktree
+      ? previousWorktreeSeedAtomFamily(
+          JSON.stringify([environmentId, projectId, activeWorktreePath]),
+        )
+      : EMPTY_PREVIOUS_WORKTREE_SEED_ATOM,
+  );
   const onUsePreviousWorktree = () => {
     if (!previousWorktreeSeed) return;
     setDraftThreadContext(draftId ?? threadRef, {
@@ -1359,12 +1412,14 @@ export const BranchToolbar = memo(function BranchToolbar({
     ],
   );
 
-  const addTargets = useAddProjectTargets(activeProject, availableEnvironments);
+  const cloneTargets = useAddProjectTargets(activeProject, availableEnvironments);
+  const addTargets = machineLocked ? [] : cloneTargets;
   const onAddToMachine = (targetEnvironmentId: EnvironmentId | null) =>
     openAddProjectToMachine({ projectRef: activeProjectRef, targetEnvironmentId });
   // A project on one machine still gets the picker when it can be added to another.
   const hasMultipleEnvironments = (availableEnvironments?.length ?? 0) > 1 || addTargets.length > 0;
-  const showEnvironmentPicker = hasMultipleEnvironments && onEnvironmentChange !== undefined;
+  const showEnvironmentPicker =
+    !machineLocked && hasMultipleEnvironments && onEnvironmentChange !== undefined;
   const activeEnvironmentOption =
     availableEnvironments?.find((env) => env.environmentId === environmentId) ?? null;
   const [attachStrip, stripCompaction] = useStripCompaction();
@@ -1380,47 +1435,57 @@ export const BranchToolbar = memo(function BranchToolbar({
     (activeProject.trackedFolders?.length ?? 0) > 0;
 
   if (layout === "panel") {
+    // Without Git there is no worktree to make, so only the machine row is left, unless the machine
+    // row is hidden and the workspace row stands in for it.
+    const panelRunContextSections = (
+      [
+        ["machine", panelSection === "all" || panelSection === "machine"],
+        [
+          "workspace",
+          (showGitControls || machineRowHidden) &&
+            (panelSection === "all" || panelSection === "workspace"),
+        ],
+      ] as const
+    )
+      .filter(([, shown]) => shown)
+      .map(([section]) => section);
     return (
       <div className="flex w-full flex-col" data-thread-panel-run-context>
-        {panelSection !== "branch"
-          ? // Without Git there is no worktree to make, so only the machine row is left.
-            (showGitControls ? (["machine", "workspace"] as const) : (["machine"] as const)).map(
-              (section) => (
-                <RunContextSelector
-                  key={section}
-                  section={section}
-                  displayMode="panel"
-                  panelEnvironmentActions={panelEnvironmentActions}
-                  workspaceRoot={activeProject.workspaceRoot}
-                  forceNewWorktree={forceNewWorktree}
-                  offersWorkspaceModes={showGitControls}
-                  autoEnvironmentLabel={autoEnvironmentLabel}
-                  onAutoEnvironment={onAutoEnvironment}
-                  envLocked={envLocked}
-                  envModeLocked={envModeLocked || !showGitControls}
-                  environmentId={environmentId}
-                  availableEnvironments={availableEnvironments}
-                  showEnvironmentPicker={showEnvironmentPicker}
-                  showEnvironmentIndicator={activeEnvironmentOption !== null}
-                  onEnvironmentChange={onEnvironmentChange}
-                  effectiveEnvMode={showGitControls ? effectiveEnvMode : "local"}
-                  activeWorktreePath={activeWorktreePath}
-                  onEnvModeChange={onEnvModeChange}
-                  noProject={isScratchProject(activeProject, scratchWorkspaceRoot)}
-                  previousWorktreeLabel={
-                    previousWorktreeSeed
-                      ? resolvePreviousWorktreeLabel(previousWorktreeSeed, m)
-                      : null
-                  }
-                  previousWorktreeBranch={previousWorktreeSeed?.branch ?? null}
-                  onUsePreviousWorktree={onUsePreviousWorktree}
-                  addTargets={addTargets}
-                  onAddToMachine={onAddToMachine}
-                />
-              ),
-            )
-          : null}
-        {panelSection !== "workspace" ? (
+        {panelRunContextSections.map((section) => (
+          <RunContextSelector
+            key={section}
+            section={section}
+            badgeWorkspaceMode={badgeWorkspaceMode && showGitControls}
+            displayMode="panel"
+            panelEnvironmentActions={panelEnvironmentActions}
+            workspaceRoot={activeProject.workspaceRoot}
+            forceNewWorktree={forceNewWorktree}
+            offersWorkspaceModes={showGitControls}
+            autoEnvironmentLabel={autoEnvironmentLabel}
+            onAutoEnvironment={onAutoEnvironment}
+            envLocked={envLocked}
+            envModeLocked={envModeLocked || !showGitControls}
+            environmentId={environmentId}
+            availableEnvironments={availableEnvironments}
+            showEnvironmentPicker={showEnvironmentPicker}
+            showEnvironmentIndicator={activeEnvironmentOption !== null}
+            onEnvironmentChange={onEnvironmentChange}
+            effectiveEnvMode={showGitControls ? effectiveEnvMode : "local"}
+            activeWorktreePath={activeWorktreePath}
+            onEnvModeChange={onEnvModeChange}
+            noProject={isScratchProject(activeProject, scratchWorkspaceRoot)}
+            previousWorktreeLabel={
+              previousWorktreeSeed
+                ? resolvePreviousWorktreeLabel(previousWorktreeSeed, m)
+                : null
+            }
+            previousWorktreeBranch={previousWorktreeSeed?.branch ?? null}
+            onUsePreviousWorktree={onUsePreviousWorktree}
+            addTargets={addTargets}
+            onAddToMachine={onAddToMachine}
+          />
+        ))}
+        {panelSection === "all" || panelSection === "branch" ? (
           <BranchToolbarBranchSelector
             displayMode="panel"
             ref={branchSelectorRef}
@@ -1440,6 +1505,7 @@ export const BranchToolbar = memo(function BranchToolbar({
             {...(panelPrRowsContainer !== undefined
               ? { prRowsContainer: panelPrRowsContainer }
               : {})}
+            composerTarget={composerTarget}
           />
         ) : null}
       </div>
@@ -1466,7 +1532,7 @@ export const BranchToolbar = memo(function BranchToolbar({
     <MachineMenu
       autoEnvironmentLabel={autoEnvironmentLabel}
       onAutoEnvironment={onAutoEnvironment}
-      envLocked={envLocked}
+      envLocked={machineLocked}
       environmentId={environmentId}
       availableEnvironments={availableEnvironments}
       showEnvironmentPicker={showEnvironmentPicker}

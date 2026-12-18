@@ -15,7 +15,6 @@ import { useEffect } from "react";
 
 import { isCommandPaletteOpen } from "../commandPaletteBus";
 import { configuredHostedAppUrl } from "../hostedPairing";
-import { m } from "../i18n/messages";
 import { resolveShortcutCommand, threadJumpIndexFromCommand } from "../keybindings";
 import { copyThreadReference } from "../lib/copyThreadReference";
 import { isEditableFocused } from "../lib/editableFocus";
@@ -439,7 +438,6 @@ export function useLayoutKeyboardCommands(): void {
                     thread.linkedPullRequest?.url ?? thread.branchPullRequest?.url ?? null,
                   hostedAppUrl: configuredHostedAppUrl(),
                 },
-                m,
               )
             : null;
           if (target === null) return;

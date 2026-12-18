@@ -7,11 +7,11 @@ import {
 import type { ProviderOptionDescriptor } from "@t3tools/contracts";
 import type { EffortDisplay } from "@t3tools/contracts/settings";
 import { getProviderOptionCurrentLabel } from "@t3tools/shared/model";
-import { msg, T, useGT, useMessages } from "gt-react";
+import { mSource, msg, T, useGT, useMessages } from "gt-react";
 import { CheckIcon, ChevronRightIcon, GaugeIcon, WorkflowIcon } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, use, useRef, useState } from "react";
 
-import { m, type MessageResolver } from "~/i18n/messages";
+import type { MessageResolver } from "~/i18n/messages";
 import { cn } from "~/lib/utils";
 import {
   Menu,
@@ -85,7 +85,7 @@ export function describeComposerEffort(
   traits: TraitsSelectionInput | null,
   effortDisplay: EffortDisplay,
   size: ComposerControlSize,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): { suffix: ReactNode; detail: string | null } {
   if (!traits) return { suffix: null, detail: null };
   const visibility = getTraitsSectionVisibility({ ...traits, resolve });
@@ -142,7 +142,11 @@ export function describeComposerEffort(
               modelSelection,
               traits.reportedModelSelection,
             ) ?? (reasoning.id === "thinking" ? reasoning.label : null));
-  const fast = display.speedLabel === "Fast" || display.speedLabel === "Ultrafast";
+  const fast = display.speedIcon !== null;
+  const speedName =
+    display.speedIcon === "ultrafast"
+      ? resolve(msg("Ultrafast"))
+      : resolve(msg({ context: "response speed" })`Fast`);
   return {
     detail: display.label || resolve(msg("Fast mode")),
     suffix: (
@@ -151,15 +155,13 @@ export function describeComposerEffort(
           <>
             <GaugeIcon aria-hidden="true" className="size-3" />
             <span data-composer-control-label className="max-w-24 truncate">
-              {word ?? (fast ? display.speedLabel : resolve(msg("Fast mode")))}
+              {word ?? (fast ? speedName : resolve(msg("Fast mode")))}
             </span>
           </>
         ) : glyph ? (
           <EffortGlyph count={glyph.count} filled={glyph.filled} size={size} />
         ) : null}
-        {fast && (word || glyph) ? (
-          <span data-composer-control-label>{display.speedLabel}</span>
-        ) : null}
+        {fast && (word || glyph) ? <span data-composer-control-label>{speedName}</span> : null}
         {display.ultracode ? (
           <WorkflowIcon aria-hidden="true" data-composer-control-icon className="size-3" />
         ) : null}
@@ -309,7 +311,7 @@ function moveBetweenRows(event: KeyboardEvent<HTMLElement>) {
   const rows = Array.from(
     event.currentTarget.querySelectorAll<HTMLButtonElement>("[data-effort-row]:not(:disabled)"),
   );
-  const index = rows.findIndex((row) => row === document.activeElement);
+  const index = rows.findIndex((row) => row === event.currentTarget.ownerDocument.activeElement);
   const next = arrow
     ? rows[Math.min(rows.length - 1, Math.max(0, index + (event.key === "ArrowDown" ? 1 : -1)))]
     : [...rows.slice(index + 1), ...rows.slice(0, index + 1)].find((row) =>
@@ -635,9 +637,11 @@ export function ComposerEffortColumn(props: {
                   ? gt({ context: "heading for model options" })`Options`
                   : gt({ context: "heading for reasoning effort levels" })`Effort`))}
           </span>
-          <span className="ms-auto min-w-0 truncate text-muted-foreground text-meta">
-            {picker.modelLabel}
-          </span>
+          {visibility?.modelIsUnavailable ? null : (
+            <span className="ms-auto min-w-0 truncate text-muted-foreground text-meta">
+              {picker.modelLabel}
+            </span>
+          )}
         </div>
       </div>
       {/* pt-2.5 puts the first level on the same line as the first model. */}

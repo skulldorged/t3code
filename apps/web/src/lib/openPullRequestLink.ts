@@ -5,7 +5,7 @@ import type { EnvironmentId, ProjectId, ScopedThreadRef } from "@t3tools/contrac
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { type MouseEvent } from "react";
-import { msg } from "gt-react";
+import { useMessages, msg } from "gt-react";
 
 import {
   resolveChangeRequestLinkTarget,
@@ -18,7 +18,6 @@ import { canOpenLinksInApp } from "../browser/browserLinkTarget";
 import { useOpenLink } from "../browser/useOpenLink";
 import { getClientSettings } from "../hooks/useSettings";
 import { stackedThreadToast, toastManager } from "../components/ui/toast";
-import { m } from "../i18n/messages";
 import {
   PULL_REQUESTS_PANEL_REF,
   pullRequestSurface,
@@ -136,6 +135,7 @@ function useOpenChangeRequestLinkWithOpenLink(
   targetEnvironmentId?: EnvironmentId,
   onCommitUnavailable?: () => void,
 ) => boolean {
+  const m = useMessages();
   const navigate = useNavigate();
   const router = useRouter();
   const readDiffPreview = useAtomQueryRunner(reviewEnvironment.diffPreview, {
@@ -350,6 +350,7 @@ export function useOpenChangeRequestLink(threadRef?: ScopedThreadRef, panelRef?:
 }
 
 export function useOpenPrLink(threadRef?: ScopedThreadRef) {
+  const m = useMessages();
   const openLink = useOpenLink(threadRef);
   const openChangeRequest = useOpenChangeRequestLinkWithOpenLink(openLink, threadRef);
   return (event: MouseEvent<HTMLElement>, prUrl: string, targetThreadRef?: ScopedThreadRef) => {

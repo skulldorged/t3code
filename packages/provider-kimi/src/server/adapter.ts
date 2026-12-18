@@ -30,10 +30,10 @@ import {
   type ProviderAdapterDriverCreateInput,
 } from "@t3tools/provider-core/server/adapterDriver";
 import {
-  AcpProviderCapabilitiesV2,
-  makeAcpAdapterV2,
-  type AcpAdapterV2Flavor,
-  type AcpAdapterV2RuntimeInput,
+  AcpProviderCapabilities,
+  makeAcpAdapter,
+  type AcpAdapterFlavor,
+  type AcpAdapterRuntimeInput,
 } from "@t3tools/provider-acp/server/adapter";
 import { KimiSettings } from "../settings.ts";
 import {
@@ -52,15 +52,15 @@ export const KIMI_PROVIDER = ProviderDriverKind.make("kimi");
 export const KIMI_DEFAULT_INSTANCE_ID = defaultInstanceIdForDriver(KIMI_PROVIDER);
 
 const KimiProviderCapabilitiesV2 = {
-  ...AcpProviderCapabilitiesV2,
+  ...AcpProviderCapabilities,
   sessions: {
-    ...AcpProviderCapabilitiesV2.sessions,
+    ...AcpProviderCapabilities.sessions,
     supportsModelSwitchInSession: true,
     // Kimi switches its permission mode on the live session.
     supportsRuntimeModeSwitchInSession: true,
   },
   tools: {
-    ...AcpProviderCapabilitiesV2.tools,
+    ...AcpProviderCapabilities.tools,
     supportsMcpTools: true,
   },
 } satisfies OrchestrationV2ProviderCapabilities;
@@ -132,7 +132,7 @@ const withKimiTurnChecks = Effect.fn("withKimiTurnChecks")(function* (input: {
 });
 
 export interface KimiAdapterV2Options {
-  readonly instanceId: Parameters<typeof makeAcpAdapterV2>[0]["instanceId"];
+  readonly instanceId: Parameters<typeof makeAcpAdapter>[0]["instanceId"];
   readonly settings: KimiSettings;
   readonly environment: NodeJS.ProcessEnv;
   readonly selfInvocation: SelfInvocation;
@@ -140,15 +140,15 @@ export interface KimiAdapterV2Options {
   readonly readUsageLimits: Effect.Effect<ServerProviderUsageLimits>;
   /** Publishes each live session's models, commands and usage to the instance snapshot. */
   readonly liveState?: KimiLiveState;
-  readonly nativeLogging?: Parameters<typeof makeAcpAdapterV2>[0]["nativeLogging"];
-  readonly continuationRequests?: Parameters<typeof makeAcpAdapterV2>[0]["continuationRequests"];
+  readonly nativeLogging?: Parameters<typeof makeAcpAdapter>[0]["nativeLogging"];
+  readonly continuationRequests?: Parameters<typeof makeAcpAdapter>[0]["continuationRequests"];
 }
 
 function makeKimiAcpAdapterFlavor(
   options: KimiAdapterV2Options & {
     readonly childProcessSpawner: ChildProcessSpawner.ChildProcessSpawner["Service"];
   },
-): AcpAdapterV2Flavor {
+): AcpAdapterFlavor {
   const liveState = options.liveState;
   return {
     driver: KIMI_PROVIDER,
@@ -159,7 +159,7 @@ function makeKimiAcpAdapterFlavor(
       runtimePolicy: _runtimePolicy,
       processEnvironment,
       ...input
-    }: AcpAdapterV2RuntimeInput) =>
+    }: AcpAdapterRuntimeInput) =>
       withKimiTurnChecks({
         makeRuntime: (transformSessionUpdate) =>
           makeKimiAcpRuntime({
@@ -195,7 +195,7 @@ export const makeKimiAdapterV2 = Effect.fn("makeKimiAdapterV2")(function* (
   options: KimiAdapterV2Options,
 ) {
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  return yield* makeAcpAdapterV2({
+  return yield* makeAcpAdapter({
     instanceId: options.instanceId,
     flavor: makeKimiAcpAdapterFlavor({ ...options, childProcessSpawner }),
     selfInvocation: options.selfInvocation,

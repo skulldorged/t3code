@@ -3,7 +3,7 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { ThreadDetailsControl, ThreadDetailsMoreButton } from "./ThreadDetailsControl";
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT, useMessages, Var } from "gt-react";
-import { m as resolveMessage } from "~/i18n/messages";
+import type { MessageResolver } from "~/i18n/messages";
 import { CalendarClockIcon, PlayIcon, Settings2Icon } from "lucide-react";
 import { useState } from "react";
 import { textDirection } from "~/textDirection";
@@ -12,6 +12,7 @@ import {
   type EnvironmentId,
   type ScheduledTask,
   type ThreadId,
+  reportedScheduledRunStatus,
 } from "@t3tools/contracts";
 import {
   isAtomCommandInterrupted,
@@ -32,25 +33,26 @@ import { stackedThreadToast, toastManager } from "../ui/toast";
 import { THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS } from "./threadDetailsPanelStyles";
 import { StatusDot, type StatusDotTone } from "../ui/status-dot";
 
-function reportFailure(title: string, error: unknown) {
+function reportFailure(resolve: MessageResolver, title: string, error: unknown) {
   toastManager.add(
     stackedThreadToast({
       type: "error",
       title,
-      description: thrownErrorMessage(error, resolveMessage) ?? String(error),
+      description: thrownErrorMessage(error, resolve) ?? String(error),
     }),
   );
 }
 
-const STATUS_DOT_TONE: Record<ScheduledTask["lastRunStatus"], StatusDotTone> = {
+const STATUS_DOT_TONE: Record<ReturnType<typeof reportedScheduledRunStatus>, StatusDotTone> = {
   never: "neutral",
   running: "info",
+  queued: "warning",
   succeeded: "success",
   failed: "danger",
 };
 
 const taskRank = (task: ScheduledTask) =>
-  task.lastRunStatus === "running" ? 0 : !task.enabled ? 3 : task.nextRunAt === null ? 2 : 1;
+  reportedScheduledRunStatus(task) === "running" ? 0 : !task.enabled ? 3 : task.nextRunAt === null ? 2 : 1;
 
 const AUTOMATIONS_INITIAL_COUNT = 4;
 
@@ -112,7 +114,7 @@ export function ThreadAutomationsPanel(props: {
     });
     setBusyTaskId(null);
     if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
-      reportFailure(gt`Could not update automation`, squashAtomCommandFailure(result));
+      reportFailure(m, gt`Could not update automation`, squashAtomCommandFailure(result));
     }
   };
 
@@ -129,7 +131,7 @@ export function ThreadAutomationsPanel(props: {
     });
     setBusyTaskId(null);
     if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
-      reportFailure(gt`Could not run automation`, squashAtomCommandFailure(result));
+      reportFailure(m, gt`Could not run automation`, squashAtomCommandFailure(result));
     }
   };
 
@@ -181,7 +183,7 @@ export function ThreadAutomationsPanel(props: {
                 <CalendarClockIcon className="size-4 text-muted-foreground" />
                 {task.enabled ? (
                   <span className="absolute -right-0.5 -top-0.5">
-                    <StatusDot tone={STATUS_DOT_TONE[task.lastRunStatus]} />
+                    <StatusDot tone={STATUS_DOT_TONE[reportedScheduledRunStatus(task)]} />
                   </span>
                 ) : null}
               </span>
@@ -193,7 +195,7 @@ export function ThreadAutomationsPanel(props: {
                   {task.blockedByPolicy ??
                     (!task.enabled
                       ? gt({ context: "automation state" })`Paused`
-                      : task.lastRunStatus === "running"
+                      : reportedScheduledRunStatus(task) === "running"
                         ? gt({ context: "automation state" })`Running`
                         : scheduleLabel(
                             task.schedule,
@@ -209,7 +211,11 @@ export function ThreadAutomationsPanel(props: {
               <ThreadDetailsControl
                 part="icon"
                 aria-label={gt`Run ${{ title: task.title }} now`}
-                disabled={!canOperate || busyTaskId !== null || task.lastRunStatus === "running"}
+                disabled={
+                  !canOperate ||
+                  busyTaskId !== null ||
+                  reportedScheduledRunStatus(task) === "running"
+                }
                 onClick={() => void runNow(task)}
               >
                 <PlayIcon />

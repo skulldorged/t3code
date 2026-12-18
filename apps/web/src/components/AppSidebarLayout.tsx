@@ -60,6 +60,7 @@ import {
 } from "../panelAnimations";
 import { BackgroundThreadAnnouncer } from "./BackgroundThreadAnnouncer";
 import { HistorySwipeNavigation } from "./HistorySwipeNavigation";
+import { RecentThreadSwitcher } from "./recentThreads/RecentThreadSwitcher";
 import ThreadSidebar from "./Sidebar";
 import { isAppModalPage } from "./sidebar/mainAppLocation";
 import { resolveThreadRouteTarget } from "../threadRoutes";
@@ -118,7 +119,7 @@ function readViewportWidth(): number {
 let windowFullscreenSnapshot: boolean | null = null;
 
 function macosDesktopBridge() {
-  if (!isElectron || !isMacPlatform(navigator.platform)) return null;
+  if (!isMacPlatform(navigator.platform)) return null;
   return window.desktopBridge ?? null;
 }
 
@@ -587,6 +588,7 @@ export function AppSidebarLayout({
   showSidebar?: boolean;
 }) {
   const gt = useGT();
+  const m = useMessages();
   const sidebarArea = workspaceAreaProps("sidebar", 0, gt`Threads`);
   const [sidebarRouteReveal] = useState<SidebarRouteReveal>(() => ({
     observedKey: null,
@@ -611,7 +613,7 @@ export function AppSidebarLayout({
   const isOnDesignSystem =
     DesignSystemSidebarNav !== null &&
     (renderedPathname === "/design-system" || renderedPathname.startsWith("/design-system/"));
-  const isMacosDesktop = isElectron && isMacPlatform(navigator.platform);
+  const isMacosDesktop = macosDesktopBridge() !== null;
   const [sidebarWidth, setSidebarWidth] = useState(readInitialThreadSidebarWidth);
   // A clamped drag may not change width, so viewport changes need a separate subscription.
   const viewportWidth = useSyncExternalStore(subscribeToViewportWidth, readViewportWidth);
@@ -628,7 +630,7 @@ export function AppSidebarLayout({
     setSidebarWidth(resolveInitialThreadSidebarWidth(null));
   };
   const [sidebarOpenStore] = useState(() =>
-    createSidebarOpenStore(true, "chat_thread_sidebar_open"),
+    createSidebarOpenStore(true, "chat_thread_sidebar_open", m),
   );
   const { open: isSidebarOpen } = useSyncExternalStore(
     sidebarOpenStore.subscribe,
@@ -703,6 +705,7 @@ export function AppSidebarLayout({
           className="h-dvh! min-h-0!"
           data-chrome-art={chromeArtVariant ?? undefined}
           data-panel-animations={routePanelAnimationsActive ? "true" : "false"}
+          data-window-fullscreen={isWindowFullscreen ? "" : undefined}
           store={sidebarOpenStore}
           style={sidebarProviderStyle}
         >
@@ -768,6 +771,7 @@ export function AppSidebarLayout({
           ) : null}
           <WorkspacePlane>{children}</WorkspacePlane>
           <BackgroundThreadAnnouncer />
+          <RecentThreadSwitcher />
           {isElectron ? (
             // The chrome strip above the inset pane moves the window like the
             // header rows on either side of it.

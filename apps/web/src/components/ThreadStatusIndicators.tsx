@@ -8,6 +8,15 @@ import { useSupportsMultiplePullRequests } from "~/hooks/useSupportsMultiplePull
 import { useStableCallback } from "~/hooks/useStableCallback";
 
 import { pullRequestDetailToVcsStatus } from "@t3tools/client-runtime/state/pull-requests";
+import {
+  findNamedThreadPullRequest,
+  foldSearchQuery,
+  referencesNameLink,
+} from "@t3tools/shared/paletteSearch";
+import {
+  threadSearchPullRequests,
+  visibleThreadPullRequests,
+} from "@t3tools/shared/threadPullRequests";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
   resolveEnvironmentMachineKind,
@@ -19,18 +28,17 @@ import {
   type ThreadPullRequestLink,
   type VcsStatusResult,
 } from "@t3tools/contracts";
-import { msg, T, useGT, useMessages, Var, plural, part, select } from "gt-react";
+import { mSource, msg, T, useGT, useMessages, Var, plural, part, select } from "gt-react";
 import { FolderGit2Icon, TerminalIcon } from "lucide-react";
-import { m, type MessageResolver } from "../i18n/messages";
+import type { MessageResolver } from "../i18n/messages";
 import { useEnvironment, usePrimaryEnvironmentId } from "../state/environments";
 import { EnvironmentMachineIcon } from "./EnvironmentMachineIcon";
 import { useProject } from "../state/entities";
 import {
   isThreadPullRequestDismissed,
-  pullRequestListLines,
+  openFirstPullRequestListLines,
   type PullRequestListLine,
   resolveThreadCurrentPullRequestLink,
-  resolveThreadPullRequestChains,
   type ThreadPullRequestBadge,
 } from "@t3tools/client-runtime/thread-pull-requests";
 import { useRender } from "@base-ui/react/use-render";
@@ -60,6 +68,7 @@ import {
   useSharedThreadPullRequestBadge,
 } from "../state/pullRequests";
 import { useThreadRunningTerminalIds } from "../state/terminalSessions";
+import { useBranchPullRequestLinkedElsewhere } from "../state/threads";
 import { vcsEnvironment } from "../state/vcs";
 import { useUiStateStore } from "../uiStateStore";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
@@ -482,7 +491,7 @@ function resolveThreadPullRequestBadgePresentation(
     readonly url?: string | undefined;
     readonly status: PrStatusIndicator | null;
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): ThreadPullRequestBadgePresentation | null {
   const terminology = changeRequestTerminologyForUrl(url);
   if (badge?.kind === "stack") {
@@ -883,16 +892,15 @@ export function ThreadPullRequestsMiniList({
   onShowAll?: (() => void) | undefined;
 }) {
   const gt = useGT();
-  const { shown, hiddenCount } = previewChains(
-    pullRequestListLines(resolveThreadPullRequestChains(pullRequests)),
-  );
+  const { shown, hiddenCount } = previewChains(openFirstPullRequestListLines(pullRequests));
   if (shown.length === 0) return null;
-  const firstUrl = shown[0]!.lines[0]!.link.url;
-  const term = changeRequestTermKind(
-    sourceControlClients.findByChangeRequestUrl(firstUrl)?.changeRequest ??
-      sourceControlClients.get(undefined).changeRequest,
-  );
-  // Interactive rows carry their own hover padding; the header and the note line up with them.
+  // A thread can link stacks from more than one host, so each stack names its own.
+  const stackTerm = (lines: ReadonlyArray<PullRequestListLine>) =>
+    changeRequestTermKind(
+      sourceControlClients.findByChangeRequestUrl(lines[0]!.link.url)?.changeRequest ??
+        sourceControlClients.get(undefined).changeRequest,
+    );
+  // Interactive rows carry their own hover padding; the stack heading lines up with them.
   const inset = onOpenPullRequest ? "px-1" : undefined;
   const row = (line: PullRequestListLine) => (
     <LinkedPullRequestMiniListItem
@@ -907,13 +915,13 @@ export function ThreadPullRequestsMiniList({
   return (
     <>
       <ul className={cn("flex flex-col", onOpenPullRequest ? "gap-1" : "gap-1.5")}>
-        {shown.map(({ group, lines }) =>
-          group.length < 2 ? (
+        {shown.map((lines) =>
+          lines.length < 2 ? (
             lines.map(row)
           ) : (
             // The pull requests page's opened-stack frame; padding cancels the margin, keeping one edge.
             <li
-              key={group[0]!.chainKey}
+              key={lines[0]!.chainKey}
               className={cn(
                 "rounded-md bg-foreground/[0.015] outline outline-border/60",
                 onOpenPullRequest ? "py-0.5" : "-mx-1.5 px-1.5 py-1",
@@ -926,23 +934,15 @@ export function ThreadPullRequestsMiniList({
                 </span>
                 <span className="min-w-0 truncate">
                   {gt`${plural(
-                    { count: group.length },
+                    { count: lines.length },
                     {
-                      one: part`${{ count: group.length }} ${select(
-                        { term },
-                        {
-                          mr: "merge request",
-                          cr: "change request",
-                          other: "pull request",
-                        },
+                      one: part`${{ count: lines.length }} ${select(
+                        { term: stackTerm(lines) },
+                        { mr: "merge request", cr: "change request", other: "pull request" },
                       )}`,
-                      other: part`${{ count: group.length }} ${select(
-                        { term },
-                        {
-                          mr: "merge requests",
-                          cr: "change requests",
-                          other: "pull requests",
-                        },
+                      other: part`${{ count: lines.length }} ${select(
+                        { term: stackTerm(lines) },
+                        { mr: "merge requests", cr: "change requests", other: "pull requests" },
                       )}`,
                     },
                   )}`}
@@ -962,29 +962,16 @@ export function ThreadPullRequestsMiniList({
   );
 }
 
-/** The first lines of the chains, any chain with an open layer first, each kept in order. */
 function previewChains(lines: ReadonlyArray<PullRequestListLine>) {
-  const groups: Array<Array<PullRequestListLine>> = [];
-  for (const line of lines) {
-    const last = groups.at(-1);
+  const shown: Array<Array<PullRequestListLine>> = [];
+  for (const line of lines.slice(0, LINKED_ITEMS_PREVIEW_LIMIT)) {
+    const last = shown.at(-1);
     if (last !== undefined && last[0]!.chainKey === line.chainKey) last.push(line);
-    else groups.push([line]);
-  }
-  const isOpen = (line: PullRequestListLine) =>
-    line.link.snapshot === null || line.link.snapshot.state === "open";
-  const shown: Array<{ group: Array<PullRequestListLine>; lines: Array<PullRequestListLine> }> = [];
-  let budget = LINKED_ITEMS_PREVIEW_LIMIT;
-  for (const group of groups.toSorted(
-    (left, right) => Number(right.some(isOpen)) - Number(left.some(isOpen)),
-  )) {
-    if (budget <= 0) break;
-    shown.push({ group, lines: group.slice(0, budget) });
-    budget -= group.length;
+    else shown.push([line]);
   }
   return { shown, hiddenCount: lines.length - LINKED_ITEMS_PREVIEW_LIMIT };
 }
 
-/** One line of a thread's hover list: a pull request, or an issue with its own key. */
 /** A linked row reads the pull request's live status, so a merge shows before the link resyncs. */
 function LinkedPullRequestMiniListItem({
   environmentId,
@@ -999,6 +986,7 @@ function LinkedPullRequestMiniListItem({
   onOpenPullRequest: ((event: MouseEvent<HTMLAnchorElement>, url: string) => void) | undefined;
   onPressPullRequest: ((event: PointerEvent<HTMLElement>, url: string) => void) | undefined;
 }) {
+  const m = useMessages();
   const pr = useLinkedPullRequestStatus(environmentId, projectId, line.link)?.pr ?? null;
   return (
     <ThreadPullRequestMiniListItem
@@ -1008,7 +996,7 @@ function LinkedPullRequestMiniListItem({
       presentation={
         pr === null
           ? null
-          : resolvePullRequestState({ state: pr.state, isDraft: pr.isDraft ?? false })
+          : resolvePullRequestState({ state: pr.state, isDraft: pr.isDraft ?? false }, m)
       }
       onOpenPullRequest={onOpenPullRequest}
       onPressPullRequest={onPressPullRequest}
@@ -1081,7 +1069,7 @@ export function ThreadPullRequestMiniListItem({
 export function prStatusIndicator(
   pr: ThreadPr,
   provider: VcsStatusResult["sourceControlProvider"] | null | undefined,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): PrStatusIndicator | null {
   if (!pr) return null;
   const term = changeRequestTermKind(sourceControlClients.get(provider?.kind).changeRequest);
@@ -1111,7 +1099,8 @@ export function ChangeRequestStatusIcon({
   readonly isDraft?: boolean | undefined;
   readonly className?: string | undefined;
 }) {
-  const presentation = resolvePullRequestState({ state, isDraft });
+  const m = useMessages();
+  const presentation = resolvePullRequestState({ state, isDraft }, m);
   return <presentation.Icon className={className} />;
 }
 
@@ -1170,7 +1159,7 @@ export function resolveDisplayedThreadPrProvider(input: {
 
 export function terminalStatusFromRunningIds(
   runningTerminalIds: ReadonlyArray<string>,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): TerminalStatusIndicator | null {
   if (runningTerminalIds.length === 0) {
     return null;
@@ -1374,7 +1363,13 @@ export function ThreadRowLeadingStatus({ thread }: { thread: SidebarThreadSummar
     linkedPullRequestStatus: linkedPullRequest,
     pullRequests: thread.pullRequests,
   };
-  const pr = linkedPullRequest?.pr ?? resolveDisplayedThreadPr(displayedPrInput);
+  const branchPr = resolveDisplayedThreadPr(displayedPrInput);
+  const branchPrLinkedElsewhere = useBranchPullRequestLinkedElsewhere(
+    thread.environmentId,
+    thread,
+    branchPr,
+  );
+  const pr = linkedPullRequest?.pr ?? (branchPrLinkedElsewhere ? null : branchPr);
   const prStatus = prStatusIndicator(
     pr,
     linkedPullRequest?.sourceControlProvider ?? resolveDisplayedThreadPrProvider(displayedPrInput),
@@ -1517,7 +1512,11 @@ export function ThreadSearchPullRequestNumber({
   enabled?: boolean;
   settled?: boolean;
 }) {
-  const matched = pullRequestMatchesSearchQuery(thread, query);
+  const match = findNamedThreadPullRequest(
+    foldSearchQuery(query),
+    threadSearchPullRequests(thread),
+  );
+  const matched = match !== undefined || pullRequestMatchesSearchQuery(thread, query);
   const supportsMultiplePullRequests = useSupportsMultiplePullRequests(thread.environmentId);
   const linked = useLinkedThreadPullRequestWithSupport(
     thread.environmentId,
@@ -1544,43 +1543,68 @@ export function ThreadSearchPullRequestNumber({
     current ??
     [thread.linkedPullRequest, thread.branchPullRequest].find(
       (reference) =>
-        reference != null && pullRequestMatchesSearchQuery({ linkedPullRequest: reference }, query),
+        reference != null &&
+        (match
+          ? referencesNameLink(match.references, reference.url)
+          : pullRequestMatchesSearchQuery({ linkedPullRequest: reference }, query)),
+    );
+  const currentNumber = pr?.number ?? stored?.number;
+  const number = match?.number ?? currentNumber;
+  const url = pr?.url ?? stored?.url;
+  const matchesCurrent =
+    match === undefined || (url !== undefined && referencesNameLink(match.references, url));
+  // A branch PR can match search without belonging to the linked group, even at the same number.
+  const inGroup =
+    matchesCurrent ||
+    visibleThreadPullRequests(thread.pullRequests ?? []).some(
+      (link) => match !== undefined && referencesNameLink(match.references, link.url),
     );
   const presentation = resolveThreadPullRequestBadgePresentation(
     {
-      badge,
-      number: pr?.number ?? stored?.number,
-      url: pr?.url ?? stored?.url,
-      status: prStatusIndicator(pr, linked?.sourceControlProvider, m),
+      badge: inGroup ? badge : null,
+      number,
+      url: matchesCurrent
+        ? url
+        : match?.references.find((reference) => /^https?:\/\//.test(reference)),
+      status: matchesCurrent ? prStatusIndicator(pr, linked?.sourceControlProvider, m) : null,
     },
     m,
   );
   if (presentation === null) return null;
-  const aggregate = badge !== null && (badge.kind === "stack" || badge.others > 0);
-  const state = aggregate
-    ? badge.state
-    : pr === null
-      ? null
-      : pr.state === "open" && pr.isDraft
-        ? "draft"
-        : pr.state;
+  // Only stacks omit the number in their accessible label.
+  const label =
+    number !== undefined && inGroup && badge?.kind === "stack"
+      ? `#${number}, ${presentation.label}`
+      : presentation.label;
+  const state =
+    badge && presentation.more > 0
+      ? badge.state
+      : pr === null || !matchesCurrent
+        ? null
+        : pr.state === "open" && pr.isDraft
+          ? "draft"
+          : pr.state;
   return (
     <span
-      aria-label={presentation.label}
+      role="img"
+      aria-label={label}
       className={cn(
         "inline-flex shrink-0 items-center gap-0.5 text-meta tabular-nums",
         settled
           ? cn("text-secondary-label transition-colors", state && settledPrHoverColorClass(state))
-          : presentation.toneClassName,
+          : state === null
+            ? "text-muted-foreground"
+            : presentation.toneClassName,
       )}
     >
-      {pr?.number !== undefined || stored?.number !== undefined ? (
+      {number !== undefined ? (
         <>
-          <span className="font-mono">#{pr?.number ?? stored?.number}</span>
+          <span className="font-mono">#{number}</span>
           {presentation.more > 0 ? <span className="opacity-60">+{presentation.more}</span> : null}
         </>
       ) : (
         <>
+          {/* text-current opts out of the command palette's muted icon color. */}
           <presentation.Icon aria-hidden className="size-3 shrink-0 text-current" />
           <span>{presentation.text}</span>
         </>

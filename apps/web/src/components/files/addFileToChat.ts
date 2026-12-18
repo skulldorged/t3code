@@ -1,9 +1,9 @@
 import { serializeComposerFileLink } from "@t3tools/shared/composerTrigger";
-import { msg } from "gt-react";
+import { mSource, msg } from "gt-react";
 
 import { toastManager } from "~/components/ui/toast";
 import type { ComposerHandleRef } from "~/composerHandleContext";
-import { m } from "~/i18n/messages";
+import type { MessageResolver } from "~/i18n/messages";
 
 /**
  * Appends a file mention to the open chat composer, the "Add to chat" action
@@ -12,6 +12,7 @@ import { m } from "~/i18n/messages";
 export function addFileMentionToChat(
   composerRef: ComposerHandleRef | null,
   relativePath: string,
+  m: MessageResolver = mSource,
 ): void {
   const composer = composerRef?.current;
   if (!composer) {

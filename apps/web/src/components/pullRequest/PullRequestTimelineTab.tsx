@@ -23,6 +23,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 
 import { useOpenLink } from "~/browser/useOpenLink";
 import { cn } from "~/lib/utils";
+import { textDirection } from "~/textDirection";
 import { useRelativeTimeState } from "~/hooks/useRelativeTimeState";
 
 import { holdScrollTop } from "./holdLinkedNodeInView";
@@ -344,7 +345,10 @@ function RailEntry({
                   <PullRequestActorAvatar actor={author} />
                 </span>
               ) : null}
-              <span className="min-w-0 flex-1 break-words text-foreground group-hover:underline">
+              <span
+                className="min-w-0 flex-1 break-words text-foreground group-hover:underline"
+                dir={commit.messageHeadline ? textDirection(commit.messageHeadline) : undefined}
+              >
                 {commit.messageHeadline || gt`Untitled commit`}
               </span>
               <span className="flex h-lh shrink-0 items-center gap-2">

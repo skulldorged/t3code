@@ -1,3 +1,4 @@
+import { mSource } from "gt-react";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   threadRuntimeIsActive,
@@ -46,7 +47,7 @@ import {
   pullRequestObservationReference,
   useSharedPullRequestSummary,
 } from "~/state/pullRequests";
-import { m, type MessageResolver } from "~/i18n/messages";
+import type { MessageResolver } from "~/i18n/messages";
 import { issueEnvironment } from "~/state/issues";
 import { useEnvironmentQuery } from "~/state/query";
 
@@ -70,7 +71,7 @@ export function surfaceTitle(
   surface: RightPanelSurface,
   sessions: Readonly<Record<string, PreviewSessionSnapshot>>,
   terminalLabelsById: ReadonlyMap<string, string>,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   return surfaceTabTitle(
     surface,

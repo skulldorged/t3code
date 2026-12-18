@@ -1,4 +1,4 @@
-import { formatDiffCount } from "@t3tools/client-runtime/diff-count";
+import { useFormattingLocale } from "~/i18n/I18nProvider";
 import type { VcsStatusResult } from "@t3tools/contracts";
 import { T, useGT, plural, part } from "gt-react";
 import { FileDiffIcon, GitBranchIcon, GitBranchPlusIcon } from "lucide-react";
@@ -55,6 +55,7 @@ function CommitFileRows({
   onOpenFile: (path: string) => void;
 }) {
   const gt = useGT();
+  const formatDiffCount = new Intl.NumberFormat(useFormattingLocale()).format;
   return (
     <>
       {files.map((file) => {

@@ -4,11 +4,9 @@ import { useAtomCommand } from "~/state/use-atom-command";
  * segmented control; the popover around it belongs to PullRequestComposer.
  */
 import type { EnvironmentId, PullRequestRef, PullRequestReviewVerdict } from "@t3tools/contracts";
-import { msg, useGT, plural, part } from "gt-react";
+import { getMessages, msg, useGT, plural, part, type Msg } from "gt-react";
 import { MessageSquareIcon, XIcon } from "lucide-react";
 import { useEffect, type RefObject } from "react";
-
-import { m } from "~/i18n/messages";
 
 import { TextFieldSpeechControls, useTextFieldSpeech } from "~/speech/useTextFieldSpeech";
 import { pullRequestEnvironment } from "~/state/pullRequests";
@@ -31,10 +29,10 @@ import {
 
 import { ApprovalNote } from "./pullRequestPresentation";
 
-const sent: Record<PullRequestReviewVerdict, string> = {
-  comment: m(msg("Review submitted")),
-  approve: m(msg("Review submitted")),
-  "request-changes": m(msg("Changes requested")),
+const sent: Record<PullRequestReviewVerdict, string | Msg> = {
+  comment: msg("Review submitted"),
+  approve: msg("Review submitted"),
+  "request-changes": msg("Changes requested"),
 };
 
 export function PullRequestReviewForm({
@@ -110,13 +108,14 @@ export function PullRequestReviewForm({
       },
     });
     onPendingChange(false);
+    const messages = await getMessages();
     if (result._tag === "Failure") {
       toastManager.add({
         type: "error",
-        title: m(msg("The review could not be submitted")),
+        title: messages(msg("The review could not be submitted")),
         description: readableFailure(
           squashAtomCommandFailure(result),
-          m(msg("The host refused the review. Your draft is still here to try again.")),
+          messages(msg("The host refused the review. Your draft is still here to try again.")),
         ),
       });
       onRefused();
@@ -128,7 +127,7 @@ export function PullRequestReviewForm({
       submittedComments.map((comment) => comment.id),
     );
     clearSummary(reviewKey, submittedBody);
-    toastManager.add({ type: "success", title: sent[verdict] });
+    toastManager.add({ type: "success", title: messages(sent[verdict]) });
     onSubmitted();
   };
 

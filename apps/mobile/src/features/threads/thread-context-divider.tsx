@@ -85,7 +85,7 @@ export interface ThreadStatusLineModel {
   readonly accessibilityLabel?: string;
   /** Tapping the label opens the state's detail. */
   readonly onOpen?: () => void;
-  readonly action: {
+  readonly action?: {
     readonly label: string;
     readonly accessibilityLabel: string;
     readonly disabled: boolean;
@@ -167,28 +167,30 @@ export function ThreadStatusLine(props: {
           {body}
         </View>
       )}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={action.accessibilityLabel}
-        accessibilityState={{ disabled: action.disabled }}
-        disabled={action.disabled}
-        onPress={action.onPress}
-        hitSlop={6}
-        className={action.disabled ? "shrink-0 opacity-50" : "shrink-0 active:opacity-75"}
-      >
-        <SurfaceFrame
-          tokens={surfaceTokens.raised}
-          borderRadius={999}
-          contentClassName="px-2.5 py-1"
+      {action ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={action.accessibilityLabel}
+          accessibilityState={{ disabled: action.disabled }}
+          disabled={action.disabled}
+          onPress={action.onPress}
+          hitSlop={6}
+          className={action.disabled ? "shrink-0 opacity-50" : "shrink-0 active:opacity-75"}
         >
-          <Text
-            className="font-t3-medium text-xs"
-            style={{ color: surfaceTokens.raisedForegroundColor }}
+          <SurfaceFrame
+            tokens={surfaceTokens.raised}
+            borderRadius={999}
+            contentClassName="px-2.5 py-1"
           >
-            {action.label}
-          </Text>
-        </SurfaceFrame>
-      </Pressable>
+            <Text
+              className="font-t3-medium text-xs"
+              style={{ color: surfaceTokens.raisedForegroundColor }}
+            >
+              {action.label}
+            </Text>
+          </SurfaceFrame>
+        </Pressable>
+      ) : null}
     </SurfaceFrame>
   );
 }

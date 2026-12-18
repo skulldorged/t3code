@@ -1,5 +1,13 @@
 import { CircleAlertIcon, RefreshCwIcon } from "lucide-react";
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import {
+  createContext,
+  use,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 import { observeResize } from "~/lib/observeResize";
 import { useMessages } from "gt-react";
@@ -14,6 +22,21 @@ import {
 const FADE_IN =
   "transition-opacity duration-150 ease-out starting:opacity-0 motion-reduce:transition-none";
 
+interface ThreadNowDisclosureState {
+  readonly open: boolean;
+  readonly setOpen: (open: boolean) => void;
+  readonly panelId: string;
+}
+
+const ThreadNowDisclosureContext = createContext<ThreadNowDisclosureState | null>(null);
+
+export function useThreadNowDisclosure(): ThreadNowDisclosureState {
+  const ctx = use(ThreadNowDisclosureContext);
+  const [fallbackOpen, setFallbackOpen] = useState(false);
+  const fallbackPanelId = useId();
+  return ctx ?? { open: fallbackOpen, setOpen: setFallbackOpen, panelId: fallbackPanelId };
+}
+
 /** A line of thread state above the composer. */
 export interface ThreadNowItem {
   readonly id: string;
@@ -21,6 +44,7 @@ export interface ThreadNowItem {
   readonly title: ReactNode;
   readonly description?: ReactNode;
   readonly actions?: ReactNode;
+  readonly details?: ReactNode;
 }
 
 /** One line of thread state above the composer: icon, title, detail, then actions. */
@@ -32,6 +56,8 @@ function ThreadNowLine({
   /** Announces the line when it appears; only for something that needs the user. */
   readonly announce?: boolean;
 }) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
   const textRef = useRef<HTMLSpanElement>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- only layout knows whether the text fits, and new text can overflow without a resize; actions that only repeat the text show when it does not fit
   useLayoutEffect(() => {
@@ -45,28 +71,31 @@ function ThreadNowLine({
     return observeResize(text, measure);
   });
   return (
-    <ComposerBanner.Root
-      role={announce ? "alert" : undefined}
-      className={FADE_IN}
-      data-thread-now-line="true"
-    >
-      <ComposerBanner.Row>
-        <ComposerBanner.Icon>{item.icon}</ComposerBanner.Icon>
-        <ComposerBanner.Content>
-          <span ref={textRef} className={composerBannerTitleClassName}>
-            {item.title}
-          </span>
-          {item.description ? (
-            <span className={composerBannerDetailClassName}>{item.description}</span>
+    <ThreadNowDisclosureContext value={{ open, setOpen, panelId }}>
+      <ComposerBanner.Root
+        role={announce ? "alert" : undefined}
+        className={FADE_IN}
+        data-thread-now-line="true"
+      >
+        <ComposerBanner.Row>
+          <ComposerBanner.Icon>{item.icon}</ComposerBanner.Icon>
+          <ComposerBanner.Content>
+            <span ref={textRef} className={composerBannerTitleClassName}>
+              {item.title}
+            </span>
+            {item.description ? (
+              <span className={composerBannerDetailClassName}>{item.description}</span>
+            ) : null}
+          </ComposerBanner.Content>
+          {item.actions ? (
+            <ComposerBanner.Actions className="text-dim-foreground tabular-nums">
+              {item.actions}
+            </ComposerBanner.Actions>
           ) : null}
-        </ComposerBanner.Content>
-        {item.actions ? (
-          <ComposerBanner.Actions className="text-dim-foreground tabular-nums">
-            {item.actions}
-          </ComposerBanner.Actions>
-        ) : null}
-      </ComposerBanner.Row>
-    </ComposerBanner.Root>
+        </ComposerBanner.Row>
+        {item.details}
+      </ComposerBanner.Root>
+    </ThreadNowDisclosureContext>
   );
 }
 

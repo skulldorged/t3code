@@ -1,8 +1,11 @@
 import {
+  AuthSettingsWriteScope,
+  type EnvironmentId,
   type ProviderApprovalDecision,
   type ProviderApprovalOption,
   type RuntimeRequestId,
 } from "@t3tools/contracts";
+import { PROJECT_APPROVAL_LABEL } from "@t3tools/client-runtime/state/thread-requests";
 import { msg, useGT, useMessages } from "gt-react";
 import type { KeyboardEvent, ReactElement } from "react";
 import { ShieldIcon, TriangleAlertIcon } from "lucide-react";
@@ -12,8 +15,10 @@ import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { composerFloatingLayerProps } from "./composerEventScope";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import type { Unresolved } from "~/i18n/messages";
+import { useEnvironmentScope } from "../../state/session";
 
 interface ComposerPendingApprovalActionsProps {
+  environmentId: EnvironmentId;
   designLabels?: boolean;
   showShortcutHints?: boolean;
   requestId: RuntimeRequestId;
@@ -65,6 +70,7 @@ export function resolveApprovalPrimaryDecision<
 }
 
 export function ComposerPendingApprovalActions({
+  environmentId,
   designLabels = false,
   showShortcutHints = true,
   requestId,
@@ -78,6 +84,7 @@ export function ComposerPendingApprovalActions({
 }: ComposerPendingApprovalActionsProps) {
   const gt = useGT();
   const m = useMessages();
+  const canRememberApproval = useEnvironmentScope(environmentId, AuthSettingsWriteScope);
   // Provider options carry server-authored labels; only the built-in defaults are translated.
   const defaultOptions = providerOptions === undefined;
   const options: ReadonlyArray<ProviderApprovalOption> =
@@ -94,7 +101,8 @@ export function ComposerPendingApprovalActions({
       option !== decline &&
       option !== primary &&
       option !== sessionOption &&
-      option.decision !== primary?.decision,
+      option.decision !== primary?.decision &&
+      (option.scope !== "project" || canRememberApproval),
   );
   const disabled = permissionDisabled || isResponding || !canRespond;
   const allowDecision =
@@ -163,7 +171,7 @@ export function ComposerPendingApprovalActions({
                 <MenuOption
                   key={option.decision}
                   option={option}
-                  label={option.label}
+                  label={option.scope === "project" ? m(PROJECT_APPROVAL_LABEL) : option.label}
                   disabled={disabled}
                   onSelect={() => void onRespondToApproval(requestId, option.decision)}
                 />

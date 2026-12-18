@@ -30,6 +30,7 @@ export function TimelineChildApprovalCard({
   const { approval } = entry;
   return (
     <TimelineApprovalCard
+      environmentId={entry.thread.environmentId}
       approval={approval}
       title={gt`Approval needed from ${{ title: entry.title }}`}
       ariaLabel={gt`Approval from ${{ title: entry.title }}`}

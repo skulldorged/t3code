@@ -8,7 +8,6 @@ import {
   type ThreadRepositorySection,
   type ThreadRepositorySections as RepositorySections,
 } from "@t3tools/client-runtime/state/thread-repositories";
-import { formatDiffCount } from "@t3tools/client-runtime/diff-count";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -22,10 +21,9 @@ import type {
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { FolderGitIcon, PinOffIcon, PlusIcon } from "lucide-react";
-import { msg, T, useGT } from "gt-react";
+import { useMessages, msg, T, useGT } from "gt-react";
 import { memo, useRef, useState } from "react";
 
-import { m } from "~/i18n/messages";
 import { textDirection } from "~/textDirection";
 import { useQuietThreadProjection } from "~/state/entities";
 import { filesystemEnvironment, useFilesystemReadAccess } from "~/state/filesystem";
@@ -38,6 +36,7 @@ import { GitActionsControl } from "../GitActionsControl";
 import { Menu, MenuItem, MenuItemLabel, MenuPopup, MenuTrigger } from "../ui/menu";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+import { useDiffTotalFormat } from "./DiffStatLabel";
 import { ThreadDetailsControl, ThreadDetailsMoreButton } from "./ThreadDetailsControl";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import {
@@ -92,6 +91,7 @@ const RepositorySection = memo(function RepositorySection(props: {
   const ignoreNextRowClickRef = useRef(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const gt = useGT();
+  const formatDiffTotal = useDiffTotalFormat();
 
   const subtitle =
     summary === null
@@ -170,14 +170,14 @@ const RepositorySection = memo(function RepositorySection(props: {
                       summary.insertions > 0 ? "text-diff-addition" : "text-muted-foreground"
                     }
                   >
-                    +{formatDiffCount(summary.insertions)}
+                    +{formatDiffTotal(summary.insertions)}
                   </span>
                   <span
                     className={
                       summary.deletions > 0 ? "text-diff-deletion" : "text-muted-foreground"
                     }
                   >
-                    -{formatDiffCount(summary.deletions)}
+                    -{formatDiffTotal(summary.deletions)}
                   </span>
                 </span>
               ) : null}
@@ -283,6 +283,7 @@ function OtherRepositoryItems(props: {
  * the worktrees in its task folder. Folded sections are not rendered, so they hold no subscription.
  */
 export function ThreadRepositorySections(props: ThreadRepositorySectionsProps) {
+  const m = useMessages();
   const threadRef: ScopedThreadRef = {
     environmentId: props.environmentId,
     threadId: props.threadId,

@@ -6,6 +6,7 @@ import { T, useGT, useMessages, plural, part } from "gt-react";
 import { CaseSensitiveIcon, RegexIcon, WholeWordIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
+import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { useActiveProjectTarget, type ActiveProjectTarget } from "~/hooks/useActiveProjectTarget";
 import { useRenderedAppearance, useTheme } from "~/hooks/useTheme";
 import { cn } from "~/lib/utils";
@@ -113,6 +114,7 @@ function OpenContentSearchDialog(props: {
 }) {
   const { target } = props;
   const gt = useGT();
+  const formatCount = new Intl.NumberFormat(useFormattingLocale()).format;
   const messages = useMessages();
   const { resolvedTheme } = useTheme();
   const renderedAppearance = useRenderedAppearance();
@@ -184,21 +186,21 @@ function OpenContentSearchDialog(props: {
         ? gt`${plural(
             { fileCount },
             {
-              one: part`${{ results: matches.length.toLocaleString() }}+ results in ${{ files: fileCount.toLocaleString() }} file`,
-              other: part`${{ results: matches.length.toLocaleString() }}+ results in ${{ files: fileCount.toLocaleString() }} files`,
+              one: part`${{ results: formatCount(matches.length) }}+ results in ${{ files: formatCount(fileCount) }} file`,
+              other: part`${{ results: formatCount(matches.length) }}+ results in ${{ files: formatCount(fileCount) }} files`,
             },
           )}`
         : gt`${plural(
             { resultCount: matches.length },
             {
-              one: part`${{ results: matches.length.toLocaleString() }} result`,
-              other: part`${{ results: matches.length.toLocaleString() }} results`,
+              one: part`${{ results: formatCount(matches.length) }} result`,
+              other: part`${{ results: formatCount(matches.length) }} results`,
             },
           )} in ${plural(
             { fileCount },
             {
-              one: part`${{ files: fileCount.toLocaleString() }} file`,
-              other: part`${{ files: fileCount.toLocaleString() }} files`,
+              one: part`${{ files: formatCount(fileCount) }} file`,
+              other: part`${{ files: formatCount(fileCount) }} files`,
             },
           )}`
       : null;
@@ -278,7 +280,10 @@ function OpenContentSearchDialog(props: {
       value={query}
     >
       {showSearchStatus ? (
-        <div className="flex h-9 shrink-0 items-center border-b border-divider px-3 text-meta text-dim-foreground">
+        <div
+          aria-live="polite"
+          className="flex h-9 shrink-0 items-center border-b border-divider px-3 text-meta text-dim-foreground"
+        >
           {search.isPending ? (
             <span className="flex items-center gap-2">
               <Spinner size="sm" /> <T>Searching…</T>

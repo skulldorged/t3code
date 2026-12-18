@@ -1,4 +1,4 @@
-import { msg, useGT, useMessages } from "gt-react";
+import { mSource, msg, useGT, useMessages } from "gt-react";
 import {
   legacyThreadPullRequestKey,
   threadPullRequestKeyOf,
@@ -46,7 +46,7 @@ import {
 } from "~/state/pullRequests";
 import { useEnvironmentQuery } from "~/state/query";
 import { useComposerPathSearch, useDebouncedValue, useThreadSearch } from "~/state/queries";
-import { m, type MessageResolver } from "~/i18n/messages";
+import type { MessageResolver } from "~/i18n/messages";
 import {
   matchesPullRequestQuery,
   rankPullRequestMatches,
@@ -64,20 +64,26 @@ import { retainPendingComposerMenuItems } from "./composerMenuResults";
 
 const COMPOSER_PULL_REQUEST_LIST_LIMIT = 99;
 const COMPOSER_PULL_REQUEST_RESULT_LIMIT = 12;
+// React Compiler will not cache `items` around inline gt`` calls, which re-rendered every row per keypress.
+const MODEL_COMMAND_DESCRIPTION = msg("Switch response model for this thread");
+const SIDE_COMMAND_DESCRIPTION = msg("Ask a side question in a new side chat");
+const BTW_COMMAND_DESCRIPTION = msg("Same as /side");
+const CLEAR_COMMAND_DESCRIPTION = msg("Start a fresh session; earlier messages stay visible");
+const THREAD_DESCRIPTION = msg("Thread");
 const EMPTY_PULL_REQUEST_LIST_TARGETS: ReadonlyArray<EnvironmentQueryTarget<PullRequestListInput>> =
   [];
 
 /** Describes thread matches during render without retaining the composer's render scope. */
 function makeComposerThreadDescription(
   projects: ReturnType<typeof useProjects>,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ) {
   return (shell: ReturnType<typeof useVisibleThreadShells>[number]) => {
     const project = projects.find(
       (candidate) =>
         candidate.environmentId === shell.environmentId && candidate.id === shell.projectId,
     );
-    return project?.title ?? resolve(msg("Thread"));
+    return project?.title ?? resolve(THREAD_DESCRIPTION);
   };
 }
 
@@ -160,10 +166,6 @@ export function useComposerMenuItems({
   const environmentIdentities = useEnvironmentIdentities();
   const environmentMachines = useEnvironmentMachines();
   const offersMachines = useAtomValue(offersLinkedEnvironmentsAtom(environmentId));
-  const mentionableEnvironments = environmentIdentities.map((identity) => ({
-    ...identity,
-    machine: environmentMachines.get(identity.environmentId) ?? ("server" as const),
-  }));
   const environmentProjects = useProjects();
   // Thread rows show project and age, like the sidebar.
   const describeComposerThread = makeComposerThreadDescription(environmentProjects, messages);
@@ -174,7 +176,7 @@ export function useComposerMenuItems({
     );
     return {
       ...item,
-      description: shell ? describeComposerThread(shell) : gt`Thread`,
+      description: shell ? describeComposerThread(shell) : messages(THREAD_DESCRIPTION),
       environmentLabel:
         item.thread.environmentId === environmentId
           ? undefined
@@ -249,6 +251,11 @@ export function useComposerMenuItems({
       ? []
       : composerPullRequestsFromLinks(threadPullRequests ?? [], pullRequestProjectId);
 
+  const mentionableEnvironments = environmentIdentities.map((identity) => ({
+    ...identity,
+    machine: environmentMachines.get(identity.environmentId) ?? ("server" as const),
+  }));
+
   const items = ((): ComposerCommandItem[] => {
     if (!composerTrigger) return [];
     if (composerTrigger.kind === "path") {
@@ -311,7 +318,7 @@ export function useComposerMenuItems({
           type: "slash-command",
           command: "model",
           label: "/model",
-          description: gt`Switch response model for this thread`,
+          description: messages(MODEL_COMMAND_DESCRIPTION),
         },
         ...(sideChatAvailable
           ? ([
@@ -320,14 +327,14 @@ export function useComposerMenuItems({
                 type: "slash-command",
                 command: "side",
                 label: "/side",
-                description: sideChatDisabledReason ?? gt`Ask a side question in a new side chat`,
+                description: sideChatDisabledReason ?? messages(SIDE_COMMAND_DESCRIPTION),
               },
               {
                 id: "slash:btw",
                 type: "slash-command",
                 command: "btw",
                 label: "/btw",
-                description: sideChatDisabledReason ?? gt`Same as /side`,
+                description: sideChatDisabledReason ?? messages(BTW_COMMAND_DESCRIPTION),
               },
             ] as const)
           : []),
@@ -338,7 +345,7 @@ export function useComposerMenuItems({
                 type: "slash-command",
                 command: "clear",
                 label: "/clear",
-                description: gt`Start a fresh session; earlier messages stay visible`,
+                description: messages(CLEAR_COMMAND_DESCRIPTION),
               },
             ] as const)
           : []),

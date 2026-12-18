@@ -1,10 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import {
-  type EnvironmentId,
-  type HostPressureLevel,
-  type HostResourcesSnapshot,
-  worstHostPressureLevel,
-} from "@t3tools/contracts";
+import type { EnvironmentId, HostPressureLevel, HostResourcesSnapshot } from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { useGT, plural, part } from "gt-react";
 import { CpuIcon, HardDriveIcon, MemoryStickIcon } from "lucide-react";
@@ -187,11 +182,9 @@ export function ThreadDetailsMachineLoad({
   const snapshot = sample;
   const usedMemory = snapshot.totalMemoryBytes - snapshot.availableMemoryBytes;
   const storage = summarizeHostStorage(snapshot);
-  // CPU and storage stalls both slow work down, so the CPU row carries the worse of the two.
-  const cpuTone =
-    pressure === undefined
-      ? null
-      : toneOf(worstHostPressureLevel({ ...pressure, memory: "none", disk: "none" }));
+  const cpuTone = toneOf(pressure?.cpu);
+  const ioTone = toneOf(pressure?.io);
+  const ioDetail = gt`Some tasks are waiting for disk reads or writes.`;
   return (
     <ThreadDetailsSection title={gt`Machine load`} variant="usage">
       {/* One grid, so the meters share a column and every value ends on the same edge. */}
@@ -215,7 +208,7 @@ export function ThreadDetailsMachineLoad({
                     other: part`${{ count: snapshot.cpuCount }} CPUs`,
                   },
                 )}`
-              : gt`Work waits for a free CPU or for the disk, so agents run slowly.`
+              : gt`Some tasks are waiting for a free CPU.`
           }
         />
         <LoadRow
@@ -250,6 +243,20 @@ export function ThreadDetailsMachineLoad({
                 pressureFreeBytes={pressure?.diskFreeBytes}
               />
             }
+          />
+        ) : null}
+        {ioTone !== null ? (
+          <LoadRow
+            label={gt({ context: "machine load row label" })`Disk I/O`}
+            icon={<HardDriveIcon className="size-4 shrink-0" aria-hidden />}
+            fill={null}
+            tone={ioTone}
+            value={
+              ioTone === "destructive"
+                ? gt({ context: "disk I/O wait time" })`High wait time`
+                : gt({ context: "disk I/O wait time" })`Elevated wait time`
+            }
+            tooltip={ioDetail}
           />
         ) : null}
       </div>

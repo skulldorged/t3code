@@ -1,6 +1,6 @@
-import { T, msg, useGT, useMessages } from "gt-react";
+import { mSource, useMessages, T, msg, useGT } from "gt-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { m, type MessageResolver } from "~/i18n/messages";
+import type { MessageResolver } from "~/i18n/messages";
 import {
   type OrchestrationV2LimitRecovery,
   type OrchestrationV2LimitRecoveryUpdate,
@@ -45,7 +45,7 @@ function isAutoResumeScheduled({ runId, resetAt, recovery }: RecoveryProps): boo
   return Boolean(recovery?.runId === runId && recovery.resetAt === resetAt && recovery.autoResume);
 }
 
-function formatTimeUntil(ms: number, resolve: MessageResolver = m): string {
+function formatTimeUntil(ms: number, resolve: MessageResolver = mSource): string {
   const minutes = Math.max(1, Math.ceil(ms / 60_000));
   const hours = Math.floor(minutes / 60);
   return hours > 0
@@ -99,8 +99,10 @@ function limitRecoveryScheduleState(
 
 export function useUsageLimitRecoveryBannerItem(
   props: RecoveryProps | null,
-  resolve: MessageResolver = m,
+  providedResolve?: MessageResolver,
 ): ComposerBannerStackItem | null {
+  const currentMessages = useMessages();
+  const resolve = providedResolve ?? currentMessages;
   const displayAt = props === null ? null : limitRecoveryScheduleState(props).displayAt;
   const resetPassed = useDeadlinePassed(props === null ? null : parseEpochMs(props.resetAt));
   const displayPassed = useDeadlinePassed(parseEpochMs(displayAt));
@@ -110,7 +112,7 @@ export function useUsageLimitRecoveryBannerItem(
 
 function usageLimitRecoveryBannerItem(
   props: RecoveryProps,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): ComposerBannerStackItem {
   const { runId, errorCode, resetAt, timestampFormat } = props;
   const { canSchedule, resumes, displayAt } = limitRecoveryScheduleState(props);
@@ -198,8 +200,10 @@ function usageLimitRecoveryBannerItem(
 
 function RecoveryActions(props: RecoveryProps) {
   const { runId, resetAt, recovery, snoozedUntil, onChange } = props;
+  const m = useMessages();
   const gt = useGT();
-  const [pending, setPending] = useState(false);
+  const [pendingAction, setPendingAction] = useState<"resume" | "snooze" | null>(null);
+  const pending = pendingAction !== null;
 
   const scheduled = isAutoResumeScheduled(props);
   // The server leaves snoozedUntil in place after the timer wakes the thread,
@@ -219,7 +223,7 @@ function RecoveryActions(props: RecoveryProps) {
       deadlineStore(Date.parse(resetAt)).refresh();
       return;
     }
-    setPending(true);
+    setPendingAction(action);
     try {
       await onChange({
         runId,
@@ -236,7 +240,7 @@ function RecoveryActions(props: RecoveryProps) {
         description: thrownErrorMessage(cause, m) ?? m(msg("An error occurred.")),
       });
     }
-    setPending(false);
+    setPendingAction(null);
   }
   // Inline errors would widen the actions column and crush the title.
   return (
@@ -249,7 +253,11 @@ function RecoveryActions(props: RecoveryProps) {
           disabled={pending || (!snoozed && resetPassed)}
           onClick={() => void toggle("snooze")}
         >
-          {pending ? gt`Saving...` : snoozed ? gt`Wake now` : gt`Snooze until reset`}
+          {pendingAction === "snooze"
+            ? gt`Saving...`
+            : snoozed
+              ? gt`Wake now`
+              : gt`Snooze until reset`}
         </Button>
       ) : null}
       <Button
@@ -258,7 +266,7 @@ function RecoveryActions(props: RecoveryProps) {
         disabled={pending}
         onClick={() => void toggle("resume")}
       >
-        {pending
+        {pendingAction === "resume"
           ? gt`Saving...`
           : scheduled
             ? gt`Cancel auto-resume`

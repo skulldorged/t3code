@@ -1,13 +1,18 @@
 import { useGT } from "gt-react";
+import { textDirection } from "~/textDirection";
+
 import { useVoiceTranscriptionDestination } from "../../speech/useEnvironmentSpeechInput";
 import {
   useRetainedVoiceInputSession,
   useVoiceInputSessionActivity,
   useVoiceInputSessionSnapshot,
   useVoiceOwnerPresented,
+  type VoiceInputSessionActivity,
 } from "../../speech/voiceInputSession";
 import { Button } from "../ui/button";
 import { ComposerSpeechButton } from "./ComposerSpeechButton";
+
+const selectLevel = (activity: VoiceInputSessionActivity) => activity.level;
 
 /**
  * Keeps the chosen destination's dictation alive across navigation and, while the draft it
@@ -15,14 +20,16 @@ import { ComposerSpeechButton } from "./ComposerSpeechButton";
  */
 export function GlobalVoiceInputIndicator({ hidden = false }: { hidden?: boolean }) {
   const gt = useGT();
-  const session = useRetainedVoiceInputSession(useVoiceTranscriptionDestination());
+  const { session } = useRetainedVoiceInputSession(useVoiceTranscriptionDestination());
   const { state, target } = useVoiceInputSessionSnapshot(session);
   const presented = useVoiceOwnerPresented(target?.ownerKey ?? null);
-  const { level } = useVoiceInputSessionActivity(
+  const level = useVoiceInputSessionActivity(
     hidden || presented ? null : session,
     target?.ownerKey ?? null,
+    selectLevel,
   );
   if (hidden || !session || !target || state.phase === "idle" || presented) return null;
+  const threadLabel = target.label ?? gt`Untitled thread`;
 
   return (
     <div className="pointer-events-none fixed inset-x-0 top-3 z-100 flex justify-center px-4">
@@ -35,10 +42,13 @@ export function GlobalVoiceInputIndicator({ hidden = false }: { hidden?: boolean
           onClick={() => target.open?.()}
           className="min-w-0 shrink"
         >
-          <span className="truncate">{target.label ?? gt`Untitled thread`}</span>
+          <span className="truncate" dir={textDirection(threadLabel)}>
+            {threadLabel}
+          </span>
         </Button>
         <ComposerSpeechButton
           state={state}
+          rawAudio={Boolean(target.attachRecording)}
           onStart={() => void session.start(target)}
           dictation={{
             level,

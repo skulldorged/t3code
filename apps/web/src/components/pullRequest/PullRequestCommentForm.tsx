@@ -1,10 +1,8 @@
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { useAtomCommand } from "~/state/use-atom-command";
 import type { EnvironmentId, PullRequestDetailView, PullRequestRef } from "@t3tools/contracts";
-import { msg, T, useGT, select } from "gt-react";
+import { getMessages, msg, T, useGT, select } from "gt-react";
 import type { RefObject } from "react";
-
-import { m } from "~/i18n/messages";
 
 import { pullRequestEnvironment } from "~/state/pullRequests";
 
@@ -71,7 +69,10 @@ export function PullRequestCommentForm({
     }
     const result = await postComment({ environmentId, input: { ...reference, body: text } });
     if (result._tag === "Failure") {
-      toastManager.add({ type: "error", title: m(msg("Could not post the comment")) });
+      toastManager.add({
+        type: "error",
+        title: (await getMessages())(msg("Could not post the comment")),
+      });
       return false;
     }
     onClose();
