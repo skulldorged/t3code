@@ -2,6 +2,7 @@ import type { IssueListEntry } from "@t3tools/contracts";
 import { T, useGT, useMessages, Var } from "gt-react";
 
 import { cn } from "~/lib/utils";
+import { textDirection } from "~/textDirection";
 import { formatRelativeTimeLabel } from "~/timestampFormat";
 
 import { PullRequestDetailTitleRow } from "../pullRequest/PullRequestDetailLayout";
@@ -44,7 +45,10 @@ export function IssueDetailGhost({ seed }: { seed?: IssueListEntry | null }) {
         {seed ? (
           <>
             <PullRequestDetailTitleRow>
-              <h1 className="min-w-0 flex-1 text-title leading-(--pr-title-leading) [--pr-title-leading:1.3] wrap-anywhere text-foreground [--type-title:0.9375rem]">
+              <h1
+                className="min-w-0 flex-1 text-title leading-(--pr-title-leading) [--pr-title-leading:1.3] wrap-anywhere text-foreground [--type-title:0.9375rem]"
+                dir={textDirection(seed.title)}
+              >
                 {seed.title}
               </h1>
             </PullRequestDetailTitleRow>
