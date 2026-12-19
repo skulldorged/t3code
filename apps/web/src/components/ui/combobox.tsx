@@ -7,6 +7,7 @@ import { Input } from "~/components/ui/input";
 import { MENU_ROW_TEXT_CLASS } from "./menu-row-text";
 import { ScrollArea } from "~/components/ui/scroll-area";
 import { RELAXED_PICKER_CLASS } from "./picker-styles";
+import { Spinner } from "~/components/ui/spinner";
 import { OpenPopupRegistration, PopupActionsProvider, usePopupActionsRef } from "./open-popups";
 import { usePortalContainer } from "./portal-container";
 
@@ -118,10 +119,12 @@ function ComboboxInput({
  * popover padding, like the sidebar search; the default is an underlined row.
  */
 function ComboboxSearchInput({
+  pending = false,
   separator = true,
   variant = "underline",
   ...props
 }: React.ComponentProps<typeof ComboboxInput> & {
+  pending?: boolean;
   separator?: boolean;
   variant?: "underline" | "inset";
 }) {
@@ -131,12 +134,14 @@ function ComboboxSearchInput({
         <div className="relative isolate flex h-7 items-center gap-2 rounded-control px-2.5 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:surface-well">
           <SearchIcon aria-hidden="true" className="size-[13px] shrink-0 text-dim-foreground" />
           <ComboboxInput
+            aria-label={props.placeholder}
             {...props}
             className="min-w-0 flex-1 [&_input]:h-6.5 [&_input]:px-0 [&_input]:font-sans [&_input]:leading-6.5"
             showTrigger={false}
             size="sm"
             unstyled
           />
+          {pending ? <Spinner size="sm" tone="muted" /> : null}
         </div>
       </label>
     );
@@ -157,11 +162,19 @@ function ComboboxSearchInput({
           // The wrapping label has no text, so without this the field has no accessible name.
           aria-label={props.placeholder}
           {...props}
-          className="flex w-full [&_input]:h-6.5 [&_input]:ps-5 [&_input]:font-sans [&_input]:leading-6.5"
+          className={cn(
+            "flex w-full [&_input]:h-6.5 [&_input]:ps-5 [&_input]:font-sans [&_input]:leading-6.5",
+            pending && "[&_input]:pe-5",
+          )}
           showTrigger={false}
           size="sm"
           unstyled
         />
+        {pending ? (
+          <span className="pointer-events-none absolute top-1.75 end-0 inline-flex">
+            <Spinner size="sm" tone="muted" />
+          </span>
+        ) : null}
       </div>
     </label>
   );
@@ -185,6 +198,7 @@ function ComboboxPopup({
   collisionAvoidance,
   anchor: anchorProp,
   spacing = "default",
+  maxHeight = "default",
   ...props
 }: ComboboxPrimitive.Popup.Props & {
   spacing?: "default" | "relaxed";
@@ -194,6 +208,7 @@ function ComboboxPopup({
   side?: ComboboxPrimitive.Positioner.Props["side"];
   anchor?: ComboboxPrimitive.Positioner.Props["anchor"];
   collisionAvoidance?: ComboboxPrimitive.Positioner.Props["collisionAvoidance"];
+  maxHeight?: "default" | "available";
 }) {
   const { chipsRef, multiple } = React.use(ComboboxContext);
   const anchor = anchorProp ?? (multiple ? chipsRef : undefined);
@@ -220,7 +235,12 @@ function ComboboxPopup({
         >
           <ComboboxPrimitive.Popup
             // Electron drag hit-testing ignores z-index; items over a drag region would swallow clicks.
-            className="flex min-w-0 max-h-[min(var(--available-height),23rem)] flex-1 flex-col overflow-hidden text-foreground [-webkit-app-region:no-drag]"
+            className={cn(
+              "flex min-w-0 flex-1 flex-col overflow-hidden text-foreground [-webkit-app-region:no-drag]",
+              maxHeight === "available"
+                ? "max-h-(--available-height)"
+                : "max-h-[min(var(--available-height),23rem)]",
+            )}
             data-slot="combobox-popup"
             {...props}
           >

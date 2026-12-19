@@ -3,7 +3,6 @@ import { useAtomValue } from "@effect/atom-react";
 import * as Option from "effect/Option";
 import { ChevronDownIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { textDirection } from "../../textDirection";
 import type {
   SourceControlDiscoveryResult,
   SourceControlProviderAuth,
@@ -351,14 +350,16 @@ function DiscoveryItemRow({
 }
 
 function SourceControlSectionSkeleton({
+  id,
   title,
   headerAction,
 }: {
+  readonly id?: string | undefined;
   readonly title: ReactNode;
   readonly headerAction?: ReactNode;
 }) {
   return (
-    <SettingsSection title={title} headerAction={headerAction}>
+    <SettingsSection id={id} title={title} headerAction={headerAction}>
       {SOURCE_CONTROL_SKELETON_ROWS.map((row) => (
         <div key={row} className="flex items-center gap-3 px-4 py-3">
           <Skeleton className="size-8" />
@@ -416,7 +417,7 @@ function EmptySourceControlDiscovery({
 export function SourceControlSettingsPanel() {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
-  const { scope, environment, connectedEnvironments } = useSettingsScope();
+  const { scope, environment, connectedEnvironments, configPending } = useSettingsScope();
 
   const environmentId =
     environment?.connection.phase === "connected" ? environment.environmentId : null;
@@ -544,7 +545,7 @@ export function SourceControlSettingsPanel() {
   return (
     <SettingsPageContainer className="max-w-[688px]">
       <ProjectDefaultsSettings category="source-control" />
-      {environmentId === null ? (
+      {environmentId === null && !configPending ? (
         <SettingsSection
           id={searchableSetting("source-control").id}
           title={gt`Source control providers`}
@@ -555,8 +556,12 @@ export function SourceControlSettingsPanel() {
             </T>
           </p>
         </SettingsSection>
-      ) : isInitialScanPending ? (
-        <SourceControlSectionSkeleton title={providersTitle} headerAction={scanButton} />
+      ) : environmentId === null || isInitialScanPending ? (
+        <SourceControlSectionSkeleton
+          id={environmentId === null ? searchableSetting("source-control").id : undefined}
+          title={providersTitle}
+          headerAction={environmentId === null ? undefined : scanButton}
+        />
       ) : hasDiscoveryItems ? (
         <>
           {hasVersionControlSystems ? (

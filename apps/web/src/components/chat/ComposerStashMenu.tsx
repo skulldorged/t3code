@@ -10,7 +10,7 @@ import type { MessageResolver } from "~/i18n/messages";
 import { isElementOfAnyWindow, useOwnerWindow } from "~/lib/ownerWindow";
 import { cn, isMacPlatform } from "~/lib/utils";
 import { useLayoutPaneFocusedRef } from "../../layout/layoutPaneContext";
-import { markdownProseDirection } from "~/textDirection";
+import { markdownProseDirection, type TextDirection } from "~/textDirection";
 import { Button } from "../ui/button";
 import { Kbd } from "../ui/kbd";
 import { type PromptStashEntry } from "../../promptStashStore";
@@ -59,20 +59,38 @@ function missingImageCount(entry: PromptStashEntry): number {
   return entry.droppedImageNames.length + (entry.unreadableImageNames?.length ?? 0);
 }
 
-function stashEntrySnippet(entry: PromptStashEntry, resolve: MessageResolver = mSource): string {
-  const trimmed = assistantCitationsToPlainText(
+/**
+ * The row shows a prompt on one line, but its direction is read before the line breaks go:
+ * a tilde fence is only a fence at the start of a line.
+ */
+export function stashEntrySnippet(
+  entry: PromptStashEntry,
+  resolve: MessageResolver = mSource,
+): { readonly text: string; readonly direction: TextDirection | undefined } {
+  const lines = assistantCitationsToPlainText(
     composerFileLinksToPlainText(
       replaceComposerContextReferences(entry.prompt, (reference) => reference.label),
     ),
   )
     .trim()
-    .replace(/\s+/g, " ");
-  if (trimmed.length > 0) {
-    if (trimmed.length <= SNIPPET_MAX_CHARS) return trimmed;
+    .replace(/\s+/g, (space) => (/[\r\n]/.test(space) ? "\n" : " "));
+  if (lines.length > 0) {
+    const trimmed = lines.replaceAll("\n", " ");
+    if (trimmed.length <= SNIPPET_MAX_CHARS) {
+      return { text: trimmed, direction: markdownProseDirection(lines, { flatten: true }) };
+    }
     const end =
       snippetGraphemes.segment(trimmed).containing(SNIPPET_MAX_CHARS)?.index ?? SNIPPET_MAX_CHARS;
-    return `${trimmed.slice(0, end).trimEnd()}…`;
+    return {
+      text: `${trimmed.slice(0, end).trimEnd()}…`,
+      direction: markdownProseDirection(lines.slice(0, end), { flatten: true }),
+    };
   }
+  const text = stashAttachmentSummary(entry, resolve);
+  return { text, direction: markdownProseDirection(text) };
+}
+
+function stashAttachmentSummary(entry: PromptStashEntry, resolve: MessageResolver): string {
   const imageCount =
     entry.attachments.length + missingImageCount(entry) + (entry.pendingImageCount ?? 0);
   const fileCount = entry.files?.length ?? 0;
@@ -307,7 +325,7 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
         ) : (
           entries.map((entry) => {
             const highlighted = highlightedEntry?.id === entry.id;
-            const snippet = stashEntrySnippet(entry, m);
+            const { text: snippet, direction } = stashEntrySnippet(entry, m);
             return (
               <li
                 key={entry.id}
@@ -337,7 +355,7 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
                     highlighted ? "text-strong-foreground" : "text-foreground",
                   )}
                   data-stash-restore={entry.id}
-                  dir={markdownProseDirection(snippet)}
+                  dir={direction}
                   aria-label={gt`Restore stashed prompt: ${{ snippet }}`}
                   onPointerDown={(event) => event.preventDefault()}
                   onClick={() => onRestore(entry)}

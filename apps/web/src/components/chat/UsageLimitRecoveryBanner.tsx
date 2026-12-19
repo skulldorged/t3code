@@ -29,6 +29,7 @@ type RecoveryProps = {
   runId: RunId;
   errorCode: string | null;
   resetAt: string | null;
+  isRetry: boolean;
   stoppedAt: string;
   settled: boolean;
   requestPending: boolean;
@@ -131,7 +132,9 @@ function usageLimitRecoveryBannerItem(
     ? formatUpcomingTimestamp(shownAt, timestampFormat, undefined, undefined, resolve)
     : null;
   const resetDescription =
-    resumesUpcoming && displayAt ? (
+    props.isRetry && displayPassed ? (
+      resolve(msg("Waiting to retry"))
+    ) : resumesUpcoming && displayAt ? (
       <ResetCountdown resetAt={displayAt} />
     ) : formattedTime !== null ? (
       resetPassed ? (
@@ -184,6 +187,9 @@ function usageLimitRecoveryBannerItem(
       : resetDescription,
     actions: (
       <>
+        {workspaceLimit && props.isRetry && resumes ? (
+          <span className="text-muted-foreground">{resetDescription}</span>
+        ) : null}
         {recoveryActions}
         {workspaceLimit ? (
           <Button size="xs" variant="ghost-muted" onClick={copyAdminRequest}>

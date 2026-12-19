@@ -7917,6 +7917,7 @@
   "90ed733a01d81862": ["Keine aktiven Threads in ", ["project"]],
   "88ebc386a522f422": "Noch keine Threads in diesen Projekten",
   "cbe7b2d6bc34a814": ["Noch keine Threads in ", ["project"]],
+  "0c5380ae74c80dff": "No threads in the selected environments",
   "9d9449dceadb1b2c": [
     [
       "count",
@@ -9895,7 +9896,6 @@
   "1b701d046029f013": "Datei kann nicht im Browser geöffnet werden",
   "e302f2ff8b95e12b": "Relativer Pfad konnte nicht kopiert werden",
   "62464c2e857ca14f": "Vollständiger Pfad konnte nicht kopiert werden",
-  "b0f0eb1ac68d5dc8": "Zwischenablage-API nicht verfügbar.",
   "c0da2587fc795ced": "Medienvorschau",
   "ca22903258f8a238": "Im integrierten Browser öffnen",
   "46377bad527326ed": "Herunterladen",
@@ -17970,7 +17970,6 @@
     ", um seine Geheimnisanbieter zu verwalten."
   ],
   "13d4f258e93f1dc1": "Verbinde eine Umgebung, um die Geheimnisanbieter zu verwalten, aus denen ihre Anbietervariablen lesen.",
-  "88466f5a03be2419": "Umgebungsweite Einstellung. Wähle eine Umgebung, um sie zu ändern.",
   "086f5a6d6476d383": [
     {
       "i": 1,
@@ -19894,7 +19893,6 @@
   "e84e6c201ab89df1": "Auf übernommenen Wert zurücksetzen",
   "ee3a7b625ec7399d": "Dieser Verbindung fehlt die Berechtigung, Einstellungen in der primären Umgebung zu ändern.",
   "68449937bfdab97c": "Verbinde die ausgewählte Umgebung erneut, um diese Einstellung zu ändern.",
-  "2e31de228d8d4aa6": "Umgebungsweite Einstellung. Wähle eine Umgebung, um sie zu ändern.",
   "ef28651b439c7ef2": "Auf diesem Gerät gespeichert. Wähle „Alle Projekte“, um sie zu ändern.",
   "4bec371d2bc40155": "Unterschiedlich in den ausgewählten Umgebungen",
   "3e5dfaef8d5cc08a": "Für dieses Projekt überschrieben",
@@ -24667,17 +24665,6 @@
     }
   ],
   "f6aca7780a7a1515": "Lass Geräte in deinem Netzwerk oder Tailnet eine Verbindung herstellen.",
-  "f2e31b68fd7bdbea": "Autorisierte Clients werden geladen…",
-  "98d1f8fe8580921e": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " autorisierter Client"],
-        "other": [["count"], " autorisierte Clients"]
-      }
-    ]
-  ],
   "831751063bfb6173": "Verwalte Kopplungslinks und Client-Zugriff.",
   "671cc4b07899357b": "Verwalten",
   "d4afd03985c16519": "Kopplung",
@@ -25331,7 +25318,6 @@
       }
     ]
   ],
-  "ba08d524195b4157": "Einstellungen für die ganze Umgebung. Wähle eine Umgebung, um sie zu ändern.",
   "c68cec0232ee1b47": "Layout",
   "95fd133f19ea3f49": "festplatte speicher automatisch löschen gelöschte archivierte threads alte inaktive gemergte erledigte unveränderte worktrees aufbewahrung tage projekt erben aus benutzerdefiniert lokale änderungen behalten branches thread-verlauf commits standard-branch",
   "59ee46f7a17d7662": "festplatte speicher alte browser-artefakte löschen screenshots aufnahmen rotierte logs bereinigung aufbewahrung traces tage aufnahme links",
@@ -25437,5 +25423,47 @@
     ]
   ],
   "58f04cd10c2f65f4": "Nicht gespeichert",
-  "28262f82d9fb00e6": "the run waits for you"
+  "28262f82d9fb00e6": "the run waits for you",
+  "b4761d662bed1fc9": "Ab der letzten Antwort kann kein Fork erstellt werden.",
+  "9934be8a15d616f3": [["amount"], " (teilweise)"],
+  "2f138fe15b316411": "Summen werden geladen",
+  "055d31a92a3431ab": [["projects"], " · ", ["environments"]],
+  "7bac7ac07f4f49f6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Thread loslösen?"],
+        "other": [["count"], " Threads loslösen?"]
+      }
+    ]
+  ],
+  "d6c1accd646153b4": "Dadurch werden diese Threads aus deinem Bereich „Angeheftet“ entfernt.",
+  "08e4f118ba567126": "Warten auf den nächsten Versuch",
+  "18617c48ad63b6fb": "Ab der letzten Antwort forken",
+  "fd0322cdd77dacec": "Dateidownload wird vorbereitet…",
+  "760cd2da38226a41": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Client"],
+        "other": [["count"], " Clients"]
+      }
+    ]
+  ],
+  "a90dd420b1880cc9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Kopplungslink"],
+        "other": [["count"], " Kopplungslinks"]
+      }
+    ]
+  ],
+  "7baeba88b961ec4c": "Umgebungsweite Einstellung. Wähle „Alle Projekte“, um sie zu ändern.",
+  "613ad09677b05c45": "Umgebungsweite Einstellung. Wähle „Alle Projekte“, um sie zu ändern.",
+  "6cecf6b05caea42f": "Keine Umgebungen",
+  "6595ad358d877e28": "Umgebungen filtern"
 }

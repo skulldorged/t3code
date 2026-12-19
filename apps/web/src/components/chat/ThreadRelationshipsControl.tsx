@@ -79,11 +79,12 @@ import {
   useReopenedRemoteTasks,
   useHiddenThreadKeys,
   useAnyEnvironmentHiding,
+  useThreadHasSubagents,
 } from "../../state/entities";
 import {
   useEnvironment,
   useEnvironmentMachines,
-  useEnvironmentProviders,
+  useEnvironmentProvidersIgnoringCheckedAt,
 } from "../../state/environments";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { serverEnvironment } from "../../state/server";
@@ -597,9 +598,10 @@ function useThreadLineage(props: {
   const m = useMessages();
   const ref = scopeThreadRef(props.environmentId, props.threadId);
   const projection = useQuietThreadProjection(ref)?.projection ?? null;
-  const providersByEnvironment = useEnvironmentProviders();
+  const providersByEnvironment = useEnvironmentProvidersIgnoringCheckedAt();
   const settings = useAtomValue(serverEnvironment.settingsValueAtom(props.environmentId));
   const relationshipShells = useThreadRelationshipShells(ref);
+  const threadHasSubagents = useThreadHasSubagents(ref);
   const hiddenKeys = useHiddenThreadKeys();
   const hidingAnywhere = useAnyEnvironmentHiding();
   const allProjects = useProjects();
@@ -849,12 +851,9 @@ function useThreadLineage(props: {
     ).length ?? 0;
 
   const hasProjectionSubagents = partitionProjectionSubagents(projection).eligible.length > 0;
+  // Previous rows include archived children, which the Subagents panel leaves out.
   const hasSubagents =
-    active.length > 0 ||
-    previous.length > 0 ||
-    remoteActive.length > 0 ||
-    remotePrevious.length > 0 ||
-    hasProjectionSubagents;
+    subagentsOpen || active.length > 0 || remoteActive.length > 0 || threadHasSubagents;
   // Idle children can be omitted from the shell; opening one loads its own detail.
   // A child opens as a ghost tab beside this thread's tab; the parent opens as any thread does.
   const openThread = (threadId: ThreadId) => {

@@ -7900,6 +7900,7 @@
   "90ed733a01d81862": ["Aucun fil actif dans ", ["project"]],
   "88ebc386a522f422": "Pas encore de fil dans ces projets",
   "cbe7b2d6bc34a814": ["Pas encore de fil dans ", ["project"]],
+  "0c5380ae74c80dff": "No threads in the selected environments",
   "9d9449dceadb1b2c": [
     [
       "count",
@@ -9877,7 +9878,6 @@
   "1b701d046029f013": "Impossible d’ouvrir le fichier dans le navigateur",
   "e302f2ff8b95e12b": "Échec de la copie du chemin relatif",
   "62464c2e857ca14f": "Échec de la copie du chemin complet",
-  "b0f0eb1ac68d5dc8": "API Presse-papiers indisponible.",
   "c0da2587fc795ced": "Aperçu du média",
   "ca22903258f8a238": "Ouvrir dans le navigateur intégré",
   "46377bad527326ed": "Télécharger",
@@ -17985,7 +17985,6 @@
     " pour gérer ses fournisseurs de secrets."
   ],
   "13d4f258e93f1dc1": "Connectez un environnement pour gérer les fournisseurs de secrets lus par ses variables de fournisseur.",
-  "88466f5a03be2419": "Paramètre propre à l’environnement. Sélectionnez un environnement pour le modifier.",
   "086f5a6d6476d383": [
     "Supprimer ",
     {
@@ -19918,7 +19917,6 @@
   "e84e6c201ab89df1": "Revenir à la valeur héritée",
   "ee3a7b625ec7399d": "Cette connexion n’est pas autorisée à modifier les paramètres de l’environnement principal.",
   "68449937bfdab97c": "Reconnectez l’environnement sélectionné pour modifier ce paramètre.",
-  "2e31de228d8d4aa6": "Paramètre propre à l’environnement. Sélectionnez un environnement pour le modifier.",
   "ef28651b439c7ef2": "Enregistré sur cet appareil. Sélectionnez Tous les projets pour le modifier.",
   "4bec371d2bc40155": "Varie selon les environnements sélectionnés",
   "3e5dfaef8d5cc08a": "Remplacé pour ce projet",
@@ -24693,17 +24691,6 @@
     }
   ],
   "f6aca7780a7a1515": "Autorisez les appareils de votre réseau ou de votre tailnet à se connecter.",
-  "f2e31b68fd7bdbea": "Chargement des clients autorisés…",
-  "98d1f8fe8580921e": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " client autorisé"],
-        "other": [["count"], " clients autorisés"]
-      }
-    ]
-  ],
   "831751063bfb6173": "Gérez les liens d’appairage et l’accès des clients.",
   "671cc4b07899357b": "Gérer",
   "d4afd03985c16519": "Appairage",
@@ -25354,7 +25341,6 @@
       }
     ]
   ],
-  "ba08d524195b4157": "Paramètres à l’échelle de l’environnement. Sélectionnez un environnement pour les modifier.",
   "c68cec0232ee1b47": "Disposition",
   "95fd133f19ea3f49": "disque stockage suppression automatique supprimer fils archivés anciens inactifs fusionnés clos inchangés worktrees rétention jours projet hériter désactivé personnalisé modifications locales conservées branches historique du fil commits branche par défaut",
   "59ee46f7a17d7662": "disque stockage supprimer anciens artefacts du navigateur captures d’écran captures journaux archivés nettoyage rétention enregistrements traces jours liens de capture",
@@ -25460,5 +25446,47 @@
     ]
   ],
   "58f04cd10c2f65f4": "Non enregistré",
-  "28262f82d9fb00e6": "the run waits for you"
+  "28262f82d9fb00e6": "the run waits for you",
+  "b4761d662bed1fc9": "Impossible de créer un fork depuis la dernière réponse.",
+  "9934be8a15d616f3": [["amount"], " (partiel)"],
+  "2f138fe15b316411": "Chargement des totaux",
+  "055d31a92a3431ab": [["projects"], " · ", ["environments"]],
+  "7bac7ac07f4f49f6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Désépingler ", ["count"], " fil ?"],
+        "other": ["Désépingler ", ["count"], " fils ?"]
+      }
+    ]
+  ],
+  "d6c1accd646153b4": "Ces fils seront retirés de votre section des épinglés.",
+  "08e4f118ba567126": "En attente d’une nouvelle tentative",
+  "18617c48ad63b6fb": "Créer un fork depuis la dernière réponse",
+  "fd0322cdd77dacec": "Préparation du téléchargement du fichier…",
+  "760cd2da38226a41": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " client"],
+        "other": [["count"], " clients"]
+      }
+    ]
+  ],
+  "a90dd420b1880cc9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " lien d’appairage"],
+        "other": [["count"], " liens d’appairage"]
+      }
+    ]
+  ],
+  "7baeba88b961ec4c": "Paramètre propre à l’environnement. Sélectionnez Tous les projets pour le modifier.",
+  "613ad09677b05c45": "Paramètre propre à l’environnement. Sélectionnez Tous les projets pour le modifier.",
+  "6cecf6b05caea42f": "Aucun environnement",
+  "6595ad358d877e28": "Filtrer les environnements"
 }

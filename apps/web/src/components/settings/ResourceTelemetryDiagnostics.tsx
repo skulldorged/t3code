@@ -754,7 +754,7 @@ function ProcessTable({
 function HistoryProcessTable({
   processes,
 }: {
-  processes: ReadonlyArray<ResourceTelemetryProcessSummary>;
+  processes: ReadonlyArray<ResourceTelemetryProcessSummary> | null;
 }) {
   const messages = useMessages();
   const gt = useGT();
@@ -794,14 +794,14 @@ function HistoryProcessTable({
             </tr>
           </thead>
           <tbody className="divide-y divide-divider">
-            {processes.length === 0 ? (
+            {processes !== null && processes.length === 0 ? (
               <tr>
                 <td colSpan={5} className="px-4 py-5 text-meta text-muted-foreground sm:px-5">
                   <T>No retained process samples in this window.</T>
                 </td>
               </tr>
             ) : null}
-            {processes.map((process) => (
+            {processes?.map((process) => (
               <tr key={processIdentityKey(process)} className="hover:surface-ghost-hover">
                 <td className="px-4 py-2 align-middle sm:pl-5">
                   <SharedTooltipTrigger
@@ -861,7 +861,11 @@ function HistoryProcessTable({
   );
 }
 
-function AttributionTable({ entries }: { entries: ReadonlyArray<ResourceAttributionEntry> }) {
+function AttributionTable({
+  entries,
+}: {
+  entries: ReadonlyArray<ResourceAttributionEntry> | null;
+}) {
   return (
     <div className="border-t border-divider">
       <table className="w-full table-fixed text-left text-meta">
@@ -892,14 +896,14 @@ function AttributionTable({ entries }: { entries: ReadonlyArray<ResourceAttribut
           </tr>
         </thead>
         <tbody className="divide-y divide-divider">
-          {entries.length === 0 ? (
+          {entries !== null && entries.length === 0 ? (
             <tr>
               <td colSpan={5} className="px-4 py-5 text-meta text-muted-foreground sm:px-5">
                 <T>No instrumented application I/O has been recorded yet.</T>
               </td>
             </tr>
           ) : null}
-          {entries.map((entry) => (
+          {entries?.map((entry) => (
             <tr key={`${entry.component}:${entry.operation}`} className="hover:surface-ghost-hover">
               <td className="px-4 py-2 align-middle sm:pl-5">
                 <div className="truncate text-label text-strong-foreground">{entry.operation}</div>
@@ -977,7 +981,7 @@ function ResourceTelemetryDiagnosticsBody({
       : null;
   const measured = nativeUnavailableReason === null ? snapshot?.groups.allT3 : undefined;
   const pendingValue = nativeUnavailableReason === null ? "..." : "-";
-  const historyProcesses = history.data?.topProcesses ?? [];
+  const historyProcesses = history.data?.topProcesses ?? null;
 
   const signalProcess = async (process: ResourceTelemetryProcess, signal: ServerProcessSignal) => {
     const targetEnvironmentId = environmentId;
@@ -1473,12 +1477,12 @@ function ResourceTelemetryDiagnosticsBody({
         }
       >
         <div className="overflow-hidden">
-          {historyProcesses.length === 0 && nativeUnavailableReason ? (
+          {historyProcesses?.length === 0 && nativeUnavailableReason ? (
             <UnavailableRows />
           ) : (
             <>
               {history.error ? <UnavailableNote>{history.error}</UnavailableNote> : null}
-              {historyProcesses.length > 0 ? (
+              {historyProcesses !== null && historyProcesses.length > 0 ? (
                 <ResourceHistoryChart buckets={history.data?.buckets ?? []} />
               ) : null}
               <HistoryProcessTable processes={historyProcesses} />
@@ -1529,7 +1533,7 @@ function ResourceTelemetryDiagnosticsBody({
               specific persistence and logging paths.
             </T>
           </div>
-          <AttributionTable entries={snapshot?.attribution.entries ?? []} />
+          <AttributionTable entries={snapshot?.attribution.entries ?? null} />
         </div>
       </SettingsSection>
     </>

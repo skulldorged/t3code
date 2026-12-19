@@ -578,7 +578,7 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
   const activity = (
     <LiveActivityRow
       label={providerStartingLabel ?? row.label ?? liveAnswerPreview ?? gt`Thinking`}
-      iconName="brain"
+      iconName={row.label === undefined ? "brain" : "bot"}
       iconNode={
         providerStarting === null ? undefined : (
           <ProviderStartingIcon
@@ -1127,7 +1127,7 @@ const WorkingWindowItemView = memo(function WorkingWindowItemView({
     if (entry.itemType === "approval_request" || entry.itemType === "user_input_request") {
       return <WorkingRequestRow entry={entry} />;
     }
-    const label = liveWorkEntryLabel(entry, ctx.workspaceRoot, true);
+    const label = liveWorkEntryLabel(entry, ctx.workspaceRoot, true, m, ctx.windowsHost);
     return (
       <LiveActivityRow
         label={

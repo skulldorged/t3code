@@ -19,6 +19,7 @@ import {
   BoxIcon,
   CornerDownLeftIcon,
   EraserIcon,
+  GitForkIcon,
   MessageCircleQuestionIcon,
   MessagesSquareIcon,
   SearchXIcon,
@@ -204,6 +205,7 @@ export function groupComposerCommandItems(
 const SLASH_COMMAND_ICONS: Record<ComposerSlashCommand, LucideIcon> = {
   model: BoxIcon,
   clear: EraserIcon,
+  fork: GitForkIcon,
   side: MessageCircleQuestionIcon,
   btw: MessageCircleQuestionIcon,
 };

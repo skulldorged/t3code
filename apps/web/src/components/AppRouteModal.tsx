@@ -50,8 +50,8 @@ export function AppRouteModal({
       (document.activeElement instanceof HTMLElement ? document.activeElement : null),
   );
   // Clear the native window controls (macOS traffic lights, the Windows and Linux caption
-  // buttons). Below sm the modal fills the window and leaves that strip empty; up to lg its
-  // 1.5rem inset is shorter than the strip.
+  // buttons). Below sm the modal fills the window and leaves that strip empty; above it the
+  // 1.5rem and 2.5rem insets are shorter than the strip.
   const nativeTitlebarHeight = useNativeTitlebarHeight();
   const router = useRouter();
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- popups opened before a keyboard shortcut opened the modal would stay drawn above it
@@ -142,6 +142,7 @@ export function AppRouteModal({
           style: {
             "--app-modal-titlebar-height": `${nativeTitlebarHeight}px`,
             "--app-modal-top-inset": `max(env(safe-area-inset-top), ${nativeTitlebarHeight}px)`,
+            "--app-modal-lg-top": `max(2.5rem, ${nativeTitlebarHeight}px)`,
             "--app-modal-sm-top": `max(1.5rem, ${nativeTitlebarHeight}px)`,
           } as CSSProperties,
           onPointerDown: (event) => {

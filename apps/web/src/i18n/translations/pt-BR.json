@@ -7853,6 +7853,7 @@
   "90ed733a01d81862": ["Nenhuma thread ativa em ", ["project"]],
   "88ebc386a522f422": "Ainda não há threads nestes projetos",
   "cbe7b2d6bc34a814": ["Ainda não há threads em ", ["project"]],
+  "0c5380ae74c80dff": "No threads in the selected environments",
   "9d9449dceadb1b2c": [
     [
       "count",
@@ -9847,7 +9848,6 @@
   "1b701d046029f013": "Não foi possível abrir o arquivo no navegador",
   "e302f2ff8b95e12b": "Falha ao copiar o caminho relativo",
   "62464c2e857ca14f": "Falha ao copiar o caminho completo",
-  "b0f0eb1ac68d5dc8": "API da área de transferência indisponível.",
   "c0da2587fc795ced": "Pré-visualizar mídia",
   "ca22903258f8a238": "Abrir no navegador integrado",
   "46377bad527326ed": "Baixar",
@@ -17921,7 +17921,6 @@
     " para gerenciar os provedores de segredos dele."
   ],
   "13d4f258e93f1dc1": "Conecte um ambiente para gerenciar os provedores de segredos de onde as variáveis de provedor dele leem.",
-  "88466f5a03be2419": "Configuração do ambiente inteiro. Selecione um ambiente para alterá-la.",
   "086f5a6d6476d383": [
     "Remover ",
     {
@@ -19832,7 +19831,6 @@
   "e84e6c201ab89df1": "Redefinir para o valor herdado",
   "ee3a7b625ec7399d": "Esta conexão não tem permissão para alterar configurações no ambiente principal.",
   "68449937bfdab97c": "Reconecte o ambiente selecionado para alterar esta configuração.",
-  "2e31de228d8d4aa6": "Configuração do ambiente inteiro. Selecione um ambiente para alterá-la.",
   "ef28651b439c7ef2": "Salvo neste dispositivo. Selecione Todos os projetos para alterar.",
   "4bec371d2bc40155": "Misto entre os ambientes selecionados",
   "3e5dfaef8d5cc08a": "Substituído neste projeto",
@@ -24579,17 +24577,6 @@
     }
   ],
   "f6aca7780a7a1515": "Permite que dispositivos na sua rede ou tailnet se conectem.",
-  "f2e31b68fd7bdbea": "Carregando clientes autorizados…",
-  "98d1f8fe8580921e": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " cliente autorizado"],
-        "other": [["count"], " clientes autorizados"]
-      }
-    ]
-  ],
   "831751063bfb6173": "Gerencie links de pareamento e o acesso de clientes.",
   "671cc4b07899357b": "Gerenciar",
   "d4afd03985c16519": "Pareamento",
@@ -25227,7 +25214,6 @@
       }
     ]
   ],
-  "ba08d524195b4157": "Configurações de todo o ambiente. Selecione um ambiente para alterá-las.",
   "c68cec0232ee1b47": "Layout",
   "95fd133f19ea3f49": "disco armazenamento automático excluir excluídas arquivadas threads antigas inativas mescladas concluídas inalteradas worktrees retenção dias projeto herdar desativado personalizado alterações locais mantidas branches histórico da thread commits branch padrão",
   "59ee46f7a17d7662": "disco armazenamento excluir artefatos antigos do navegador capturas de tela capturas logs rotacionados limpeza retenção gravações traces dias links de captura",
@@ -25333,5 +25319,47 @@
     ]
   ],
   "58f04cd10c2f65f4": "Não salvo",
-  "28262f82d9fb00e6": "the run waits for you"
+  "28262f82d9fb00e6": "the run waits for you",
+  "b4761d662bed1fc9": "Não é possível criar um fork a partir da última resposta.",
+  "9934be8a15d616f3": [["amount"], " (parcial)"],
+  "2f138fe15b316411": "Carregando totais",
+  "055d31a92a3431ab": [["projects"], " · ", ["environments"]],
+  "7bac7ac07f4f49f6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Desafixar ", ["count"], " thread?"],
+        "other": ["Desafixar ", ["count"], " threads?"]
+      }
+    ]
+  ],
+  "d6c1accd646153b4": "Essas threads sairão da seção de fixadas.",
+  "08e4f118ba567126": "Aguardando nova tentativa",
+  "18617c48ad63b6fb": "Criar fork a partir da última resposta",
+  "fd0322cdd77dacec": "Preparando o download do arquivo…",
+  "760cd2da38226a41": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " cliente"],
+        "other": [["count"], " clientes"]
+      }
+    ]
+  ],
+  "a90dd420b1880cc9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " link de pareamento"],
+        "other": [["count"], " links de pareamento"]
+      }
+    ]
+  ],
+  "7baeba88b961ec4c": "Configuração do ambiente inteiro. Selecione Todos os projetos para alterá-la.",
+  "613ad09677b05c45": "Configuração do ambiente inteiro. Selecione Todos os projetos para alterá-la.",
+  "6cecf6b05caea42f": "Nenhum ambiente",
+  "6595ad358d877e28": "Filtrar ambientes"
 }

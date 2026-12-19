@@ -8617,6 +8617,7 @@
   "90ed733a01d81862": ["Brak aktywnych wątków w ", ["project"]],
   "88ebc386a522f422": "Nie ma jeszcze wątków w tych projektach",
   "cbe7b2d6bc34a814": ["Nie ma jeszcze wątków w ", ["project"]],
+  "0c5380ae74c80dff": "No threads in the selected environments",
   "9d9449dceadb1b2c": [
     [
       "count",
@@ -10807,7 +10808,6 @@
   "1b701d046029f013": "Nie można otworzyć pliku w przeglądarce",
   "e302f2ff8b95e12b": "Nie udało się skopiować ścieżki względnej",
   "62464c2e857ca14f": "Nie udało się skopiować pełnej ścieżki",
-  "b0f0eb1ac68d5dc8": "Clipboard API jest niedostępne.",
   "c0da2587fc795ced": "Podejrzyj multimedia",
   "ca22903258f8a238": "Otwórz w zintegrowanej przeglądarce",
   "46377bad527326ed": "Pobierz",
@@ -19317,7 +19317,6 @@
     " i zarządzaj jego dostawcami sekretów."
   ],
   "13d4f258e93f1dc1": "Połącz środowisko, aby zarządzać dostawcami sekretów, które odczytują jego zmienne dostawcy.",
-  "88466f5a03be2419": "Ustawienie dla całego środowiska. Wybierz środowisko, aby je zmienić.",
   "086f5a6d6476d383": [
     "Usunąć ",
     {
@@ -21297,7 +21296,6 @@
   "e84e6c201ab89df1": "Zresetuj do wartości dziedziczonej",
   "ee3a7b625ec7399d": "To połączenie nie ma uprawnień do zmiany ustawień w głównym środowisku.",
   "68449937bfdab97c": "Połącz ponownie wybrane środowisko, aby zmienić to ustawienie.",
-  "2e31de228d8d4aa6": "Ustawienie dla całego środowiska. Wybierz środowisko, aby je zmienić.",
   "ef28651b439c7ef2": "Zapisane na tym urządzeniu. Wybierz Wszystkie projekty, aby to zmienić.",
   "4bec371d2bc40155": "Mieszane na wybranych środowiskach",
   "3e5dfaef8d5cc08a": "Nadpisane dla tego projektu",
@@ -26314,19 +26312,6 @@
     }
   ],
   "f6aca7780a7a1515": "Pozwól łączyć się urządzeniom w Twojej sieci lub tailnecie.",
-  "f2e31b68fd7bdbea": "Wczytywanie autoryzowanych klientów…",
-  "98d1f8fe8580921e": [
-    [
-      "count",
-      "plural",
-      {
-        "few": [["count"], " autoryzowanych klientów"],
-        "many": [["count"], " autoryzowanych klientów"],
-        "one": [["count"], " autoryzowany klient"],
-        "other": [["count"], " autoryzowanego klienta"]
-      }
-    ]
-  ],
   "831751063bfb6173": "Zarządzaj linkami parowania i dostępem klientów.",
   "671cc4b07899357b": "Zarządzaj",
   "d4afd03985c16519": "Parowanie",
@@ -27001,7 +26986,6 @@
       }
     ]
   ],
-  "ba08d524195b4157": "Ustawienia całego środowiska. Wybierz środowisko, aby je zmienić.",
   "c68cec0232ee1b47": "Układ",
   "95fd133f19ea3f49": "disk storage automatic delete deleted archived threads old inactive merged settled unchanged worktrees retention days project inherit off custom local changes kept branches thread history commits default branch dysk miejsce automatyczne usuwanie zarchiwizowane wątki stare nieaktywne scalone dokończone worktree przechowywanie dni gałęzie historia",
   "59ee46f7a17d7662": "disk storage delete old browser artifacts screenshots captures rotated logs cleanup retention recordings traces days capture links dysk usuwanie przeglądarka zrzuty ekranu logi czyszczenie nagrania ślady dni",
@@ -27113,5 +27097,53 @@
     ]
   ],
   "58f04cd10c2f65f4": "Nie zapisano",
-  "28262f82d9fb00e6": "przebieg czeka na Ciebie"
+  "28262f82d9fb00e6": "przebieg czeka na Ciebie",
+  "b4761d662bed1fc9": "Nie można utworzyć forka z ostatniej odpowiedzi.",
+  "9934be8a15d616f3": [["amount"], " (częściowo)"],
+  "2f138fe15b316411": "Wczytywanie sum",
+  "055d31a92a3431ab": [["projects"], " · ", ["environments"]],
+  "7bac7ac07f4f49f6": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Odepnąć ", ["count"], " wątki?"],
+        "many": ["Odepnąć ", ["count"], " wątków?"],
+        "one": ["Odepnąć ", ["count"], " wątek?"],
+        "other": ["Odepnąć ", ["count"], " wątków?"]
+      }
+    ]
+  ],
+  "d6c1accd646153b4": "To przeniesie te wątki poza sekcję przypiętych.",
+  "08e4f118ba567126": "Oczekiwanie na ponowną próbę",
+  "18617c48ad63b6fb": "Forkuj z ostatniej odpowiedzi",
+  "fd0322cdd77dacec": "Przygotowywanie pobierania pliku…",
+  "760cd2da38226a41": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " klienty"],
+        "many": [["count"], " klientów"],
+        "one": [["count"], " klient"],
+        "other": [["count"], " klientów"]
+      }
+    ]
+  ],
+  "a90dd420b1880cc9": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " linki parowania"],
+        "many": [["count"], " linków parowania"],
+        "one": [["count"], " link parowania"],
+        "other": [["count"], " linków parowania"]
+      }
+    ]
+  ],
+  "7baeba88b961ec4c": "Ustawienie dla całego środowiska. Wybierz Wszystkie projekty, aby je zmienić.",
+  "613ad09677b05c45": "Ustawienie dla całego środowiska. Wybierz Wszystkie projekty, aby je zmienić.",
+  "6cecf6b05caea42f": "Brak środowisk",
+  "6595ad358d877e28": "Filtruj środowiska"
 }

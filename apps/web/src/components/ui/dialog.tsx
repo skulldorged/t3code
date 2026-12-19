@@ -142,7 +142,7 @@ function DialogViewport({
       className={cn(
         "fixed inset-0 z-50 grid justify-items-center [-webkit-app-region:no-drag]",
         variant === "app"
-          ? "grid-rows-1 items-center sm:p-6 sm:pt-(--app-modal-sm-top) lg:p-10"
+          ? "grid-rows-1 items-center sm:p-6 sm:pt-(--app-modal-sm-top) lg:p-10 lg:pt-(--app-modal-lg-top)"
           : "grid-rows-[1fr_auto_1fr] p-4",
         className,
       )}
@@ -219,7 +219,9 @@ function DialogPopup({
         render={renderRetainedPopup}
         {...props}
         id={popupId}
-        finalFocus={tooltipSafeFinalFocus(props.finalFocus ?? fallbackFinalFocus, popupId)}
+        finalFocus={(closeType) =>
+          tooltipSafeFinalFocus(props.finalFocus ?? fallbackFinalFocus, popupId)(closeType)
+        }
       >
         <PartPresenceContext value={registerPart}>{children}</PartPresenceContext>
         {showCloseButton && (

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode, type Ref } from "react";
 
+import { isPullRequestSearchShortcut } from "../pullRequest/pullRequestList.logic";
 import { cn } from "~/lib/utils";
 import { useLayoutPaneFocusedRef } from "~/layout/layoutPaneContext";
 import { Button } from "../ui/button";
@@ -62,8 +63,7 @@ export function WorkItemListColumn({
     if (maximizedAway) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (!focusedRef.current || event.defaultPrevented) return;
-      if (event.key.toLowerCase() !== "f" || !(event.metaKey || event.ctrlKey)) return;
-      if (event.altKey || event.shiftKey) return;
+      if (!isPullRequestSearchShortcut(event)) return;
       if (event.target instanceof Element && event.target.closest(FIND_BLOCKER_SELECTOR)) return;
       event.preventDefault();
       const input = searchRef.current?.querySelector("input");

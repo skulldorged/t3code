@@ -4,6 +4,7 @@ import { getLocale, getMessages, type M, mSource, msg, onLocaleChange } from "gt
 import { isMonospaceFamily } from "../../appearanceFonts";
 import { SELECTION_MULTI_CLICK_INTERVAL_MS } from "../../lib/selectionActions";
 import { observeResize } from "../../lib/observeResize";
+import { isPressMove } from "../../lib/pressPointer";
 import { setWheelScroller, sidewaysWheelDelta } from "../../motion/gesture";
 
 type TerminalLabels = ReturnType<GhosttyHost["labels"]>;
@@ -37,6 +38,7 @@ export const webGhosttyHost: GhosttyHost = {
   subscribeLabels,
   selectionMultiClickIntervalMs: SELECTION_MULTI_CLICK_INTERVAL_MS,
   primaryPasteEnabled: () => window.desktopBridge?.getPrimaryPasteEnabled?.() !== false,
+  isPressMove,
   sidewaysWheelDelta,
   setWheelScroller,
 };

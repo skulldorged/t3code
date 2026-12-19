@@ -12,6 +12,11 @@ export interface GhosttyHost {
   readonly selectionMultiClickIntervalMs: number;
   /** Whether a middle click pastes the selection (Linux primary selection); desktop can turn it off. */
   readonly primaryPasteEnabled: () => boolean;
+  /** Whether a pointer move belongs to a press, for platforms that move with another pointer. */
+  readonly isPressMove: (
+    press: { readonly pointerId: number; readonly pointerType: string },
+    move: PointerEvent,
+  ) => boolean;
   /** Sideways wheel travel the app uses to switch workspaces; when it is not 0 the surface leaves the event alone. */
   readonly sidewaysWheelDelta: (event: WheelEvent) => number;
   /** Tells the app whether the wheel still scrolls this element a given way, or null once it no longer does. */
@@ -32,6 +37,7 @@ export const defaultGhosttyHost: GhosttyHost = {
   subscribeLabels: () => () => {},
   selectionMultiClickIntervalMs: 500,
   primaryPasteEnabled: () => true,
+  isPressMove: (press, move) => move.pointerId === press.pointerId,
   sidewaysWheelDelta: () => 0,
   setWheelScroller: () => {},
 };

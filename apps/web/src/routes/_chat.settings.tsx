@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { RestoreDeviceDefaultsButton } from "../components/settings/SettingsPanels";
+import { Spinner } from "../components/ui/spinner";
 
 import { AppRouteModal, AppRouteModalClose } from "../components/AppRouteModal";
 import { SettingsSidebarNav } from "../components/settings/SettingsSidebarNav";
@@ -30,7 +31,7 @@ import {
 } from "../components/settings/settingsSearch";
 
 function SettingsScopeBoundary({ pathname, children }: { pathname: string; children: ReactNode }) {
-  const { scope, connectedEnvironments } = useSettingsScope();
+  const { scope, connectedEnvironments, configPending } = useSettingsScope();
   const { environments } = useEnvironments();
   const gt = useGT();
   const m = useMessages();
@@ -62,6 +63,7 @@ function SettingsScopeBoundary({ pathname, children }: { pathname: string; child
       : null);
   if (
     scope.kind !== "unavailable" &&
+    !configPending &&
     searchTarget &&
     targetAvailability &&
     !targetAvailability.isTargetAvailable
@@ -109,6 +111,16 @@ function SettingsScopeBoundary({ pathname, children }: { pathname: string; child
         <p className="text-body text-muted-foreground">{scope.message}</p>
       </SettingsPageContainer>
     );
+  if (scope.kind === "environment" && configPending) {
+    return (
+      <SettingsPageContainer>
+        <p role="status" className="inline-flex items-center gap-2 text-body text-muted-foreground">
+          <Spinner size="sm" tone="muted" aria-hidden />
+          <T>Loading…</T>
+        </p>
+      </SettingsPageContainer>
+    );
+  }
   if (scope.kind === "environment" && connectedEnvironments.length === 0) {
     return (
       <SettingsPageContainer>

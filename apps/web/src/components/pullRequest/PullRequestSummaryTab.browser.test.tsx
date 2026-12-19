@@ -116,7 +116,7 @@ const detail: PullRequestDetailView = {
 
 // The comment filter persists to localStorage, so tests that touch it start and end empty.
 
-const tab = (value = detail, revealUrl?: string) => (
+const tab = (value = detail, revealUrl?: string, activityPending = false) => (
   <PullRequestSummaryTab
     scrollerRef={() => {}}
     revealUrl={revealUrl}
@@ -125,7 +125,7 @@ const tab = (value = detail, revealUrl?: string) => (
     reference={value}
     detail={value}
     observedAt={value.observedAt}
-    activityPending={false}
+    activityPending={activityPending}
     activityError={null}
     onRefresh={() => {}}
   />
@@ -579,4 +579,18 @@ it("folds finished and automatic runs in place, counts primary comments, and rev
   } finally {
     localStorage.removeItem("t3code:pull-request-comment-filter:v1");
   }
+});
+
+it("keeps conversation counts out of the summary until activity loads", async () => {
+  setup();
+  await using screen = await renderUi(tab(detail, undefined, true));
+  const conversation = screen.container.querySelector('section[aria-label="Conversation"]');
+  expect(conversation).not.toBeNull();
+  expect(conversation?.querySelector('[role="status"]')).not.toBeNull();
+  expect(conversation?.textContent).not.toContain("Conversation0");
+
+  await screen.rerender(tab(detail));
+  expect(
+    screen.container.querySelector('section[aria-label="Conversation"] [role="status"]'),
+  ).toBeNull();
 });

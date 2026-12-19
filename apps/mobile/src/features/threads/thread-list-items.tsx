@@ -45,17 +45,7 @@ import { shouldRecedeThreadListRow } from "@t3tools/client-runtime/state/thread-
 import { threadChipCopyTarget } from "@t3tools/client-runtime/thread-reference";
 import type { MenuAction } from "@react-native-menu/menu";
 import { StackActions, useNavigation } from "@react-navigation/native";
-import {
-  type M,
-  mSource,
-  msg,
-  T,
-  useGT,
-  useMessages,
-  plural,
-  part,
-  type Msg,
-} from "gt-react-native";
+import { msg, T, useGT, useMessages, plural, part, type Msg } from "gt-react-native";
 import {
   memo,
   useCallback,
@@ -133,7 +123,10 @@ import {
   type ThreadSwipePreferences,
 } from "@t3tools/client-runtime/state/thread-list";
 import { threadCanArchive } from "../home/threadArchive";
-import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
+import {
+  threadCanChangeProject,
+  threadCanStartHandoff,
+} from "@t3tools/client-runtime/state/peerLinks";
 import {
   THREAD_LIST_SETTLED_PAGE_COUNT,
   threadListShowMoreAccessibilityLabel,
@@ -1602,8 +1595,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
   const canContinueElsewhere = props.canMoveThreads && threadCanStartHandoff(thread.handoff);
   const canMoveWorkspace =
     useCanMoveThreadWorkspace(thread.environmentId) &&
-    thread.lineage.relationshipToParent !== "subagent" &&
-    threadCanStartHandoff(thread.handoff) &&
+    threadCanChangeProject(thread) &&
     thread.archivedAt === null;
   const navigation = useNavigation();
   const handleOpenIssues = useCallback(() => {
@@ -2643,7 +2635,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
             />
           ) : null}
           {showsSlimIssues
-            ? threadRowItemNode({ id: "issues", form: null, key: "issues" }, rowItemContent, m)
+            ? threadRowItemNode({ id: "issues", form: null, key: "issues" }, rowItemContent)
             : null}
           {props.hasQueuedMessages ? <QueuedMessageIcon selected={selected} /> : null}
           {inFolder && statusNode ? (
@@ -2847,7 +2839,6 @@ function ThreadWorktreeSymbol(props: {
 export function threadRowItemNode(
   token: SidebarRowToken,
   content: ThreadRowItemContent,
-  m: M = mSource,
 ): ReactNode {
   const { metrics, tone, project, pr, agents } = content;
   switch (token.id) {
@@ -3049,7 +3040,6 @@ export function ThreadRowLines(props: {
   readonly topTrailing?: ReactNode;
   readonly belowTitle?: ReactNode;
 }) {
-  const m = useMessages();
   const { content, layout } = props;
   const { metrics } = content;
   const status = props.status ?? null;
@@ -3066,7 +3056,7 @@ export function ThreadRowLines(props: {
             props.projectIconReplacement !== undefined &&
             content.project
           ? props.projectIconReplacement
-          : threadRowItemNode(token, content, m);
+          : threadRowItemNode(token, content);
     nodes.set(token, node);
     return node;
   };

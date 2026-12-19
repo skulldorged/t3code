@@ -1,7 +1,7 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import * as DateTime from "effect/DateTime";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
-import { mSource, msg } from "gt-react";
+import { mSource, msg, plural, part as gtPart } from "gt-react";
 
 import { resolveDesktopPairingUrl, resolveHostedPairingUrl } from "./pairingUrls";
 import { getPairingTokenFromUrl, setPairingTokenOnUrl } from "@t3tools/shared/remote";
@@ -330,6 +330,41 @@ export function sortDesktopPairingLinks(links: ReadonlyArray<ServerPairingLinkRe
     .map((link) => ({ link, time: Date.parse(link.createdAt) }))
     .sort((left, right) => right.time - left.time)
     .map(({ link }) => link);
+}
+
+export function summarizeAuthorizedClients(
+  access: {
+    readonly sessions: ReadonlyArray<ServerClientSessionRecord>;
+    readonly links: ReadonlyArray<ServerPairingLinkRecord>;
+  } | null,
+  isLoading: boolean,
+  resolve: MessageResolver = mSource,
+): string | null {
+  if (access === null) return isLoading ? resolve(msg("Loading…")) : null;
+  const { sessions, links } = access;
+  const parts = [
+    resolve(
+      msg`${plural(
+        { count: sessions.length },
+        {
+          one: gtPart`${{ count: sessions.length }} client`,
+          other: gtPart`${{ count: sessions.length }} clients`,
+        },
+      )}`,
+    ),
+    links.length > 0
+      ? resolve(
+          msg`${plural(
+            { count: links.length },
+            {
+              one: gtPart`${{ count: links.length }} pairing link`,
+              other: gtPart`${{ count: links.length }} pairing links`,
+            },
+          )}`,
+        )
+      : null,
+  ];
+  return parts.filter((part): part is string => part !== null).join(" · ");
 }
 
 export function sortDesktopClientSessions(sessions: ReadonlyArray<ServerClientSessionRecord>) {

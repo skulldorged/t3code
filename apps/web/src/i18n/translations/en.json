@@ -7714,6 +7714,7 @@
   "90ed733a01d81862": ["No active threads in ", ["project"]],
   "88ebc386a522f422": "No threads in these projects yet",
   "cbe7b2d6bc34a814": ["No threads in ", ["project"], " yet"],
+  "0c5380ae74c80dff": "No threads in the selected environments",
   "9d9449dceadb1b2c": [
     [
       "count",
@@ -9652,7 +9653,6 @@
   "1b701d046029f013": "Unable to open file in browser",
   "e302f2ff8b95e12b": "Failed to copy relative path",
   "62464c2e857ca14f": "Failed to copy full path",
-  "b0f0eb1ac68d5dc8": "Clipboard API unavailable.",
   "c0da2587fc795ced": "Preview media",
   "ca22903258f8a238": "Open in integrated browser",
   "46377bad527326ed": "Download",
@@ -17674,7 +17674,6 @@
     " to manage its secret providers."
   ],
   "13d4f258e93f1dc1": "Connect an environment to manage the secret providers its provider variables read from.",
-  "88466f5a03be2419": "Environment-wide setting. Select an environment to change it.",
   "086f5a6d6476d383": [
     "Remove ",
     {
@@ -19551,7 +19550,6 @@
   "e84e6c201ab89df1": "Reset to inherited value",
   "ee3a7b625ec7399d": "This connection lacks permission to change settings on the primary environment.",
   "68449937bfdab97c": "Reconnect the selected environment to change this setting.",
-  "2e31de228d8d4aa6": "Environment-wide setting. Select an environment to change it.",
   "ef28651b439c7ef2": "Saved on this device. Select All projects to change it.",
   "4bec371d2bc40155": "Mixed across selected environments",
   "3e5dfaef8d5cc08a": "Overridden for this project",
@@ -24270,17 +24268,6 @@
     }
   ],
   "f6aca7780a7a1515": "Let devices on your network or tailnet connect.",
-  "f2e31b68fd7bdbea": "Loading authorized clients…",
-  "98d1f8fe8580921e": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " authorized client"],
-        "other": [["count"], " authorized clients"]
-      }
-    ]
-  ],
   "831751063bfb6173": "Manage pairing links and client access.",
   "671cc4b07899357b": "Manage",
   "d4afd03985c16519": "Pairing",
@@ -24906,7 +24893,6 @@
       }
     ]
   ],
-  "ba08d524195b4157": "Environment-wide settings. Select an environment to change them.",
   "c68cec0232ee1b47": "Layout",
   "95fd133f19ea3f49": "disk storage automatic delete deleted archived threads old inactive merged settled unchanged worktrees retention days project inherit off custom local changes kept branches thread history commits default branch",
   "59ee46f7a17d7662": "disk storage delete old browser artifacts screenshots captures rotated logs cleanup retention recordings traces days capture links",
@@ -25012,5 +24998,47 @@
     ]
   ],
   "58f04cd10c2f65f4": "Not saved",
-  "28262f82d9fb00e6": "the run waits for you"
+  "28262f82d9fb00e6": "the run waits for you",
+  "b4761d662bed1fc9": "Cannot fork from the last response.",
+  "9934be8a15d616f3": [["amount"], " (partial)"],
+  "2f138fe15b316411": "Loading totals",
+  "055d31a92a3431ab": [["projects"], " · ", ["environments"]],
+  "7bac7ac07f4f49f6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Unpin ", ["count"], " thread?"],
+        "other": ["Unpin ", ["count"], " threads?"]
+      }
+    ]
+  ],
+  "d6c1accd646153b4": "This will move these threads out of your pinned section.",
+  "08e4f118ba567126": "Waiting to retry",
+  "18617c48ad63b6fb": "Fork from the last response",
+  "fd0322cdd77dacec": "Preparing file download…",
+  "760cd2da38226a41": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " client"],
+        "other": [["count"], " clients"]
+      }
+    ]
+  ],
+  "a90dd420b1880cc9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " pairing link"],
+        "other": [["count"], " pairing links"]
+      }
+    ]
+  ],
+  "7baeba88b961ec4c": "Environment-wide setting. Select All projects to change it.",
+  "613ad09677b05c45": "Environment-wide setting. Select All projects to change it.",
+  "6cecf6b05caea42f": "No environments",
+  "6595ad358d877e28": "Filter environments"
 }

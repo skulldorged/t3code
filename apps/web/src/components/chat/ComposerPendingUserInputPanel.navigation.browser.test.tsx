@@ -24,7 +24,6 @@ import { threadContextReference } from "../../lib/composerContextRecords";
 import { formatInlineContextReference } from "@t3tools/client-runtime/composer-editor/inline-context-references";
 import { questionAttachmentDraftId } from "../../questionAttachments";
 import { makeThreadProjectionFixture } from "../../test-fixtures";
-import { ComposerPendingUserInputPanel } from "./ComposerPendingUserInputPanel";
 import { pendingDraftWork } from "./pendingDraftWork";
 import { usePendingThreadRequests, usePendingUserInputDraft } from "./usePendingThreadRequests";
 import { BackgroundThreadContext } from "./backgroundThread";
@@ -333,7 +332,7 @@ it("keeps keyboard focus on the options when an answer moves to the next questio
     />,
   );
   using _timers = fakeTimers();
-  const option = screen.getByRole("button", { name: /Incremental/ });
+  const option = screen.getByRole("radio", { name: /Incremental/ });
   option.element().focus();
   await userEvent.keyboard("{Enter}");
   await act(() => vi.advanceTimersByTime(200));

@@ -62,6 +62,7 @@ import { filesystemEnvironment } from "../../state/filesystem";
 import { useEnvironmentQuery } from "../../state/query";
 import { ThreadDetailsThreadIssueRows } from "./ThreadDetailsIssueRows";
 import { ThreadDetailsThreadPrRows } from "./ThreadDetailsPrRows";
+import { shortcutLabelForCommand } from "../../keybindings";
 import { SlidersHorizontalIcon } from "lucide-react";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { Menu, MenuItemLabel, MenuPopup } from "../ui/menu";
@@ -259,15 +260,15 @@ export function ThreadDetailsPanel({ ref, ...props }: ThreadDetailsPanelProps) {
         ? show.branch || show.pullRequests
         : id === "git"
           ? show.git && props.gitCwd !== null
-          : id === "environment" ||
-              id === "workspace" ||
-              id === "repositories" ||
-              id === "scripts"
+          : id === "environment" || id === "workspace" || id === "repositories" || id === "scripts"
             ? show[id]
             : true,
   );
   const follows = (id: ThreadDetailsBlockId, next: ThreadDetailsBlockId) =>
     shownBlocks[shownBlocks.indexOf(id) + 1] === next;
+  const openFavoriteEditorShortcutLabel = show.openIn
+    ? shortcutLabelForCommand(props.keybindings, "editor.openFavorite")
+    : null;
   const openInBesideEnvironment = show.environment && follows("environment", "openIn");
   const gitBesideBranch = show.branch && follows("branch", "git");
   const gitActions =
@@ -311,7 +312,7 @@ export function ThreadDetailsPanel({ ref, ...props }: ThreadDetailsPanelProps) {
             panelEnvironmentActions={
               openInBesideEnvironment ? (
                 <OpenInPicker
-                  keybindings={props.keybindings}
+                  openFavoriteEditorShortcutLabel={openFavoriteEditorShortcutLabel}
                   environmentId={props.environmentId}
                   availableEditors={props.availableEditors}
                   openInCwd={props.gitCwd}
@@ -334,7 +335,7 @@ export function ThreadDetailsPanel({ ref, ...props }: ThreadDetailsPanelProps) {
     openIn:
       show.openIn && !openInBesideEnvironment ? (
         <OpenInPicker
-          keybindings={props.keybindings}
+          openFavoriteEditorShortcutLabel={openFavoriteEditorShortcutLabel}
           environmentId={props.environmentId}
           availableEditors={props.availableEditors}
           openInCwd={props.gitCwd}
@@ -407,7 +408,7 @@ export function ThreadDetailsPanel({ ref, ...props }: ThreadDetailsPanelProps) {
         />
       ) : null,
     usage: visible.usage ? (
-      <ThreadDetailsUsage {...props.usage} environmentId={props.environmentId} />
+      <ThreadDetailsUsage {...props.usage} environmentId={props.environmentId} cwd={props.gitCwd} />
     ) : null,
     context: visible.context ? (
       <ThreadDetailsContext

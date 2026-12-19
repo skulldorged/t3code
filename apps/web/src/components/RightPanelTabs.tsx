@@ -56,7 +56,6 @@ import {
   ChevronLeft,
   ChevronRight,
   EllipsisIcon,
-  Monitor,
   Plus,
   Volume2Icon,
   VolumeOffIcon,
@@ -781,6 +780,10 @@ function RightPanelTab(
             aria-label={gt`Device tab name`}
             className="w-24 min-w-0 rounded-kbd surface-well px-1 outline-none focus:surface-focus"
             defaultValue={title}
+            dir={textDirection(title) ?? "auto"}
+            onInput={(event) => {
+              event.currentTarget.dir = textDirection(event.currentTarget.value) ?? "auto";
+            }}
             ref={(element) => {
               element?.focus();
               element?.select();
@@ -1582,7 +1585,10 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
         ) : null}
       </div>
       <div
-        className={cn("flex min-h-0 flex-1 flex-col", notched && PANE_BODY_UNDER_HEADER_CLASS)}
+        className={cn(
+          "relative flex min-h-0 flex-1 flex-col",
+          notched && PANE_BODY_UNDER_HEADER_CLASS,
+        )}
         data-right-panel-surface-content
         data-right-panel-surface-kind={focusedSurface?.kind}
       >
@@ -1635,7 +1641,7 @@ function DeviceTabTooltip(props: {
   const host = target ? state.hosts.find((entry) => entry.id === target.hostId) : undefined;
   return (
     <div className="flex flex-col gap-0.5">
-      <span>{props.title}</span>
+      <span dir={textDirection(props.title)}>{props.title}</span>
       {target ? (
         <span className="flex flex-col gap-0.5 text-muted-foreground">
           <span>{host?.label ?? gt`Device host`}</span>

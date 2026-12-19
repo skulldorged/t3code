@@ -147,8 +147,10 @@ export default function ProjectScriptsControl({
   // t3.json import entries. The touch menu presentation keeps its own rows.
   const isActionsMenu = presentation !== "menu" && !isPanel;
   const keybindings =
-    useAtomValue(serverEnvironment.configValueAtom(environmentId))?.keybindings ??
-    DEFAULT_RESOLVED_KEYBINDINGS;
+    useAtomValue(
+      serverEnvironment.configValueAtom(environmentId),
+      (config) => config?.keybindings,
+    ) ?? DEFAULT_RESOLVED_KEYBINDINGS;
   const [actionsMenuOpen, setActionsMenuOpen] = useState({
     presentation,
     scripts: false,

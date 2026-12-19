@@ -44,7 +44,7 @@ import { isElectron } from "../env";
 import { useNewThreadHandler } from "../hooks/useHandleNewThread";
 import { getClientSettings, useClientSettings, useEnvironmentSettings } from "../hooks/useSettings";
 import { useLayoutPane } from "../layout/layoutPaneContext";
-import { copyLayoutFilePath } from "../layout/PaneTabs";
+import { copyLayoutFilePath, useLayoutPaneTabs } from "../layout/PaneTabs";
 import type { LauncherSurfaceKind } from "./SurfaceLauncher";
 import { THREAD_TERMINAL_SURFACE_ID } from "../layout/layoutModel";
 import { terminalTabTitle } from "../layout/surfaceTabLabels";
@@ -140,6 +140,10 @@ import {
   loadPullRequestDetailPanel,
   loadThreadPullRequestsPanel,
 } from "./chat/rightPanelSurfacePreload";
+import {
+  isOfficeDocumentSurface,
+  keptDocumentSurfaceIds,
+} from "./chat/rightPanelKeptDocuments.logic";
 import { useThreadPopout, threadPopoutWindow } from "../threadPopoutStore";
 import { PoppedOutThreadState } from "./ThreadPopoutHost";
 import { RightPanelTabs, type RightPanelTabsProps } from "./RightPanelTabs";
@@ -604,12 +608,10 @@ export function ThreadSurfacePane({
   >;
 }) {
   const m = useMessages();
-  const surface = useRightPanelStore(
-    (state) =>
-      selectThreadRightPanelState(state.byThreadKey, threadRef).surfaces.find(
-        (candidate) => candidate.id === surfaceId,
-      ) ?? null,
+  const threadSurfaces = useRightPanelStore(
+    (state) => selectThreadRightPanelState(state.byThreadKey, threadRef).surfaces,
   );
+  const surface = threadSurfaces.find((candidate) => candidate.id === surfaceId) ?? null;
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const context = useThreadSurfaceContext(threadRef);
   const openers = useThreadSurfaceOpeners(threadRef);
@@ -740,15 +742,26 @@ export function ThreadSurfacePane({
       {!surface ? null : context.gone ? (
         <ThreadGoneState threadless={context.threadless} onClose={() => close(surface)} />
       ) : (
-        <ThreadSurfaceContent
-          threadRef={threadRef}
-          surface={surface}
-          context={context}
-          visible={visible}
-          openers={openers}
-          openInPane={add}
-          getShortcutContext={getShortcutContext}
-        />
+        <>
+          <ThreadSurfaceContent
+            threadRef={threadRef}
+            surface={surface}
+            context={context}
+            visible={visible}
+            openers={openers}
+            openInPane={add}
+            getShortcutContext={getShortcutContext}
+          />
+          <ThreadFilePanels
+            key={scopedThreadKey(threadRef)}
+            threadRef={threadRef}
+            surface={surface}
+            surfaces={popout?.surfaces ?? threadSurfaces}
+            popout={popout !== undefined}
+            context={context}
+            visible={visible && popout?.open !== false}
+          />
+        </>
       )}
     </RightPanelTabs>
   );
@@ -807,21 +820,6 @@ function ThreadSurfaceContent({
   const openInMainView = useOpenSurfaceInMainView(threadRef);
   const { paneId } = useLayoutPane();
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
-  const availableEditors =
-    useAtomValue(serverEnvironment.configValueAtom(threadRef.environmentId))?.availableEditors ??
-    [];
-  const workspaceMutationId = bridge?.workspaceMutationId ?? null;
-  const [pendingFiles, setPendingFiles] = useState<ReadonlySet<string>>(EMPTY_PENDING);
-  const onPendingChange = (relativePath: string, pending: boolean) => {
-    setPendingFiles((current) => {
-      const id = `file:${relativePath}`;
-      if (current.has(id) === pending) return current;
-      const next = new Set(current);
-      if (pending) next.add(id);
-      else next.delete(id);
-      return next;
-    });
-  };
   const configuredUrls = getConfiguredPreviewUrls(context.projectScripts);
   const terminal = useTerminalSurfaceActions(threadRef, surface, context);
   const shortcutLabels = useTerminalShortcutLabels();
@@ -1081,12 +1079,112 @@ function ThreadSurfaceContent({
           />
         );
       }
-      return (
+      // The workspace and attachment panels stay in the same keyed list across tab changes.
+      return null;
+    }
+  }
+}
+
+type FilePanelSurface = Extract<RightPanelSurface, { kind: "file" | "files" }>;
+
+function isAttachmentSurface(surface: FilePanelSurface): boolean {
+  return surface.kind === "file" && surface.attachment !== undefined;
+}
+
+/** A pane reuses its header across tabs of one thread. Keep its recent Office viewers here too. */
+function ThreadFilePanels({
+  threadRef,
+  surface: selected,
+  surfaces,
+  popout,
+  context,
+  visible,
+}: {
+  threadRef: ScopedThreadRef;
+  surface: RightPanelSurface;
+  surfaces: readonly RightPanelSurface[];
+  popout: boolean;
+  context: ReturnType<typeof useThreadSurfaceContext>;
+  visible: boolean;
+}) {
+  const bridge = useThreadChatBridge(threadRef);
+  const keybindings = useAtomValue(primaryServerKeybindingsAtom);
+  const availableEditors =
+    useAtomValue(serverEnvironment.configValueAtom(threadRef.environmentId))?.availableEditors ??
+    [];
+  const workspaceMutationId = bridge?.workspaceMutationId ?? null;
+  const [pendingFiles, setPendingFiles] = useState<ReadonlySet<string>>(EMPTY_PENDING);
+  const onPendingChange = (relativePath: string, pending: boolean) => {
+    setPendingFiles((current) => {
+      const id = `file:${relativePath}`;
+      if (current.has(id) === pending) return current;
+      const next = new Set(current);
+      if (pending) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  };
+  const tabs = useLayoutPaneTabs();
+  const threadKey = scopedThreadKey(threadRef);
+  // A thread can occupy several panes. Moving a tab out releases its old viewer.
+  const paneIds = new Set(
+    tabs.flatMap(({ content }) =>
+      content.kind === "surface" && scopedThreadKey(content.threadRef) === threadKey
+        ? [content.surfaceId]
+        : [],
+    ),
+  );
+  const open = popout
+    ? surfaces
+    : surfaces.filter((candidate) => candidate.id === selected.id || paneIds.has(candidate.id));
+  const [previousIds, setPreviousIds] = useState<readonly string[]>([]);
+  const keptIds = keptDocumentSurfaceIds(previousIds, open, selected.id);
+  if (previousIds !== keptIds) setPreviousIds(keptIds);
+  const kept = keptIds.flatMap((id) => {
+    const candidate = open.find((item) => item.id === id);
+    return candidate && isOfficeDocumentSurface(candidate) ? [candidate] : [];
+  });
+  const activeFile = selected.kind === "files" || selected.kind === "file" ? selected : null;
+  const workspaceDocs = kept.filter((candidate) => !isAttachmentSurface(candidate));
+  const keptPaths = workspaceDocs.map((candidate) => candidate.relativePath).toSorted();
+  // Workspace tabs share the editor and explorer. Attachments each own a separate viewer.
+  const workspace = !context.workspaceRoot
+    ? null
+    : activeFile && !isAttachmentSurface(activeFile)
+      ? activeFile
+      : (workspaceDocs[0] ?? null);
+  const attachments: FilePanelSurface[] = kept.filter(isAttachmentSurface);
+  if (activeFile && isAttachmentSurface(activeFile) && !keptIds.includes(activeFile.id)) {
+    attachments.push(activeFile);
+  }
+  // Avoid refetching a hidden panel on each workspace mutation.
+  const [lastMutationId, setLastMutationId] = useState(workspaceMutationId);
+  if (visible && workspace?.id === selected.id && lastMutationId !== workspaceMutationId) {
+    setLastMutationId(workspaceMutationId);
+  }
+  // Keep the DOM order stable: moving a viewer resets its scroll position.
+  const panels = [...(workspace ? [workspace] : []), ...attachments]
+    .map((surface) => {
+      const attachment = surface.kind === "file" ? surface.attachment : undefined;
+      const key = attachment ? `attachment:${attachment.id}` : `workspace:${context.workspaceRoot}`;
+      return { surface, attachment, key };
+    })
+    .toSorted((left, right) => (left.key < right.key ? -1 : left.key > right.key ? 1 : 0));
+  return panels.map(({ surface, attachment, key }) => {
+    const shown = surface.id === selected.id;
+    return (
+      <div
+        key={key}
+        data-right-panel-kept-surface
+        inert={!shown}
+        className={
+          shown
+            ? "contents"
+            : "pointer-events-none invisible absolute inset-0 flex flex-col overflow-hidden"
+        }
+      >
         <Suspense fallback={null}>
           <FilePreviewPanel
-            key={`${threadRef.environmentId}:${
-              attachment ? `attachment:${attachment.id}` : context.workspaceRoot
-            }`}
             environmentId={threadRef.environmentId}
             cwd={context.workspaceRoot ?? ""}
             // A worktree's root is its cwd; a project folder sits inside its repository.
@@ -1099,9 +1197,10 @@ function ThreadSurfaceContent({
             composerDraftTarget={context.composerDraftTarget}
             keybindings={keybindings}
             availableEditors={availableEditors}
-            openInShortcutEnabled={visible}
+            openInShortcutEnabled={visible && shown}
             relativePath={surface.kind === "file" ? surface.relativePath : null}
             {...(attachment ? { attachment } : {})}
+            keptDocumentPaths={attachment ? undefined : keptPaths}
             revealLine={surface.kind === "file" ? (surface.revealLine ?? null) : null}
             revealRequestId={surface.kind === "file" ? surface.revealRequestId : 0}
             onOpenFile={(relativePath, tabMode) =>
@@ -1116,12 +1215,12 @@ function ThreadSurfaceContent({
             folderTrail={surface.folderTrail}
             onPendingChange={onPendingChange}
             selectedFilePending={surface.kind === "file" && pendingFiles.has(surface.id)}
-            workspaceMutationId={workspaceMutationId}
+            workspaceMutationId={attachment ? null : lastMutationId}
           />
         </Suspense>
-      );
-    }
-  }
+      </div>
+    );
+  });
 }
 
 async function addTerminalContextFromChat(

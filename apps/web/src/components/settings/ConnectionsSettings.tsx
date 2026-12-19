@@ -136,6 +136,7 @@ import {
 import {
   sortDesktopPairingLinks,
   sortDesktopClientSessions,
+  summarizeAuthorizedClients,
   toDesktopPairingLinkRecord,
   toDesktopClientSessionRecord,
   selectPairingEndpoint,
@@ -1478,17 +1479,15 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                 description={
                   desktopAccessManagementError
                     ? desktopAccessManagementError
-                    : isLoadingDesktopAccessManagement
-                      ? gt`Loading authorized clients…`
-                      : canReadAccess
-                        ? gt`${plural(
-                            { count: desktopClientSessions.length },
-                            {
-                              one: part`${{ count: desktopClientSessions.length }} authorized client`,
-                              other: part`${{ count: desktopClientSessions.length }} authorized clients`,
-                            },
-                          )}`
-                        : gt`Manage pairing links and client access.`
+                    : canReadAccess
+                      ? summarizeAuthorizedClients(
+                          authAccessChanges.data?.type === "snapshot"
+                            ? { sessions: desktopClientSessions, links: visibleDesktopPairingLinks }
+                            : null,
+                          isLoadingDesktopAccessManagement,
+                          m,
+                        )
+                      : gt`Manage pairing links and client access.`
                 }
                 control={
                   <Button variant="secondary" size="sm" render={<Link to="/settings/access" />}>

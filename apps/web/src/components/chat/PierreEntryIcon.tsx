@@ -1,11 +1,7 @@
 import { FileIcon, FolderIcon } from "lucide-react";
 import { memo } from "react";
 
-import {
-  ensurePierreIconSpriteHost,
-  ensurePierreIconSymbol,
-  resolvePierreIconForEntry,
-} from "../../pierre-icons";
+import { ensurePierreIconSymbol, resolvePierreIconForEntry } from "../../pierre-icons";
 import { cn } from "~/lib/utils";
 
 const ICON_COLORS: Record<string, readonly [light: string, dark: string]> = {
@@ -62,9 +58,6 @@ const ICON_COLORS: Record<string, readonly [light: string, dark: string]> = {
   zig: ["#d47628", "#ffa359"],
   zip: ["#d47628", "#ffa359"],
 };
-
-// Prepending the host to body dirties the whole document, so it happens at load, not on the first icon.
-ensurePierreIconSpriteHost();
 
 export const PierreEntryIcon = memo(function PierreEntryIcon(props: {
   pathValue: string;

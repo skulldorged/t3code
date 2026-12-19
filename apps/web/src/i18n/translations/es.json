@@ -7853,6 +7853,7 @@
   "90ed733a01d81862": ["No hay hilos activos en ", ["project"]],
   "88ebc386a522f422": "Aún no hay hilos en estos proyectos",
   "cbe7b2d6bc34a814": ["Aún no hay hilos en ", ["project"]],
+  "0c5380ae74c80dff": "No threads in the selected environments",
   "9d9449dceadb1b2c": [
     [
       "count",
@@ -9807,7 +9808,6 @@
   "1b701d046029f013": "No se puede abrir el archivo en el navegador",
   "e302f2ff8b95e12b": "No se pudo copiar la ruta relativa",
   "62464c2e857ca14f": "No se pudo copiar la ruta completa",
-  "b0f0eb1ac68d5dc8": "La API del portapapeles no está disponible.",
   "c0da2587fc795ced": "Vista previa del contenido",
   "ca22903258f8a238": "Abrir en el navegador integrado",
   "46377bad527326ed": "Descargar",
@@ -17889,7 +17889,6 @@
     " para gestionar sus proveedores de secretos."
   ],
   "13d4f258e93f1dc1": "Conecta un entorno para gestionar los proveedores de secretos de los que leen sus variables de proveedor.",
-  "88466f5a03be2419": "Ajuste de todo el entorno. Selecciona un entorno para cambiarlo.",
   "086f5a6d6476d383": [
     "¿Quitar ",
     {
@@ -19792,7 +19791,6 @@
   "e84e6c201ab89df1": "Restablecer al valor heredado",
   "ee3a7b625ec7399d": "Esta conexión no tiene permiso para cambiar los ajustes del entorno principal.",
   "68449937bfdab97c": "Vuelve a conectar el entorno seleccionado para cambiar este ajuste.",
-  "2e31de228d8d4aa6": "Ajuste de todo el entorno. Selecciona un entorno para cambiarlo.",
   "ef28651b439c7ef2": "Guardado en este dispositivo. Selecciona Todos los proyectos para cambiarlo.",
   "4bec371d2bc40155": "Varía entre los entornos seleccionados",
   "3e5dfaef8d5cc08a": "Anulado para este proyecto",
@@ -24614,17 +24612,6 @@
     }
   ],
   "f6aca7780a7a1515": "Permite que se conecten dispositivos de tu red o tailnet.",
-  "f2e31b68fd7bdbea": "Cargando clientes autorizados…",
-  "98d1f8fe8580921e": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " cliente autorizado"],
-        "other": [["count"], " clientes autorizados"]
-      }
-    ]
-  ],
   "831751063bfb6173": "Gestiona los enlaces de emparejamiento y el acceso de clientes.",
   "671cc4b07899357b": "Gestionar",
   "d4afd03985c16519": "Emparejamiento",
@@ -25270,7 +25257,6 @@
       }
     ]
   ],
-  "ba08d524195b4157": "Ajustes de todo el entorno. Selecciona un entorno para cambiarlos.",
   "c68cec0232ee1b47": "Diseño",
   "95fd133f19ea3f49": "disco almacenamiento eliminación automática eliminar hilos archivados antiguos inactivos fusionados resueltos sin cambios worktrees retención días proyecto heredar desactivado personalizado cambios locales conservados ramas historial del hilo commits rama predeterminada",
   "59ee46f7a17d7662": "disco almacenamiento eliminar artefactos antiguos del navegador capturas de pantalla capturas registros rotados limpieza retención grabaciones trazas días enlaces de captura",
@@ -25376,5 +25362,47 @@
     ]
   ],
   "58f04cd10c2f65f4": "Sin guardar",
-  "28262f82d9fb00e6": "the run waits for you"
+  "28262f82d9fb00e6": "the run waits for you",
+  "b4761d662bed1fc9": "No se puede bifurcar desde la última respuesta.",
+  "9934be8a15d616f3": [["amount"], " (parcial)"],
+  "2f138fe15b316411": "Cargando totales",
+  "055d31a92a3431ab": [["projects"], " · ", ["environments"]],
+  "7bac7ac07f4f49f6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["¿Desfijar ", ["count"], " hilo?"],
+        "other": ["¿Desfijar ", ["count"], " hilos?"]
+      }
+    ]
+  ],
+  "d6c1accd646153b4": "Esto sacará estos hilos de tu sección de fijados.",
+  "08e4f118ba567126": "Esperando para volver a intentarlo",
+  "18617c48ad63b6fb": "Bifurcar desde la última respuesta",
+  "fd0322cdd77dacec": "Preparando la descarga del archivo…",
+  "760cd2da38226a41": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " cliente"],
+        "other": [["count"], " clientes"]
+      }
+    ]
+  ],
+  "a90dd420b1880cc9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " enlace de emparejamiento"],
+        "other": [["count"], " enlaces de emparejamiento"]
+      }
+    ]
+  ],
+  "7baeba88b961ec4c": "Ajuste de todo el entorno. Selecciona Todos los proyectos para cambiarlo.",
+  "613ad09677b05c45": "Ajuste de todo el entorno. Selecciona Todos los proyectos para cambiarlo.",
+  "6cecf6b05caea42f": "No hay entornos",
+  "6595ad358d877e28": "Filtrar entornos"
 }

@@ -4,8 +4,8 @@ import { readWorkflowPane, type WorkflowPaneState } from "./workflowPane.logic";
 export interface WorkflowsSearch extends WorkflowPaneState {
   readonly env?: string | undefined;
   readonly run?: string | undefined;
-  /** Show the definition files instead of the runs: all of them, or `file` in the editor. */
-  readonly definitions?: boolean;
+  /** The list to return to from a file, which always opens on its own server. */
+  readonly definitions?: boolean | "all";
   readonly file?: string | undefined;
   /** Only what needs you, worked through as a queue, instead of every run. */
   readonly view?: "queue";
@@ -41,7 +41,11 @@ export function workflowsSearchFromUrl(raw: Record<string, unknown>): WorkflowsS
     ...readWorkflowPane(raw.pane, raw.tab),
     ...(raw.view === "queue" ? { view: "queue" as const } : {}),
     ...(raw.view === "queue" && raw.detail === "run" ? { detail: "run" as const } : {}),
-    ...(raw.definitions === true || raw.definitions === "true" ? { definitions: true } : {}),
+    ...(raw.definitions === "all"
+      ? { definitions: "all" as const }
+      : raw.definitions === true || raw.definitions === "true"
+        ? { definitions: true }
+        : {}),
     // Kept whole: a cut name would open, and save over, a different file.
     file: typeof raw.file === "string" && raw.file.trim() ? raw.file : undefined,
   };

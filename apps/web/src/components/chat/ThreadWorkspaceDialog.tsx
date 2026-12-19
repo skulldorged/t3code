@@ -53,6 +53,7 @@ export function missingWorkspaceBannerItem(
     readonly path: string;
     readonly changeProject: boolean;
     readonly canMove: boolean;
+    readonly canLeaveProject: boolean;
     readonly checking: boolean;
     readonly onCheck: () => void;
   },
@@ -99,14 +100,16 @@ export function missingWorkspaceBannerItem(
             >
               {chooseFolderLabel}
             </Button>
-            <Button
-              size="xs"
-              variant="ghost-muted"
-              className="@max-3xl:hidden"
-              onClick={continueWithoutProject}
-            >
-              <T>Continue without project</T>
-            </Button>
+            {input.canLeaveProject ? (
+              <Button
+                size="xs"
+                variant="ghost-muted"
+                className="@max-3xl:hidden"
+                onClick={continueWithoutProject}
+              >
+                <T>Continue without project</T>
+              </Button>
+            ) : null}
           </>
         ) : null}
         <Button size="xs" variant="ghost-muted" disabled={input.checking} onClick={input.onCheck}>
@@ -138,12 +141,14 @@ export function missingWorkspaceBannerItem(
                 <FolderOpenIcon />
                 <MenuItemLabel>{chooseFolderLabel}</MenuItemLabel>
               </MenuItem>
-              <MenuItem onClick={continueWithoutProject}>
-                <FolderMinusIcon />
-                <MenuItemLabel>
-                  <T>Continue without project</T>
-                </MenuItemLabel>
-              </MenuItem>
+              {input.canLeaveProject ? (
+                <MenuItem onClick={continueWithoutProject}>
+                  <FolderMinusIcon />
+                  <MenuItemLabel>
+                    <T>Continue without project</T>
+                  </MenuItemLabel>
+                </MenuItem>
+              ) : null}
             </MenuPopup>
           </Menu>
         ) : null}

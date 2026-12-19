@@ -297,7 +297,7 @@ export function SettingsSection({
   const gt = useGT();
   const targetRef = useSettingsSearchTarget<HTMLElement>(sectionProps.id);
   const lock = useSettingsSectionLock();
-  const environmentWideSectionMessage = gt`Environment-wide settings. Select an environment to change them.`;
+  const environmentWideSectionMessage = gt`Environment-wide setting. Select All projects to change it.`;
   const lockIndicator = lock.locked ? (
     <Tooltip>
       <TooltipTrigger
@@ -823,12 +823,14 @@ export function useSettingsControlLock({
       ? gt`Managed by ${{ organization: managedBy }}.`
       : unavailable
         ? !(context ? context.connectedEnvironments.length > 0 : primarySettingsAvailable)
-          ? context && (context.environments.length > 0 || primarySettingsAvailable)
-            ? gt`Reconnect the selected environment to change this setting.`
-            : PRIMARY_SETTINGS_UNAVAILABLE_MESSAGE
+          ? context?.configPending
+            ? gt`Loading…`
+            : context && (context.environments.length > 0 || primarySettingsAvailable)
+              ? gt`Reconnect the selected environment to change this setting.`
+              : PRIMARY_SETTINGS_UNAVAILABLE_MESSAGE
           : lackingPermissionMessage()
         : environmentWide && !sectionLock?.locked
-          ? gt`Environment-wide setting. Select an environment to change it.`
+          ? gt`Environment-wide setting. Select All projects to change it.`
           : deviceReadOnly
             ? gt`Saved on this device. Select All projects to change it.`
             : undefined);

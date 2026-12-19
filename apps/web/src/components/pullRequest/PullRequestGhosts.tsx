@@ -49,6 +49,7 @@ const DEFAULT_DETAIL_TABS = [
 export function PullRequestListGhost({
   rows = 7,
   caption,
+  ariaLabel,
   idle = false,
 }: {
   rows?: number;
@@ -58,13 +59,14 @@ export function PullRequestListGhost({
    * toward the title so it never reads as rows on their way.
    */
   idle?: boolean;
+  ariaLabel?: string;
 }) {
   const gt = useGT();
   return (
     <div
       {...(idle
         ? { "aria-hidden": true }
-        : { role: "status", "aria-label": caption ?? gt`Loading pull requests` })}
+        : { role: "status", "aria-label": ariaLabel ?? caption ?? gt`Loading pull requests` })}
       className="space-y-px"
     >
       {caption ? (

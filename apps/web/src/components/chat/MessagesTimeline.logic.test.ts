@@ -13,6 +13,7 @@ import {
   type OrchestrationV2ProjectedTurnItem,
   type OrchestrationV2TurnItem,
 } from "@t3tools/contracts";
+import { countLiveSubagentTurnItems } from "@t3tools/client-runtime/state/subagentRuntime";
 import * as DateTime from "effect/DateTime";
 import {
   deriveTimelineEntriesFromVisibleTurnItems,
@@ -28,6 +29,7 @@ import {
 } from "../../test-fixtures";
 import type { TurnDiffSummary } from "../../types";
 import { describe, expect, it } from "vite-plus/test";
+import { mSource } from "gt-react";
 import { MessageId, RunId } from "@t3tools/contracts";
 import {
   applyWorkingWindow,
@@ -3305,7 +3307,11 @@ describe("linked timeline resources", () => {
 
   it("counts follow-ups queued to one linked-environment thread as one subagent", () => {
     const remoteChild = { environmentId: "linked", threadId: "remote-thread", label: "Linked" };
-    const child = (id: string, status: string, remote: boolean): TimelineEntry => ({
+    const child = (
+      id: string,
+      status: string,
+      remote: boolean,
+    ): Extract<TimelineEntry, { kind: "event" }> => ({
       id,
       kind: "event",
       createdAt: "2026-09-08T10:00:02Z",
@@ -3323,22 +3329,24 @@ describe("linked timeline resources", () => {
         },
       } as OrchestrationV2ProjectedTurnItem,
     });
+    const timelineEntries = [
+      child("local", "running", false),
+      child("follow-up-1", "running", true),
+      child("follow-up-2", "pending", true),
+    ];
+    expect(
+      countLiveSubagentTurnItems(timelineEntries.map((entry) => entry.projectedItem.item)),
+    ).toBe(2);
     const rows = deriveMessagesTimelineRows({
       ...common,
       isWorking: true,
       runningRunId: runId,
-      timelineEntries: [
-        child("local", "running", false),
-        child("follow-up-1", "running", true),
-        child("follow-up-2", "pending", true),
-      ],
+      timelineEntries,
     });
     expect(rows.find((row) => row.kind === "thinking")).toMatchObject({
-      label: "Waiting on 2 subagents",
+      label: "Waiting on subagents",
     });
-    expect(rows.find((row) => row.kind === "working")).toMatchObject({
-      agents: { running: 2 },
-    });
+    expect(rows.find((row) => row.kind === "working")).not.toHaveProperty("agents");
   });
 
   it("keeps created-chat summaries after the final answer and folds only their timeline rows", () => {
@@ -3561,7 +3569,8 @@ it.each([false, true])(
       expect(ids).not.toContain("wake-b");
       expect(ids).toContain("summary");
       expect(rows.find((row) => row.id === "turn-fold:initial")).toMatchObject({
-        label: "Worked for 14s",
+        // The single fold spans the launch at 1s through the final wake reply at 45s.
+        label: "Worked for 44s",
       });
       const intervening = answer("question", "other", 30);
       const separated = present([
@@ -4994,10 +5003,10 @@ describe("turn fold endings", () => {
 
   it("finds the work a collapsed failed fold hides and opens it by dropping the collapse", () => {
     const input = failedFoldInput("Provider stopped");
-    const fold = timelineTurnFoldRunIdsByEntryId(input).get("command");
+    const fold = timelineTurnFoldRunIdsByEntryId(input, mSource).get("command");
     expect(fold).toEqual({ runId: failedRunId, ending: "failed" });
     // The failure itself stays on the fold line at any fold state.
-    expect(timelineTurnFoldRunIdsByEntryId(input).has("failure")).toBe(false);
+    expect(timelineTurnFoldRunIdsByEntryId(input, mSource).has("failure")).toBe(false);
     const collapsed = new Set([failedRunId]);
     expect(
       deriveMessagesTimelineRows({ ...input, expandedRunIds: collapsed }).some(

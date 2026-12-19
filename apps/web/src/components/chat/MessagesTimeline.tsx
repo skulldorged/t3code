@@ -201,7 +201,6 @@ import { cn } from "~/lib/utils";
 import { type TimestampFormat } from "@t3tools/contracts/settings";
 import { TimelineSystemDivider } from "./TimelineSystemDivider";
 import { SideChatContextLine } from "./SideChatContextLine";
-import { forwardWheelToTimeline } from "./timelineMinimapWheel";
 import { McpServerIconsProvider } from "./McpServerIconsContext";
 import {
   attachTimelineViewport,
@@ -1217,6 +1216,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   );
   // The pane header's height over the viewport, measured with the viewport.
   const [topInset, setTopInset] = useState(0);
+  const [timelineScrollNode, setTimelineScrollNode] = useState<HTMLElement | null>(null);
   const {
     target: readyCitationRequest,
     positioning: citationPositioning,
@@ -1533,11 +1533,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
     rememberPosition(liveFollowEnabled && !anchoredEndSpace),
   );
   const gapRowsKey = gapSeamsKey(
-    historyGapSeamsByRow(
-      historyControls?.gaps,
-      rows,
-      timelineRowHistoryEndOrdinal,
-      (row) => (row.kind === "turn-fold" && !row.expanded ? row.runId : undefined),
+    historyGapSeamsByRow(historyControls?.gaps, rows, timelineRowHistoryEndOrdinal, (row) =>
+      row.kind === "turn-fold" && !row.expanded ? row.runId : undefined,
     ),
   );
   // Rebuilt from the key, so a streamed row update keeps renderItem and the rows it renders.
@@ -1883,6 +1880,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     timestampFormat,
     routeThreadKey,
     threadRef: citationThreadRef,
+    readAloudEnabled: readAloudSettings.provider !== "off",
     markdownCwd,
     resolvedTheme,
     workspaceRoot,
@@ -2099,6 +2097,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     const stopKeepingEndOnResize = scrollNode
       ? observeResize(scrollNode, keepEndOnViewportResize)
       : undefined;
+    setTimelineScrollNode(scrollNode);
     const viewport = scrollNode
       ? attachTimelineViewport(
           scrollNode,
@@ -2187,6 +2186,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
       layoutResizedRef.current = false;
       listRef.current = null;
       registerTimeline?.(null);
+      setTimelineScrollNode(null);
     };
   });
 
@@ -2354,11 +2354,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
     </TimelineListFooter>
   );
 
-  const forwardMinimapWheel = (event: WheelEvent) => {
-    const scrollNode = listRef.current?.getScrollableNode();
-    if (scrollNode) forwardWheelToTimeline(event, scrollNode);
-  };
-
   if (showsEmptyState) {
     if (hideEmptyPlaceholder) {
       return (
@@ -2402,7 +2397,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
             <TimelineApprovalCtx value={approvalState}>
               <TooltipScrollDismissArea
                 ref={attachTimelineViewportElement}
-                className="relative -mt-[var(--timeline-top-inset,0px)] h-[calc(100%+var(--timeline-top-inset,0px))] min-h-0"
+                className="relative -mt-[var(--timeline-top-inset,0px)] h-[calc(100%+var(--timeline-top-inset,0px))] min-h-0 @container-size"
                 data-assistant-citation-viewport="true"
                 data-thread-find-key={listIdentityKey}
                 // Scopes the find ::highlight rules in index.css to a timeline that is searching.
@@ -2471,28 +2466,30 @@ const ConversationTimeline = memo(function ConversationTimeline({
                   ListHeaderComponent={listHeader}
                   ListFooterComponent={timelineListFooter}
                 />
-                <TimelineMinimap
-                  ref={minimapRef}
-                  items={minimapItems}
-                  hasPersistentGutter={minimapHasPersistentGutter}
-                  hitStrip={minimapHitStrip}
-                  stripMap={minimapStripMap}
-                  onWheel={forwardMinimapWheel}
-                  onSelect={(item) => {
-                    navigateTimeline();
-                    const key = rows[item.rowIndex]?.id;
-                    if (key === undefined) return;
-                    // By key: rows landing above mid-animation would leave an index on another
-                    // row, and the list would draw every row shifted until the animation ends.
-                    void listRef.current?.scrollToKey({
-                      key,
-                      animated: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-                      viewOffset:
-                        TIMELINE_MINIMAP_TARGET_OFFSET +
-                        readTimelineTopInset(listRef.current?.getScrollableNode()),
-                    });
-                  }}
-                />
+                {timelineScrollNode ? (
+                  <TimelineMinimap
+                    scrollNode={timelineScrollNode}
+                    ref={minimapRef}
+                    items={minimapItems}
+                    hasPersistentGutter={minimapHasPersistentGutter}
+                    hitStrip={minimapHitStrip}
+                    stripMap={minimapStripMap}
+                    onSelect={(item) => {
+                      navigateTimeline();
+                      const key = rows[item.rowIndex]?.id;
+                      if (key === undefined) return;
+                      // By key: rows landing above mid-animation would leave an index on another
+                      // row, and the list would draw every row shifted until the animation ends.
+                      void listRef.current?.scrollToKey({
+                        key,
+                        animated: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+                        viewOffset:
+                          TIMELINE_MINIMAP_TARGET_OFFSET +
+                          readTimelineTopInset(listRef.current?.getScrollableNode()),
+                      });
+                    }}
+                  />
+                ) : null}
               </TooltipScrollDismissArea>
             </TimelineApprovalCtx>
           </TimelineRowActivityCtx>

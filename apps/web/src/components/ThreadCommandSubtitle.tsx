@@ -14,6 +14,7 @@ export const COMMAND_PALETTE_META_ICON_CLASS = "size-3 shrink-0 text-muted-foreg
 
 export function ThreadCommandSubtitle(props: {
   project: ProjectFaviconProject | null;
+  projectIconFallbacks: ReadonlyArray<ProjectFaviconProject>;
   projectTitle: string | null;
   environmentLabel?: string | null;
   branch: string | null;
@@ -52,7 +53,11 @@ export function ThreadCommandSubtitle(props: {
         }
       >
         {props.project ? (
-          <ProjectFavicon project={props.project} className="size-3 shrink-0" />
+          <ProjectFavicon
+            project={props.project}
+            fallbackProjects={props.projectIconFallbacks}
+            className="size-3 shrink-0"
+          />
         ) : null}
         <span className="truncate" dir={textDirection(label)}>
           {label}
