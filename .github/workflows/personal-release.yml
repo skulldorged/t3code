@@ -246,7 +246,7 @@ jobs:
       - uses: voidzero-dev/setup-vp@v1
         with:
           node-version-file: package.json
-          cache: ${{ matrix.platform != 'win' }}
+          cache: ${{ matrix.platform != 'win' && matrix.runner != 'canis-ios' }}
           run-install: false
       - name: Install dependencies
         run: vp install --filter=@t3tools/desktop... --filter=t3... --filter=@t3tools/scripts...
