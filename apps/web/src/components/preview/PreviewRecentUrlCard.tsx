@@ -3,6 +3,7 @@ import { History, X } from "lucide-react";
 
 import { isValidHistoryTimestamp, type BrowserHistoryEntry } from "~/browserHistoryStore";
 import { RelativeTime } from "~/components/RelativeTime";
+import { textDirection } from "~/textDirection";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 
 interface Props {
@@ -34,7 +35,12 @@ export function PreviewRecentUrlCard({ entry, onOpen, onRemove }: Props) {
         >
           <History aria-hidden className="size-3.25 shrink-0 text-dim-foreground" />
           {entry.title ? (
-            <span className="min-w-0 shrink truncate text-sm text-foreground">{entry.title}</span>
+            <span
+              className="min-w-0 shrink truncate text-sm text-foreground"
+              dir={textDirection(entry.title)}
+            >
+              {entry.title}
+            </span>
           ) : null}
           <span
             className={

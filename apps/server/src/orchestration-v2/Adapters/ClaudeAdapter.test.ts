@@ -2206,7 +2206,8 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
             }),
           );
 
-        assert.isUndefined((yield* opened()).env?.CLAUDE_CODE_ENABLE_CFC);
+        const withoutExtension = (yield* opened()).env;
+        assert.isUndefined(withoutExtension?.CLAUDE_CODE_ENABLE_CFC);
         yield* fileSystem.makeDirectory(
           path.join(
             home,
@@ -2215,6 +2216,7 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
           { recursive: true },
         );
         assert.deepStrictEqual((yield* opened()).env, {
+          ...withoutExtension,
           PATH: "/usr/bin",
           CLAUDE_CODE_ENABLE_CFC: "1",
         });
@@ -3921,11 +3923,22 @@ describe("ClaudeAdapter skills, steering & model/selection updates", () => {
   it.effect("sends a leading path as literal text without disabling slash commands", () =>
     Effect.gen(function* () {
       const h = yield* makeClaudeHarness({ modelSelection: CLAUDE_TEST_RESTART_MODEL_SELECTION });
-      const turn = yield* h.startTurn("Find the trace files.");
       const path = "/private/var/tmp/traces";
-      yield* h.steerTurn(turn, path);
+      const appContext = [{ key: "mcp_app_item-1", text: "Look at trace 42" }];
+      yield* h.startTurn(`/review ${path}`, { appContext });
+      assert.equal(h.claude.offers()[0]?.message.content, `/review ${path}`);
+      yield* h.finishTurn();
+      const turn = yield* h.startTurn(path, { appContext });
+      assert.deepEqual(h.claude.offers()[1]?.message.content, [
+        {
+          type: "text",
+          text: "<external_mcp_app_item-1>Look at trace 42</external_mcp_app_item-1>",
+        },
+        { type: "text", text: path },
+      ]);
+      yield* h.steerTurn(turn, path, { appContext });
       yield* h.steerTurn(turn, `/review ${path}`);
-      const [, steer, command] = h.claude.offers();
+      const [, , steer, command] = h.claude.offers();
       assert.equal(steer?.message.content, path);
       assert.equal(steer?.priority, "next");
       assert.isTrue(steer?.client_composed);
