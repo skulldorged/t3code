@@ -613,11 +613,11 @@ export const checkMigrations = Effect.fn("checkMigrations")(function* (throughId
   const recorded = yield* sql<MigrationRow>`
     SELECT migration_id AS id, name FROM effect_sql_migrations ORDER BY migration_id
   `;
-  // A private V2 build's ledger is reconciled into the public history before a migration run reads it.
-  const firstV2 = recorded.find(({ name }) => name === "OrchestrationV2");
-  if (firstV2 && ![53, 54, FIRST_V2_MIGRATION_ID].includes(firstV2.id)) {
-    return { latest: FIRST_V2_MIGRATION_ID, preview: false };
+  const historical = historicalV2Foundation(recorded);
+  if (historical === null) {
+    return yield* migrationError("Unrecognized historical Orchestrator V2 migration manifest");
   }
+  if (historical) return { latest: FIRST_V2_MIGRATION_ID, preview: false, historical: true };
   const result = checkMigrationHistory(recorded, throughId);
   if (result.reason !== undefined) {
     return yield* new Migrator.MigrationError({ kind: "BadState", message: result.reason });
@@ -731,39 +731,12 @@ const runHistoricalMigration = <E, R>(
     ),
   );
 
-// Private V2 builds used IDs 44, 45, 48, or 50 for the V2 foundation and
-// recorded its later setup as individual migrations. Match a complete prefix,
-// finish a partial prefix without repeating its CREATE statements, then retain
-// the foundation date under the consolidated public migration 55.
-const reconcileHistoricalV2 = Effect.fn("reconcileHistoricalV2")(function* (
-  toMigrationInclusive?: number,
-) {
-  const sql = yield* SqlClient.SqlClient;
-  const tables =
-    yield* sql`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'effect_sql_migrations'`;
-  if (tables.length === 0) return [];
-
-  const rows = yield* sql<{ migration_id: number; name: string; created_at: Date }>`
-    SELECT migration_id, name, created_at FROM effect_sql_migrations ORDER BY migration_id
-  `;
+// Private V2 builds recorded the foundation at an earlier id. Only those
+// histories need a write transaction before the public migration check.
+function historicalV2Foundation<Row extends MigrationRow>(rows: ReadonlyArray<Row>) {
   const firstV2 = rows.find(({ name }) => name === "OrchestrationV2");
-  if (!firstV2) {
-    const valid = rows.every(
-      (row, index) => row.migration_id === index + 1 && migrationEntries[index]?.[1] === row.name,
-    );
-    if (!valid) return yield* migrationError("Unrecognized migration manifest");
-    return [];
-  }
-  if (firstV2.migration_id === 53 || firstV2.migration_id === 54) return [];
-  if (firstV2.migration_id === 55) {
-    const valid = rows.every(
-      (row, index) => row.migration_id === index + 1 && migrationEntries[index]?.[1] === row.name,
-    );
-    if (!valid) return yield* migrationError("Unrecognized migration manifest");
-    return [];
-  }
-
-  const v2Start = firstV2.migration_id;
+  if (!firstV2 || firstV2.id >= 53) return undefined;
+  const v2Start = firstV2.id;
   const prefixLength = v2Start - 1;
   const valid =
     (v2Start === 44 ||
@@ -778,10 +751,23 @@ const reconcileHistoricalV2 = Effect.fn("reconcileHistoricalV2")(function* (
         index < prefixLength
           ? migrationEntries[index]?.[1]
           : historicalV2Entries[index - prefixLength]?.[0];
-      return row.migration_id === index + 1 && row.name === expected;
+      return row.id === index + 1 && row.name === expected;
     });
-  if (!valid)
-    return yield* migrationError("Unrecognized historical Orchestrator V2 migration manifest");
+  return valid ? firstV2 : null;
+}
+
+// Re-read the complete prefix under the writer lock before changing the ledger.
+const reconcileHistoricalV2 = Effect.fn("reconcileHistoricalV2")(function* (
+  toMigrationInclusive?: number,
+) {
+  const sql = yield* SqlClient.SqlClient;
+  const rows = yield* sql<MigrationRow & { readonly created_at: Date }>`
+    SELECT migration_id AS id, name, created_at FROM effect_sql_migrations ORDER BY migration_id
+  `;
+  const firstV2 = historicalV2Foundation(rows);
+  if (!firstV2) return yield* migrationError("Historical V2 migration manifest changed");
+  const v2Start = firstV2.id;
+  const prefixLength = v2Start - 1;
   if (toMigrationInclusive !== undefined) {
     return yield* migrationError("Historical V2 reconciliation requires running all migrations");
   }
@@ -820,10 +806,13 @@ export const runMigrations = Effect.fn("runMigrations")(function* ({
 }: RunMigrationsOptions = {}) {
   const sql = yield* SqlClient.SqlClient;
   const progress = yield* Effect.serviceOption(DatabaseMigrationProgress.DatabaseMigrationProgress);
-  // Historical V2 reconciliation rewrites the ledger, so it commits as one unit before the check
-  // reads the history it leaves.
-  const reconciled = yield* sql.withTransaction(reconcileHistoricalV2(toMigrationInclusive));
-  const { latest: latestRecordedId, preview } = yield* checkMigrations(toMigrationInclusive);
+  const initial = yield* checkMigrations(toMigrationInclusive);
+  const reconciled = initial.historical
+    ? yield* sql.withTransaction(reconcileHistoricalV2(toMigrationInclusive))
+    : [];
+  const { latest: latestRecordedId, preview } = initial.historical
+    ? yield* checkMigrations(toMigrationInclusive)
+    : initial;
   // The desktop waits past its readiness budget until the finished line follows this one.
   if (
     reconciled.length > 0 ||
