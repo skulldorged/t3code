@@ -473,7 +473,8 @@ function ThemeImportBody({
       }
     }
     const installedThemes = getCustomThemes();
-    const themes = pairVsCodeThemes(resolveThemeLabelCollisions(entries)).map((theme) =>
+    const paired = pairVsCodeThemes(resolveThemeLabelCollisions(entries));
+    const themes = resolveThemeLabelCollisions(paired.map((theme) => ({ theme }))).map((theme) =>
       withInstalledThemeId(theme, installedThemes),
     );
     return {

@@ -40,6 +40,7 @@ import { MenuOverlay } from "../../ui/MenuButton.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { SurfaceFrame } from "../../ui/SurfaceFrame.tsx";
+import { useBottomInset } from "../../ui/bottomInsets.ts";
 import { useSafeArea } from "../../ui/safeArea.ts";
 import { useTheme } from "../../ui/theme.ts";
 import { useScreenSize } from "./embedWidth.ts";
@@ -580,11 +581,9 @@ const MIN_CARD_HEIGHT = 200;
 function ScreenBoundCard(props: { readonly children: React.ReactNode }) {
   const theme = useTheme();
   const { height } = useScreenSize();
-  const insets = useSafeArea("top", "bottom");
-  const maxHeight = Math.max(
-    MIN_CARD_HEIGHT,
-    height - insets.top - insets.bottom - COMPOSER_RESERVE,
-  );
+  const insets = useSafeArea("top");
+  const bottomInset = useBottomInset();
+  const maxHeight = Math.max(MIN_CARD_HEIGHT, height - insets.top - bottomInset - COMPOSER_RESERVE);
   return (
     <View
       layout={{ gap: 10, padding: 16, borderWidth: 1, maxHeight }}

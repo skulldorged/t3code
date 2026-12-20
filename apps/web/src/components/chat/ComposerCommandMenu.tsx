@@ -20,6 +20,7 @@ import {
   CornerDownLeftIcon,
   EraserIcon,
   GitForkIcon,
+  KeyRoundIcon,
   MessageCircleQuestionIcon,
   MessagesSquareIcon,
   SearchXIcon,
@@ -208,6 +209,7 @@ const SLASH_COMMAND_ICONS: Record<ComposerSlashCommand, LucideIcon> = {
   model: BoxIcon,
   clear: EraserIcon,
   fork: GitForkIcon,
+  secret: KeyRoundIcon,
   side: MessageCircleQuestionIcon,
   btw: MessageCircleQuestionIcon,
 };

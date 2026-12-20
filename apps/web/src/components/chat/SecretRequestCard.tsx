@@ -203,7 +203,7 @@ function PendingSecretRequestForm(props: {
   const fill = useEffectEvent((value: string) => {
     if (inFlight.current || source !== null) return false;
     const index = inputs.findIndex(
-      (input) => input.secret && !secretRequestValue(values, input.key),
+      (input) => input.secret && !secretRequestValue(values, input.key).trim(),
     );
     const input = inputs[index];
     if (!input) return false;
@@ -270,9 +270,10 @@ function PendingSecretRequestForm(props: {
   const onCardClick = (event: MouseEvent<HTMLFormElement>) => {
     if (!(event.target instanceof Element) || !event.currentTarget.contains(event.target)) return;
     if (event.target.closest("input, button, a, [data-slot='tooltip-trigger']")) return;
-    if (window.getSelection()?.isCollapsed === false) return;
+    const ownerDocument = event.currentTarget.ownerDocument;
+    if (ownerDocument.defaultView?.getSelection()?.isCollapsed === false) return;
     const empty = inputs.findIndex((input) => !secretRequestValue(values, input.key).trim());
-    document.getElementById(inputId(Math.max(empty, 0)))?.focus();
+    ownerDocument.getElementById(inputId(Math.max(empty, 0)))?.focus();
   };
   const reason = secretRequestReasonParts(item);
   const privacyNote = secretRequestPrivacyNote(item, messages);

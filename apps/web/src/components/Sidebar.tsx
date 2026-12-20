@@ -183,8 +183,8 @@ import {
   useAllEnvironmentProjectSnapshotsReady,
   useDelegatedUnderParent,
   useAllEnvironmentShellsBootstrapped,
-  useLoadedServerConfigEnvironmentIds,
   useProjects,
+  useServerConfigEnvironmentIds,
   useQuietThreadShells,
   readEnvironmentThreadGroupsEnabled,
 } from "../state/entities";
@@ -970,7 +970,7 @@ function isOptimisticDropReleased(input: {
 function useSidebarLookups(excludedEnvironmentIds: ReadonlySet<EnvironmentId>) {
   const projects = useProjects();
   const environments = useEnvironmentIdentities();
-  const allLoadedServerConfigIds = useLoadedServerConfigEnvironmentIds();
+  const allLoadedServerConfigIds = useServerConfigEnvironmentIds();
   const loadedServerConfigIds =
     excludedEnvironmentIds.size === 0
       ? allLoadedServerConfigIds

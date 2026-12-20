@@ -1177,7 +1177,7 @@ function ResourceTelemetryDiagnosticsBody({
             )}
           </div>
           {/* Tiles draw their right and bottom edges; the 1px overhang is clipped by the card so only inner dividers show. */}
-          <div className="-mr-px -mb-px grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 [&>*]:border-r [&>*]:border-b [&>*]:border-divider">
+          <div className="-me-px -mb-px grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 [&>*]:border-e [&>*]:border-b [&>*]:border-divider">
             <IconStat
               icon={<CpuIcon className="size-3.5" />}
               label={gt`Current CPU`}
@@ -1253,7 +1253,9 @@ function ResourceTelemetryDiagnosticsBody({
             <IconStat
               icon={<GaugeIcon className="size-3.5" />}
               label={gt`CPU speed limit`}
-              value={snapshot ? (speedLimit === null ? "-" : `${formatFixed(speedLimit, 0)}%`) : "..."}
+              value={
+                snapshot ? (speedLimit === null ? "-" : `${formatFixed(speedLimit, 0)}%`) : "..."
+              }
               detail={
                 snapshot && snapshot.power.thermalState !== "unknown"
                   ? gt`${{ thermalState: snapshot.power.thermalState }} thermal state`
