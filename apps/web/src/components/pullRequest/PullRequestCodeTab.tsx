@@ -1648,14 +1648,15 @@ function PullRequestCodeTab({
         <span className="flex shrink-0 items-center gap-x-2.5 whitespace-nowrap">
           {filesViewed.enabled && files.length > 0 ? null : (
             <span className="shrink-0 tabular-nums">
-              {gt`${plural(
-                { count: fileCount },
-                {
-                  one: part`${{ count: fileCount }} file`,
-                  other: part`${{ count: fileCount }} files`,
-                },
-              )}`}
-              {fileCountSuffix}
+              {fileCountSuffix === ""
+                ? gt`${plural(
+                    { count: fileCount },
+                    {
+                      one: part`${{ count: fileCount }} file`,
+                      other: part`${{ count: fileCount }} files`,
+                    },
+                  )}`
+                : gt`${{ count: fileCount }}+ files`}
             </span>
           )}
           {hiddenTestFilesLabel !== null && (files.length > 0 || nextCursor !== null) ? (

@@ -34,6 +34,7 @@ import {
 } from "./scopedSettings";
 import { settingsScopeEnvironmentLabels } from "./settingsScopeAxis";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { textDirection } from "../../textDirection";
 
 interface InheritanceLayer {
   readonly key: "project" | "environment" | "t3.json" | "built-in";
@@ -624,7 +625,9 @@ export function SettingInheritance({
                             className="size-3.25 shrink-0 text-muted-foreground"
                           />
                           <span className="min-w-0 flex-1 truncate text-foreground">
-                            <span className="block truncate">{project.label}</span>
+                            <span className="block truncate" dir={textDirection(project.label)}>
+                              {project.label}
+                            </span>
                             {hasMultipleEnvironments ? (
                               <span className="block truncate text-meta text-muted-foreground">
                                 {machineLabelFor(project.environmentId)}

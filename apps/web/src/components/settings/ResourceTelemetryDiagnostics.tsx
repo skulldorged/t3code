@@ -44,7 +44,7 @@ import {
   useResourceTelemetryHistory,
 } from "../../lib/resourceTelemetryState";
 import { cn } from "../../lib/utils";
-import { formatBytes } from "../../lib/formatBytes";
+import { formatBytes, formatFixed } from "../../lib/formatBytes";
 import { ensureLocalApi } from "../../localApi";
 import { serverEnvironment } from "../../state/server";
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
@@ -1253,7 +1253,7 @@ function ResourceTelemetryDiagnosticsBody({
             <IconStat
               icon={<GaugeIcon className="size-3.5" />}
               label={gt`CPU speed limit`}
-              value={snapshot ? (speedLimit === null ? "-" : `${speedLimit.toFixed(0)}%`) : "..."}
+              value={snapshot ? (speedLimit === null ? "-" : `${formatFixed(speedLimit, 0)}%`) : "..."}
               detail={
                 snapshot && snapshot.power.thermalState !== "unknown"
                   ? gt`${{ thermalState: snapshot.power.thermalState }} thermal state`

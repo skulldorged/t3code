@@ -319,6 +319,9 @@ function CommandPaletteRowContent({
                 "min-w-0 text-dim-foreground text-meta font-normal",
                 !stacked && "max-w-[45%] shrink-0 truncate",
               )}
+              dir={
+                typeof item.description === "string" ? textDirection(item.description) : undefined
+              }
             >
               {item.description}
             </span>

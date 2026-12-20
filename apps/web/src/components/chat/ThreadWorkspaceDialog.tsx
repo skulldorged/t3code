@@ -10,6 +10,7 @@ import {
   FolderMinusIcon,
   FolderOpenIcon,
   FolderXIcon,
+  MessageSquareDashedIcon,
   SearchIcon,
 } from "lucide-react";
 import { useRef, useState } from "react";
@@ -27,6 +28,7 @@ import {
 } from "../../state/threadWorkspace";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { DialogWindow } from "../DialogWindow";
+import { ProjectFavicon } from "../ProjectFavicon";
 import { Button } from "../ui/button";
 import {
   Dialog,
@@ -318,8 +320,9 @@ function ThreadWorkspaceDialog({ request }: { readonly request: ThreadWorkspaceD
                   >
                     <Radio value={project.id} />
                     <span className="min-w-0">
-                      <span className="block text-label" dir={textDirection(project.title)}>
-                        {project.title}
+                      <span className="flex items-center gap-1.5 text-label">
+                        <ProjectFavicon project={project} className="size-4" defer />
+                        <span dir={textDirection(project.title)}>{project.title}</span>
                       </span>
                       <SharedTooltipTrigger
                         render={
@@ -336,7 +339,11 @@ function ThreadWorkspaceDialog({ request }: { readonly request: ThreadWorkspaceD
                 {showScratch ? (
                   <label className="flex cursor-pointer items-start gap-3 rounded-control surface-well px-3 py-3">
                     <Radio value="scratch" />
-                    <span className="text-label">
+                    <span className="flex items-center gap-1.5 text-label">
+                      <MessageSquareDashedIcon
+                        aria-hidden="true"
+                        className="size-4 shrink-0 text-icon-muted"
+                      />
                       <T>No project</T>
                     </span>
                   </label>
