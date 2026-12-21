@@ -21,9 +21,7 @@ import {
   markdownLinksJson,
   markdownCitationRange,
   markdownParts,
-  markdownWithHtmlImages,
-  markdownWithMultilineFileLinks,
-  markdownWithNativeAutolinks,
+  preparedMarkdown,
 } from "./markdownDocument.ts";
 import { fileLinkColor, markdownStyleJson, type MarkdownStyleVariant } from "./markdownStyle.ts";
 import { MarkdownTableView } from "./MarkdownTableView.tsx";
@@ -77,14 +75,9 @@ const NativeMarkdown = registerView("T3MarkdownView", () => new T3MarkdownView()
   },
 });
 
-function preparedMarkdown(text: string, windowsDrivePaths: boolean | undefined): string {
-  const markdown = markdownWithHtmlImages(text);
-  // Only the iOS renderer parses with md4c; Android's links these URLs itself.
-  return markdownWithMultilineFileLinks(
-    Platform.OS === "ios" ? markdownWithNativeAutolinks(markdown) : markdown,
-    windowsDrivePaths,
-  );
-}
+// Only the iOS renderer parses with md4c; Android's links bare URLs itself.
+const preparedForRenderer = (text: string, windowsDrivePaths: boolean | undefined) =>
+  preparedMarkdown(text, Platform.OS === "ios", windowsDrivePaths);
 
 let prewarmHost: T3MarkdownView | null = null;
 
@@ -123,7 +116,7 @@ export function prewarmMarkdown(
   const fileColor = fileLinkColor(theme);
   const width = options?.width ?? 0;
   const prewarmChunk = (chunk: string) => {
-    const prepared = preparedMarkdown(chunk, windowsDrivePaths);
+    const prepared = preparedForRenderer(chunk, windowsDrivePaths);
     const segments = splitMarkdownSurfaceBlocks(prepared);
     if (!segments.some((segment) => segment.kind !== "markdown")) {
       prewarmHost!.prewarm(prepared, styleJson, markdownLinksJson(prepared, fileColor), width);
@@ -303,7 +296,7 @@ const MarkdownText = memo(function MarkdownText(props: {
     props.windowsDrivePaths,
   );
   const linkColor = fileLinkColor(theme);
-  const preparedText = preparedMarkdown(props.text, props.windowsDrivePaths);
+  const preparedText = preparedForRenderer(props.text, props.windowsDrivePaths);
   const linksJson = joinLinksJson(
     props.linksJson ?? "",
     markdownLinksJson(preparedText, linkColor),

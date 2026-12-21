@@ -976,11 +976,16 @@ export const Composer = memo(function Composer(props: {
     environmentId,
     recordingHandler:
       acceptsAudio && rawAudioEnabled
-        ? async (path, { signal }) =>
+        ? (path, { signal, durationMillis }) =>
             addVoiceRecording({
               key: composerDraftKey(props.threadRef),
               environmentId,
-              pcm: await getNativeVoice().decodeRecording(path),
+              path,
+              driver: audioModel?.driver,
+              durationMillis,
+              capabilities: picks.config?.environment.capabilities,
+              selectableModels: picks.options,
+              decode: () => getNativeVoice().decodeRecording(path),
               signal,
               maxBytes: maxAudioBytes,
               existingCount: keptAttachments.length,

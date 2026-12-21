@@ -43,17 +43,12 @@ import {
   useRightPanelStore,
   withPullRequestUrlHost,
 } from "../../rightPanelStore";
+import { closeRightPanel } from "../../lib/closeRightPanel";
 import { requestWorkspaceContentFocus, requestWorkspaceFocus } from "../../lib/workspaceFocus";
 import { isBrowserSettingsReadError } from "../../browser/openFileInPreview";
 import { addBrowserSurface } from "../preview/addBrowserSurface";
 import { subscribePreviewAction } from "../preview/previewActionBus";
-import {
-  dockFloatingPreviewInPanel,
-  floatPanelSurfaceOnClose,
-  panelBrowserTabId,
-  panelSurfaceMiniPlayerSource,
-} from "../preview/agentOpenedPreviews";
-import { getClientSettings } from "../../hooks/useSettings";
+import { dockFloatingPreviewInPanel, panelBrowserTabId } from "../preview/agentOpenedPreviews";
 import type { threadPullRequestPanelTarget } from "../pullRequest/pullRequestDetail.logic";
 import { readLoadedDeviceState } from "../../state/device";
 import { stackedThreadToast, toastManager } from "../ui/toast";
@@ -223,19 +218,11 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   };
   const closePreviewPanel = () => {
     if (activeThreadRef) {
-      const surface =
+      closeRightPanel(
+        activeThreadRef,
         activeRightPanelSurface ??
-        selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, activeThreadRef);
-      const source = panelSurfaceMiniPlayerSource(surface);
-      if (source) {
-        floatPanelSurfaceOnClose(activeThreadRef, source, {
-          autoShowFloatingPreview: getClientSettings().browserAutoShowFloatingPreview,
-          previewState: readThreadPreviewState(activeThreadRef),
-          deviceState:
-            source.kind === "device" ? readLoadedDeviceState(activeThreadRef.environmentId) : null,
-        });
-      }
-      useRightPanelStore.getState().close(activeThreadRef);
+          selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, activeThreadRef),
+      );
     }
   };
   const togglePreviewPanel = () => {

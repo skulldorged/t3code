@@ -1,3 +1,4 @@
+import { foldSearchText } from "@t3tools/shared/path";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import type { ContextMenuSource } from "@t3tools/contracts";
 import { contextMenuSourceOf } from "../../contextMenuSource";
@@ -218,9 +219,9 @@ export function ArchivedThreadsPanel() {
   // Filters the loaded snapshots on the client: a thread matches on its title, its project, its
   // environment, or a scored search hit.
   const archivedGroups = (() => {
-    const query = archiveQuery.trim().toLocaleLowerCase();
+    const query = foldSearchText(archiveQuery.trim());
     const foldedQuery = foldSearchQuery(archiveQuery);
-    const matches = (text: string) => text.toLocaleLowerCase().includes(query);
+    const matches = (text: string) => foldSearchText(text).includes(query);
     const filtered = [];
     let firstRow = 0;
     for (const group of allArchivedGroups) {

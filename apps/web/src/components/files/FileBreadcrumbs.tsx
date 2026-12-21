@@ -1,6 +1,7 @@
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { Spinner } from "~/components/ui/spinner";
 import type { EnvironmentId } from "@t3tools/contracts";
+import { projectEntryPath, projectPanelPath } from "@t3tools/client-runtime/project-entry-path";
 import { ArrowLeftIcon, ChevronRightIcon } from "lucide-react";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { useState } from "react";
@@ -160,7 +161,7 @@ function BreadcrumbMenuContent(props: {
             value={props.currentFilePath}
             onValueChange={(path) => {
               props.onOpenChange(false);
-              props.onOpenFile(path);
+              props.onOpenFile(projectPanelPath(path));
             }}
           >
             {children.map((entry) => {
@@ -235,7 +236,8 @@ function FolderContentsMenu(
 ) {
   const gt = useGT();
   const [open, setOpen] = useState(false);
-  const [directoryPath, setDirectoryPath] = useState(props.crumb.path);
+  const rootPath = projectEntryPath(props.crumb.path);
+  const [directoryPath, setDirectoryPath] = useState(rootPath);
   const [shownFor, setShownFor] = useState({
     crumbPath: props.crumb.path,
     relativePath: props.relativePath,
@@ -243,12 +245,12 @@ function FolderContentsMenu(
   if (shownFor.crumbPath !== props.crumb.path || shownFor.relativePath !== props.relativePath) {
     setShownFor({ crumbPath: props.crumb.path, relativePath: props.relativePath });
     setOpen(false);
-    setDirectoryPath(props.crumb.path);
+    setDirectoryPath(rootPath);
   }
 
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen);
-    if (nextOpen) setDirectoryPath(props.crumb.path);
+    if (nextOpen) setDirectoryPath(rootPath);
   };
 
   return (
@@ -267,7 +269,7 @@ function FolderContentsMenu(
       {open ? (
         <BreadcrumbMenuContent
           cwd={props.cwd}
-          currentFilePath={props.relativePath}
+          currentFilePath={projectEntryPath(props.relativePath)}
           directoryPath={directoryPath}
           environmentId={props.environmentId}
           onDirectoryChange={setDirectoryPath}
@@ -283,7 +285,7 @@ function FolderContentsMenu(
             }
           }}
           projectName={props.projectName}
-          rootPath={props.crumb.path}
+          rootPath={rootPath}
           workspaceMutationId={props.workspaceMutationId}
         />
       ) : null}

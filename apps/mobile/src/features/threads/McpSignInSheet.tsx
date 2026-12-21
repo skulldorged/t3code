@@ -29,15 +29,18 @@ import { useEnvironmentScope } from "../../state/session";
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 
-export interface McpSignInTarget {
-  readonly threadId: ThreadId;
-  readonly providerThreadId: ProviderThreadId;
-  readonly server: string;
-}
+export type McpSignInTarget =
+  | {
+      readonly threadId: ThreadId;
+      readonly providerThreadId: ProviderThreadId;
+      readonly server: string;
+    }
+  /** One of the environment's own servers, signed in from Settings → Tools; T3 keeps it. */
+  | { readonly gateway: true; readonly server: string };
 
 /**
- * Signs an agent's MCP server in from the notice that says it needs one. The
- * agent keeps the credential; the user approves in a browser, then pastes back
+ * Signs an agent's MCP server in from the notice that says it needs one, or one of the
+ * environment's servers from Settings → Tools. The user approves in a browser, then pastes back
  * the address it lands on, which is often a localhost page on another machine.
  */
 export function McpSignInSheet(props: {
@@ -48,7 +51,8 @@ export function McpSignInSheet(props: {
   const gt = useGT();
   const m = useMessages();
   const insets = useSafeAreaInsets();
-  const displayServer = formatMcpServerDisplayName(props.target.server);
+  const { server } = props.target;
+  const displayServer = formatMcpServerDisplayName(server);
   const start = useAtomCommand(threadEnvironment.mcpSignInStart, {
     label: "start MCP sign-in",
     reportFailure: false,
@@ -59,15 +63,25 @@ export function McpSignInSheet(props: {
     reportFailure: false,
     reportDefect: false,
   });
+  const startGateway = useAtomCommand(serverEnvironment.mcpGatewaySignInStart, {
+    label: "start MCP sign-in",
+    reportFailure: false,
+    reportDefect: false,
+  });
+  const completeGateway = useAtomCommand(serverEnvironment.mcpGatewaySignInComplete, {
+    label: "finish MCP sign-in",
+    reportFailure: false,
+    reportDefect: false,
+  });
+  const target = props.target;
+  const gateway = "gateway" in target;
   const canDismiss = useEnvironmentScope(props.environmentId, AuthSettingsWriteScope);
   const settings = useAtomValue(serverEnvironment.settingsValueAtom(props.environmentId));
   const dismissedServers = settings?.dismissedMcpSignIns;
   // A server T3 gives agents is switched in Settings; the agent's own one is turned off.
   // Codex config overrides split keys on every dot, so a dotted name cannot be turned off there.
   const ownServer =
-    settings != null &&
-    !isT3McpServer(settings, props.target.server) &&
-    !props.target.server.includes(".");
+    !gateway && settings != null && !isT3McpServer(settings, server) && !server.includes(".");
   const updateSettings = useAtomCommand(serverEnvironment.updateSettings, {
     label: "stop MCP sign-in notices",
     reportFailure: false,
@@ -101,7 +115,9 @@ export function McpSignInSheet(props: {
     setError(null);
     let page = url;
     if (page === null) {
-      const result = await start({ environmentId: props.environmentId, input: props.target });
+      const result = gateway
+        ? await startGateway({ environmentId: props.environmentId, input: { server } })
+        : await start({ environmentId: props.environmentId, input: target });
       if (closed.current) return;
       if (result._tag === "Failure") {
         setBusy(false);
@@ -126,10 +142,15 @@ export function McpSignInSheet(props: {
     if (pasted.length === 0) return;
     setBusy(true);
     setError(null);
-    const result = await complete({
-      environmentId: props.environmentId,
-      input: { ...props.target, callbackUrl: pasted },
-    });
+    const result = gateway
+      ? await completeGateway({
+          environmentId: props.environmentId,
+          input: { server, callbackUrl: pasted },
+        })
+      : await complete({
+          environmentId: props.environmentId,
+          input: { ...target, callbackUrl: pasted },
+        });
     if (closed.current) return;
     setBusy(false);
     if (result._tag === "Success") signedIn();
@@ -219,9 +240,10 @@ export function McpSignInSheet(props: {
             }}
             fullWidth
           />
-        ) : canDismiss &&
+        ) : !gateway &&
+          canDismiss &&
           dismissedServers !== undefined &&
-          !dismissedServers.includes(props.target.server) ? (
+          !dismissedServers.includes(server) ? (
           <Button
             label={gt`Don't ask again`}
             tone="secondary"
