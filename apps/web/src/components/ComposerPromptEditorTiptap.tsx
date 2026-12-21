@@ -2863,7 +2863,7 @@ function ComposerPromptEditorTiptapInner(
                 data-composer-placeholder=""
                 dir="auto"
                 className={cn(
-                  "pointer-events-none relative text-start wrap-break-word text-placeholder [grid-area:1/1]",
+                  "pointer-events-none relative select-none text-start wrap-break-word text-placeholder [grid-area:1/1]",
                   COMPOSER_TEXT_CLASS_NAME,
                 )}
               >

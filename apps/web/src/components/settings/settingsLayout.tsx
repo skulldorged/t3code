@@ -39,6 +39,7 @@ import { WorkspacePageContainer, type WorkspacePageWidth } from "../WorkspacePag
 import { Button } from "../ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
 import { Skeleton } from "../ui/skeleton";
+import { Spinner } from "../ui/spinner";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { useOptionalSettingsScope } from "./SettingsScopeContext";
@@ -1069,6 +1070,16 @@ export function SettingsSearchField({
         size="sm"
       />
     </InputGroup>
+  );
+}
+
+/** Shown while the selected environment is connecting or its server config is still arriving. */
+export function SettingsLoadingNotice() {
+  return (
+    <p role="status" className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+      <Spinner size="sm" tone="muted" aria-hidden />
+      <T>Loading…</T>
+    </p>
   );
 }
 

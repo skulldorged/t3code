@@ -1,4 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
+import {
+  type HostStorageSummary,
+  percentOf,
+  summarizeHostStorage,
+} from "@t3tools/client-runtime/host-storage";
 import type { EnvironmentId, HostPressureLevel, HostResourcesSnapshot } from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { useGT, plural, part } from "gt-react";
@@ -14,11 +19,6 @@ import { Meter } from "../ui/meter";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { HiddenThreadContext } from "./backgroundThread";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
-import {
-  type HostStorageSummary,
-  percentOf,
-  summarizeHostStorage,
-} from "./ThreadDetailsMachineLoad.logic";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 
 const IDLE_HOST_RESOURCES_ATOM = Atom.make(
@@ -54,9 +54,6 @@ function DiskTooltip({
   const gt = useGT();
   const primaryFree = formatBytes(storage.primary.freeBytes);
   const primaryTotal = formatBytes(storage.primary.totalBytes);
-  const totalUsed = formatBytes(storage.usedAllBytes);
-  const totalCapacity = formatBytes(storage.totalAllBytes);
-  const totalFree = formatBytes(storage.freeAllBytes);
   const diskCount = storage.disks.length;
   const hasWarning = diskPressure === "severe" || diskPressure === "elevated";
   const warningFreeBytes =
@@ -75,7 +72,10 @@ function DiskTooltip({
 
   let summaryHeadline: string;
   let summaryDetail: string;
-  if (diskCount > 1) {
+  if (diskCount > 1 && storage.combined !== null) {
+    const totalUsed = formatBytes(storage.combined.usedBytes);
+    const totalCapacity = formatBytes(storage.combined.totalBytes);
+    const totalFree = formatBytes(storage.combined.freeBytes);
     summaryHeadline = gt`${{ free: totalFree }} free across ${plural(
       { count: diskCount },
       {
@@ -83,11 +83,10 @@ function DiskTooltip({
         other: part`${{ count: diskCount }} disks`,
       },
     )}`;
-    summaryDetail = gt`${{ used: totalUsed }} / ${{ total: totalCapacity }} used (${{ percent: storage.allUsedPercent }}%)`;
+    summaryDetail = gt`${{ used: totalUsed }} / ${{ total: totalCapacity }} used (${{ percent: storage.combined.usedPercent }}%)`;
   } else if (singleDiskMatchesGauge) {
-    summaryHeadline = gt`${{ free: totalFree }} free of ${{ total: totalCapacity }}`;
-    // oxlint-disable-next-line t3code/no-dot-separated-text -- Main's translated disk summary string.
-    summaryDetail = gt`${{ percent: storage.allUsedPercent }}% used · 1 disk · ${{ name: storage.disks[0]!.displayName }}`;
+    summaryHeadline = gt`${{ free: primaryFree }} free of ${{ total: primaryTotal }}`;
+    summaryDetail = gt`${{ percent: storage.primary.usedPercent }}% used · 1 disk · ${{ name: storage.disks[0]!.displayName }}`;
   } else {
     summaryHeadline = gt`${{ free: primaryFree }} free of ${{ total: primaryTotal }}`;
     summaryDetail = gt`${{ percent: storage.primary.usedPercent }}% used`;

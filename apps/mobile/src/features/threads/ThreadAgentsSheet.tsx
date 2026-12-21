@@ -4,10 +4,12 @@ import { LegendList } from "@legendapp/list/react-native";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
   deriveThreadSubagentsOverview,
+  deriveThreadTurnSubagents,
   hasAnyThreadSubagents,
   subagentThreadTarget,
   type SubagentThreadTarget,
   type ThreadSubagentOverviewRow,
+  type ThreadTurnSubagents,
 } from "@t3tools/client-runtime/state/thread-subagents";
 import type { SubagentWorkflowGroup } from "@t3tools/client-runtime/state/subagentRuntime";
 import { threadFamilyRead } from "@t3tools/client-runtime/state/threads";
@@ -257,6 +259,31 @@ function useMountThreadFamily(target: AgentsTarget | null, scope: "badge" | "she
   );
 }
 
+/** This turn's agents, without the archived children the agents sheet leaves out. */
+export function useThreadTurnSubagents(target: AgentsTarget | null): ThreadTurnSubagents | null {
+  const familySettled = useAtomValue(
+    target === null
+      ? NO_FAMILY_READ_ATOM
+      : threadFamilies.familyAtom(target.environmentId, target.threadId),
+    (result) => threadFamilyRead(result) === "settled",
+  );
+  const subagentsSource = useAtomValue(
+    target === null
+      ? EMPTY_SUBAGENTS_SOURCE_ATOM
+      : environmentThreadDetails.subagentsSourceAtom(target),
+  );
+  const descendantShells = useAtomValue(
+    target === null
+      ? EMPTY_DESCENDANT_SUBAGENTS_ATOM
+      : environmentThreadShells.descendantSubagentsAtom(target),
+  );
+  if (subagentsSource === null) return null;
+  return deriveThreadTurnSubagents(subagentsSource, {
+    shells: descendantShells,
+    childShellsComplete: familySettled,
+  });
+}
+
 function useThreadActivity(target: AgentsTarget) {
   const { environmentId, threadId } = target;
   const ref = useMemo(() => ({ environmentId, threadId }), [environmentId, threadId]);
@@ -270,7 +297,7 @@ function useThreadActivity(target: AgentsTarget) {
     enabled: config?.environment.capabilities.serverBrowser === true,
   });
   return {
-    turn: useAtomValue(environmentThreadDetails.turnSubagentsAtom(target)),
+    turn: useThreadTurnSubagents(target),
     sideChats: useSideChats(target),
     childRequests: useChildThreadInputs(target),
     guestShare: useThreadGuestShare(ref),

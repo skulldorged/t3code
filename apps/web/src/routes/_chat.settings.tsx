@@ -4,7 +4,6 @@ import { useState, type ReactNode } from "react";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { RestoreDeviceDefaultsButton } from "../components/settings/SettingsPanels";
-import { Spinner } from "../components/ui/spinner";
 
 import { AppRouteModal, AppRouteModalClose } from "../components/AppRouteModal";
 import { SettingsSidebarNav } from "../components/settings/SettingsSidebarNav";
@@ -17,7 +16,10 @@ import {
 import { useEnvironments } from "../state/environments";
 import { SettingsScopeNotice } from "../components/settings/SettingsScopeNotice";
 import { SETTINGS_DEVICE_ONLY_PATHS } from "../components/settings/settingsScopeAxis";
-import { SettingsPageContainer } from "../components/settings/settingsLayout";
+import {
+  SettingsLoadingNotice,
+  SettingsPageContainer,
+} from "../components/settings/settingsLayout";
 import { useRenderedSettingsPathname } from "../components/settings/useRenderedSettingsPathname";
 import {
   redirectSettingsEntry,
@@ -114,10 +116,7 @@ function SettingsScopeBoundary({ pathname, children }: { pathname: string; child
   if (scope.kind === "environment" && configPending) {
     return (
       <SettingsPageContainer>
-        <p role="status" className="inline-flex items-center gap-2 text-body text-muted-foreground">
-          <Spinner size="sm" tone="muted" aria-hidden />
-          <T>Loading…</T>
-        </p>
+        <SettingsLoadingNotice />
       </SettingsPageContainer>
     );
   }

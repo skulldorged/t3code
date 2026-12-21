@@ -77,7 +77,10 @@ import { PullRequestCandidatePicker } from "../pullRequest/PullRequestCandidateP
 import { PullRequestCommentBody } from "../pullRequest/PullRequestCommentBody";
 import { WorkItemDetailCrumbs } from "../pullRequest/PullRequestDetailCrumbs";
 import { PullRequestEditButton } from "../pullRequest/PullRequestEditButton";
-import { PullRequestMarkdownPanelContext } from "../pullRequest/PullRequestMarkdown";
+import {
+  PullRequestMarkdownContext,
+  PullRequestMarkdownPanelContext,
+} from "../pullRequest/PullRequestMarkdown";
 import { PullRequestMarkdownEditor } from "../pullRequest/PullRequestMarkdownEditor";
 import { PullRequestReviewEntry } from "../pullRequest/PullRequestQuietEntries";
 import { WorkItemTitleEditor } from "../pullRequest/PullRequestTitleEditor";
@@ -566,6 +569,13 @@ export function IssueDetailPanel({
     return <IssueDetailGhost seed={listEntry} />;
   }
 
+  const markdownContext = {
+    extensions: { mediaPage: { provider: detail.tracker, url: detail.url } },
+    lineBreaks: false,
+    threadRef,
+    repository: null,
+  };
+
   const timeline: ReadonlyArray<TimelineItem> = [
     ...comments.map((c): TimelineItem => ({
       kind: "comment",
@@ -907,6 +917,7 @@ export function IssueDetailPanel({
               />
             ) : (
               <div className="flex items-start gap-1">
+                <PullRequestMarkdownContext value={markdownContext}>
                 <PullRequestCommentBody
                   key={detail.url}
                   variant="description"
@@ -918,6 +929,7 @@ export function IssueDetailPanel({
                   environmentId={environmentId}
                   threadRef={threadRef}
                 />
+                </PullRequestMarkdownContext>
                 {canEdit ? (
                   <PullRequestEditButton
                     ref={editDescriptionButtonRef}
@@ -1091,6 +1103,7 @@ export function IssueDetailPanel({
                     ) : null
                   }
                 >
+                  <PullRequestMarkdownContext value={markdownContext}>
                   <PullRequestCommentBody
                     className="mt-2 px-3"
                     expandedKey={`${scrollKey}:${item.comment.id}`}
@@ -1099,6 +1112,7 @@ export function IssueDetailPanel({
                     environmentId={environmentId}
                     threadRef={threadRef}
                   />
+                  </PullRequestMarkdownContext>
                 </WorkItemCommentCard>
               ) : (
                 <div key={`e:${item.event.id}`} className="-my-1.5">

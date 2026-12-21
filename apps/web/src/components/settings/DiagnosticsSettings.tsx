@@ -60,6 +60,7 @@ import {
   formatHistoryWindowLabel,
 } from "./ResourceTelemetryDiagnostics.logic";
 import {
+  SettingsLoadingNotice,
   SettingsPageContainer,
   SettingsNote,
   SettingsRow,
@@ -759,7 +760,7 @@ function DiagnosticsSettingsBody() {
   const gt = useGT();
   const m = useMessages();
   const countFormat = new Intl.NumberFormat(useFormattingLocale());
-  const { environment } = useSettingsScope();
+  const { environment, configPending } = useSettingsScope();
   const environmentId = environment?.environmentId ?? null;
   const canMaintainEnvironment = useEnvironmentScope(environmentId, AuthEnvironmentMaintainScope);
   const observability = environment?.serverConfig?.observability;
@@ -975,6 +976,14 @@ function DiagnosticsSettingsBody() {
   const traceDiagnosticsPartialFailure = data
     ? Option.getOrElse(data.partialFailure, () => false)
     : false;
+
+  if (environmentId === null && configPending) {
+    return (
+      <SettingsPageContainer>
+        <SettingsLoadingNotice />
+      </SettingsPageContainer>
+    );
+  }
 
   if (!canReadDiagnostics) {
     return (

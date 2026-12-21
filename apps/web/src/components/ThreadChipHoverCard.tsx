@@ -55,7 +55,9 @@ export function ThreadChipHoverCard(props: {
     <ThreadHoverCard
       title={props.title}
       footer={
-        supportsMultiplePullRequests && shell && shell.pullRequests.length > 0 ? (
+        supportsMultiplePullRequests &&
+        shell &&
+        shell.pullRequests.some((link) => link.source !== "stack-dismissed") ? (
           <CardSection divided="top" padding="compact">
             <div className="pl-0.5 text-meta text-muted-foreground">
               <ThreadPullRequestsMiniList

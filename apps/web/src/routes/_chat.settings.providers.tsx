@@ -5,6 +5,10 @@ import * as Schema from "effect/Schema";
 import { useGT } from "gt-react";
 
 import { ProviderSettingsPanel } from "../components/settings/ProviderSettingsPanel";
+import {
+  SettingsLoadingNotice,
+  SettingsPageContainer,
+} from "../components/settings/settingsLayout";
 import { useSettingsScope } from "../components/settings/SettingsScopeContext";
 import { useLayoutPageLocation } from "../layout/pageNavigation";
 
@@ -17,9 +21,16 @@ function SettingsProvidersRoute() {
     typeof search.instanceId === "string" && search.instanceId.trim()
       ? ProviderInstanceId.make(search.instanceId)
       : undefined;
-  const { environment, scope } = useSettingsScope();
+  const { environment, scope, configPending } = useSettingsScope();
   const { resumeEnvironmentId } = Route.useSearch();
   const gt = useGT();
+  if (!environment && configPending) {
+    return (
+      <SettingsPageContainer>
+        <SettingsLoadingNotice />
+      </SettingsPageContainer>
+    );
+  }
   if (!environment) {
     return (
       <p className="p-8 text-body text-muted-foreground">

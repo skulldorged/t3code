@@ -1732,7 +1732,12 @@ export function KeybindingsSettingsPanel() {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
   const m = useMessages();
-  const { scope, environment: primaryEnvironment, connectedEnvironments } = useSettingsScope();
+  const {
+    scope,
+    environment: primaryEnvironment,
+    connectedEnvironments,
+    configPending,
+  } = useSettingsScope();
   const canOpenKeybindingsFile = useEnvironmentScope(
     primaryEnvironment?.environmentId ?? null,
     AuthOrchestrationOperateScope,
@@ -1965,9 +1970,11 @@ export function KeybindingsSettingsPanel() {
           <p className="px-4 py-3 text-meta text-muted-foreground">
             {projectScoped
               ? gt`Environment-wide setting. Select All projects to change it.`
-              : connectedEnvironments.length === 0
-                ? gt`Connect an environment to change keybindings.`
-                : gt`This connection can view keybindings but cannot change them.`}
+              : configPending
+                ? gt`Loading…`
+                : connectedEnvironments.length === 0
+                  ? gt`Connect an environment to change keybindings.`
+                  : gt`This connection can view keybindings but cannot change them.`}
           </p>
         ) : null}
         <div inert={!canWriteSettings} className="@container/keybindings">
