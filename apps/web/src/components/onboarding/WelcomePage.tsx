@@ -130,7 +130,7 @@ import { SidebarInset } from "../ui/sidebar";
 import { toastManager } from "../ui/toast";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { cn } from "../../lib/utils";
-import { formatRelativeTime } from "../../timestampFormat";
+import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 const AGENT_ONBOARDING_THREAD_ID = ThreadId.make("onboarding-agent-setup");
@@ -2180,16 +2180,8 @@ function ImportRowMeta({
   readonly threadCount: number;
   readonly lastActiveAt: string | null;
 }) {
-  const gt = useGT();
   const messages = useMessages();
-  const relative =
-    lastActiveAt === null ? null : formatRelativeTime(lastActiveAt, undefined, messages);
-  const age =
-    relative === null
-      ? ""
-      : relative.suffix === null
-        ? gt({ context: "relative time" })`now`
-        : relative.value;
+  const age = lastActiveAt === null ? "" : formatCompactRelativeTime(lastActiveAt, messages);
   return (
     <span className="ml-auto flex shrink-0 flex-col items-end gap-0.5 text-meta text-muted-foreground tabular-nums">
       <span className="flex items-center gap-1">

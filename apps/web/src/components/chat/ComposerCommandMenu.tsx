@@ -43,7 +43,7 @@ import {
 
 import { type ComposerSlashCommand, type ComposerTriggerKind } from "../../composer-logic";
 import { useNowMinute } from "../../hooks/useNowMinute";
-import { formatRelativeTimeLabel } from "../../timestampFormat";
+import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
 import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 import type { MessageResolver } from "~/i18n/messages";
@@ -700,10 +700,11 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
 });
 
 function ComposerThreadAge({ updatedAt }: { updatedAt: string }) {
+  const m = useMessages();
   const nowMinute = useNowMinute();
   return (
     <span className="shrink-0 text-meta text-dim-foreground">
-      {formatRelativeTimeLabel(updatedAt, Date.parse(`${nowMinute}:00.000Z`))}
+      {formatRelativeTimeLabel(updatedAt, m, Date.parse(`${nowMinute}:00.000Z`))}
     </span>
   );
 }

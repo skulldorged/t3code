@@ -171,6 +171,8 @@ export function useLinkedThreadReach(
   return { ownConnection, isLinked: (id: EnvironmentId) => linked.has(id) };
 }
 
+const SECTION_GAP = 16;
+
 type AgentNode = {
   readonly row: ThreadSubagentOverviewRow;
   readonly children: AgentNode[];
@@ -507,6 +509,9 @@ export function ThreadAgentsScreen(props?: { readonly inspector?: ThreadAgentsIn
     [overview.rows, overview.workflowMemberDescendants],
   );
   const reach = useLinkedThreadReach(threadRef.environmentId, reachSubagents);
+  const [selectedPhaseByWorkflow, setSelectedPhaseByWorkflow] = useState<
+    Readonly<Record<string, string | null>>
+  >({});
 
   const open = (target: SubagentThreadTarget, title: string) => {
     if (target.linked !== undefined) {
@@ -589,7 +594,9 @@ export function ThreadAgentsScreen(props?: { readonly inspector?: ThreadAgentsIn
             : {}),
         }}
       />
-      <ScrollPage paddingHorizontal={20} paddingBottom={24}>
+      {/* A thread keeps every agent it ever started. Each top-level agent is a List cell of its
+        own, so only the ones on screen are mounted; a card's cells join into one card. */}
+      <ScrollPage lazy paddingHorizontal={20} paddingBottom={24}>
         {overview.rows.length > 0 ? (
           <Text fontSize={12} color={theme.muted} layout={{ paddingTop: 16 }}>
             {m(msg("Agents"))}
@@ -611,34 +618,51 @@ export function ThreadAgentsScreen(props?: { readonly inspector?: ThreadAgentsIn
             {m(msg("No agents yet"))}
           </Text>
         ) : (
-          sections.map((section) =>
-            section.kind === "workflow" ? (
-              <ThreadWorkflowGroup
-                key={section.node.row.key}
-                environmentId={threadRef.environmentId}
-                subagent={section.subagent}
-                group={section.group}
-                memberDescendants={overview.workflowMemberDescendants}
-                renderDescendants={(rows) => (
-                  <AgentBranches nodes={nestAgentRows(rows)} level={1} tree={tree} />
-                )}
-                onOpen={(childThreadId: ThreadId, title: string) =>
-                  open({ environmentId: threadRef.environmentId, threadId: childThreadId }, title)
-                }
-              />
-            ) : (
-              <TreeCard key={section.nodes[0]!.row.key}>
-                {section.nodes.map((node, index) => (
-                  <View key={node.row.key}>
+          sections.flatMap((section, sectionIndex) => {
+            const sectionGap = sectionIndex === sections.length - 1 ? 0 : SECTION_GAP;
+            if (section.kind === "workflow") {
+              const workflowKey = section.node.row.key;
+              return (
+                <View key={workflowKey} layout={{ paddingBottom: sectionGap }}>
+                  <ThreadWorkflowGroup
+                    environmentId={threadRef.environmentId}
+                    subagent={section.subagent}
+                    group={section.group}
+                    selectedPhase={selectedPhaseByWorkflow[workflowKey] ?? null}
+                    onSelectPhase={(phase) =>
+                      setSelectedPhaseByWorkflow((current) => ({
+                        ...current,
+                        [workflowKey]: phase,
+                      }))
+                    }
+                    memberDescendants={overview.workflowMemberDescendants}
+                    renderDescendants={(rows) => (
+                      <AgentBranches nodes={nestAgentRows(rows)} level={1} tree={tree} />
+                    )}
+                    onOpen={(childThreadId: ThreadId, title: string) =>
+                      open(
+                        { environmentId: threadRef.environmentId, threadId: childThreadId },
+                        title,
+                      )
+                    }
+                  />
+                </View>
+              );
+            }
+            return section.nodes.map((node, index) => {
+              const last = index === section.nodes.length - 1;
+              return (
+                <View key={node.row.key} layout={{ paddingBottom: last ? sectionGap : 0 }}>
+                  <TreeCard joinsAbove={index > 0} joinsBelow={!last}>
                     {index === 0 ? null : (
                       <View layout={{ height: 1 }} style={{ background: theme.separator }} />
                     )}
                     <AgentSubtree node={node} level={0} branch={null} tree={tree} />
-                  </View>
-                ))}
-              </TreeCard>
-            ),
-          )
+                  </TreeCard>
+                </View>
+              );
+            });
+          })
         )}
         {unlistedRequests.map((child) => (
           <Button

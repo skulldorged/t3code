@@ -4,10 +4,14 @@ import { useSyncExternalStore } from "react";
 import {
   formatRelativeElapsed,
   msUntilRelativeTimeChange,
-  relativeElapsedLabel,
   relativeTimeElapsedMs,
-  type RelativeTimeState,
-} from "../timestampFormat";
+  type RelativeTimeParts,
+} from "@t3tools/client-runtime/relative-time";
+
+export type RelativeTimeState =
+  | { status: "missing" }
+  | { status: "invalid" }
+  | ({ status: "relative" } & RelativeTimeParts);
 
 /** Elapsed time floored to the label's unit, re-read when the label would change. */
 function useRelativeElapsedMs(isoDate: string | null): number | null {
@@ -41,5 +45,5 @@ export function useRelativeTimeState(isoDate: string | null): RelativeTimeState 
 export function useRelativeTimeLabel(isoDate: string): string | null {
   const resolve = useMessages();
   const elapsedMs = useRelativeElapsedMs(isoDate);
-  return elapsedMs === null ? null : relativeElapsedLabel(elapsedMs, resolve);
+  return elapsedMs === null ? null : formatRelativeElapsed(elapsedMs, resolve).label;
 }

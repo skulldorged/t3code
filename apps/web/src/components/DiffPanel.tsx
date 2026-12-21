@@ -93,7 +93,8 @@ import {
 } from "../state/entities";
 import { useClientSettings } from "../hooks/useSettings";
 import { useNowMinute } from "../hooks/useNowMinute";
-import { formatRelativeTimeLabel, formatShortTimestamp } from "../timestampFormat";
+import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
+import { formatShortTimestamp } from "../timestampFormat";
 import { DiffFilePathCopyButton } from "./DiffFilePathCopyButton";
 import { DiffPanelLoadingState, DiffPanelShell, type DiffPanelMode } from "./DiffPanelShell";
 import { PanelEmptyState } from "./PanelEmptyState";
@@ -1527,8 +1528,8 @@ export default function DiffPanel({
                             <span className="shrink-0 text-meta tabular-nums text-muted-foreground">
                               {formatRelativeTimeLabel(
                                 commit.committedAt,
-                                Date.parse(now),
                                 messages,
+                                Date.parse(now),
                               )}
                             </span>
                           </span>

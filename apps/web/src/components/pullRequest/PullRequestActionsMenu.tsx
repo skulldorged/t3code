@@ -594,7 +594,7 @@ export function PullRequestActionsMenu({
             <T>Copy checkout command</T>
           </MenuItem>
         ) : null}
-        {detail.state === "open" && can("close") ? (
+        {can("close") ? (
           <>
             <MenuSeparator />
             <PullRequestCloseMenuItem
@@ -604,7 +604,7 @@ export function PullRequestActionsMenu({
               inlineConfirm={inlineConfirm}
             />
           </>
-        ) : detail.state === "closed" && can("reopen") ? (
+        ) : can("reopen") ? (
           <>
             <MenuSeparator />
             <MenuItem disabled={actionPending} onClick={() => void perform("reopen")}>
@@ -621,7 +621,7 @@ export function PullRequestActionsMenu({
               </T>
             </MenuItem>
           </>
-        ) : detail.state === "merged" && can("revert") ? (
+        ) : can("revert") ? (
           <>
             <MenuSeparator />
             <MenuItem

@@ -17,6 +17,7 @@ import {
   setCloudSpeechKey,
   transcribeCloudPcm,
   transcribeEnvironmentPcm,
+  unloadEnvironmentSpeechModel,
   VoiceTranscriptionError,
 } from "@t3tools/client-runtime/voice-input";
 import {
@@ -393,6 +394,11 @@ export const cancelVoiceModelDownload = createRuntimeCommand(connectionAtomRunti
   label: "nitro:voice:cancel-download",
   execute: ({ prepared, modelId }: ModelTarget) =>
     cancelEnvironmentSpeechModelDownload(prepared, modelId),
+});
+
+export const unloadVoiceModel = createRuntimeCommand(connectionAtomRuntime, {
+  label: "nitro:voice:unload-model",
+  execute: (prepared: PreparedConnection) => unloadEnvironmentSpeechModel(prepared),
 });
 
 interface CloudKeyTarget {

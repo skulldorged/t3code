@@ -1,5 +1,6 @@
 import { EnvironmentId, ProjectId, SourceControlProviderKind } from "@t3tools/contracts";
 import {
+  comparePullRequestsByRecency,
   mergePullRequestLists,
   type EnvironmentPullRequestEntry,
 } from "@t3tools/client-runtime/pull-request-list-merge";

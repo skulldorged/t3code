@@ -3,7 +3,7 @@ import { T, useGT, useMessages, Var } from "gt-react";
 
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
-import { formatRelativeTimeLabel } from "~/timestampFormat";
+import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
 
 import { PullRequestDetailTitleRow } from "../pullRequest/PullRequestDetailLayout";
 import { GhostBar } from "../pullRequest/PullRequestGhosts";
@@ -56,7 +56,7 @@ export function IssueDetailGhost({ seed }: { seed?: IssueListEntry | null }) {
               <PullRequestActorLabel actor={seed.author} />
               <span className="shrink-0">
                 <T>
-                  opened <Var>{formatRelativeTimeLabel(seed.createdAt, undefined, messages)}</Var>
+                  opened <Var>{formatRelativeTimeLabel(seed.createdAt, messages)}</Var>
                 </T>
               </span>
             </div>

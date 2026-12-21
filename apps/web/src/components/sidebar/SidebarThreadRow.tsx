@@ -89,7 +89,8 @@ import { vcsEnvironment, vcsBranchRevalidation } from "../../state/vcs";
 import { useEnvironmentQuery } from "../../state/query";
 import { threadEnvironment } from "../../state/threads";
 import { readEnvironmentScope } from "../../state/session";
-import { formatRelativeTime, parseTimestampDate } from "../../timestampFormat";
+import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
+import { parseTimestampDate } from "../../timestampFormat";
 import type { SidebarThreadSummary } from "../../types";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { cn } from "~/lib/utils";
@@ -186,12 +187,6 @@ export type SidebarProviderEntry = Pick<
   | "acpRegistryIconUrl"
   | "models"
 >;
-function compactSidebarTimeLabel(timestamp: string, nowMs: number, resolve: MessageResolver) {
-  const parts = formatRelativeTime(timestamp, nowMs, resolve);
-  if (parts === null) return "";
-  return parts.suffix === null ? resolve(msg({ context: "relative time" })`now`) : parts.value;
-}
-
 function PendingSyncLabel() {
   return (
     <SharedTooltipTrigger
@@ -214,7 +209,7 @@ export function RelativeTimeLabel(props: { timestamp: string | null }) {
   const m = useMessages();
   return props.timestamp === null
     ? null
-    : compactSidebarTimeLabel(props.timestamp, Date.parse(`${nowMinute}:00.000Z`), m);
+    : formatCompactRelativeTime(props.timestamp, m, Date.parse(`${nowMinute}:00.000Z`));
 }
 
 export function SnoozeWakeLabel(props: { snoozedUntil: string }) {
@@ -549,7 +544,9 @@ function SnoozeMenuButton(props: {
                 onDoubleClick={(event) => event.stopPropagation()}
                 className={cn(
                   "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-badge bg-transparent outline-none transition-colors hover:surface-ghost-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                  onDismissWoke ? "text-info-foreground" : "text-muted-foreground hover:text-foreground",
+                  onDismissWoke
+                    ? "text-info-foreground"
+                    : "text-muted-foreground hover:text-foreground",
                   props.fillSlot ? "w-5 self-stretch" : "size-5",
                 )}
               />
@@ -1647,10 +1644,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                   shouldRecede
                     ? "text-secondary-label"
                     : props.isActive ||
-                    isWoke ||
-                    status === "input" ||
-                    status === "action" ||
-                    status === "request"
+                        isWoke ||
+                        status === "input" ||
+                        status === "action" ||
+                        status === "request"
                       ? "text-(--sidebar-thread-title-foreground)"
                       : isUnread
                         ? "text-muted-foreground"
@@ -2162,7 +2159,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         >
           {/* `contents` keeps one-line rows a single flex row. */}
           <div className={multiline ? "flex h-6 min-w-0 items-center gap-2.5" : "contents"}>
-            {inFolder ? null : (
+            {inFolder || !shows("projectIcon") ? null : (
               <span
                 className={cn(
                   "flex shrink-0 items-center transition-opacity",
