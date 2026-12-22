@@ -73,6 +73,7 @@ import {
   type MessageId,
   type OrchestrationV2IdleCompaction,
   type OrchestrationV2Notification,
+  type OrchestrationV2ThreadReference,
   type WorktreeSetupSnapshot,
   type OrchestrationV2ProjectedTurnItem,
   type OrchestrationV2TurnItem,
@@ -835,6 +836,8 @@ type MessagesTimelineRowContent =
       subagents?: ReadonlyArray<OrchestrationV2ProjectedTurnItem>;
       agentDisclosure?: AgentDisclosure | undefined;
       resourceSummary?: boolean;
+      /** On a stopped run's result, the thread whose agent asked for the stop. */
+      stoppedBy?: OrchestrationV2ThreadReference | undefined;
     }
   | {
       kind: "proposed-plan";
@@ -3083,6 +3086,7 @@ export function deriveMessagesTimelineRows(
   // A bare `/compact` turn is the compaction itself: one compaction row stands in for its prompt
   // and working indicator, from the moment the turn starts. Likewise an answered "compact before
   // continuing?" question folds into the compaction it asked for.
+  const stoppedByRunId = new Map<RunId, OrchestrationV2ThreadReference>();
   const compactionRuns = new Map<RunId, OrchestrationV2IdleCompaction | undefined>();
   const compactionCommandRunIds = new Set<RunId>();
   const compactedRunIds = new Set<RunId>();
@@ -3098,6 +3102,11 @@ export function deriveMessagesTimelineRows(
       compactionCommandRunIds.add(entry.message.runId);
       const reason = idleCompactionOf(entry.message);
       if (reason !== undefined) compactionRuns.set(entry.message.runId, reason);
+    } else if (entry.kind === "event") {
+      const { item } = entry.projectedItem;
+      if (item.type === "run_interrupt_request" && item.runId !== null && item.stoppedBy) {
+        stoppedByRunId.set(item.runId, item.stoppedBy);
+      }
     } else if (entry.kind === "work" && entry.entry.runId) {
       if (timelineEntryIsCompaction(entry)) {
         compactedRunIds.add(entry.entry.runId);
@@ -3683,12 +3692,16 @@ export function deriveMessagesTimelineRows(
         };
         continue;
       }
+      const { item } = timelineEntry.projectedItem;
       nextRows.push({
         kind: "event",
         id: timelineEntry.id,
         createdAt: timelineEntry.createdAt,
         projectedItem: timelineEntry.projectedItem,
         agentDisclosure: agentDisclosures.get(timelineEntry.id),
+        ...(item.type === "run_interrupt_result" && item.runId !== null
+          ? { stoppedBy: stoppedByRunId.get(item.runId) }
+          : {}),
       });
       continue;
     }
@@ -4203,7 +4216,10 @@ function sameViewedImages(a: ReadonlyArray<ViewedImage>, b: ReadonlyArray<Viewed
     a === b ||
     (a.length === b.length &&
       a.every(
-        (image, index) => image.path === b[index]?.path && image.pending === b[index]?.pending,
+        (image, index) =>
+          image.path === b[index]?.path &&
+          image.pending === b[index]?.pending &&
+          image.dimensions === b[index]?.dimensions,
       ))
   );
 }
@@ -5292,6 +5308,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
       return (
         a.projectedItem === (b as typeof a).projectedItem &&
         a.resourceSummary === (b as typeof a).resourceSummary &&
+        a.stoppedBy === (b as typeof a).stoppedBy &&
         shallow(a.agentDisclosure, (b as typeof a).agentDisclosure) &&
         Equal.equals(a.subagents, (b as typeof a).subagents)
       );

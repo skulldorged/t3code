@@ -213,12 +213,26 @@ export function CommandPaletteTitleIcon(props: { children: ReactNode; firstLine?
   );
 }
 
+function PrefixedTitle({ prefix, name }: { prefix: string; name: string }) {
+  return (
+    <span className="flex min-w-0" dir={textDirection(prefix)}>
+      <span className="max-w-full shrink-0 truncate whitespace-pre">{prefix}</span>
+      <bdi className="truncate" dir={textDirection(name)}>
+        {name}
+      </bdi>
+    </span>
+  );
+}
+
 function CommandPaletteTitle({
   item,
 }: {
-  item: Pick<CommandPaletteActionItem | CommandPaletteSubmenuItem, "title">;
+  item: Pick<CommandPaletteActionItem | CommandPaletteSubmenuItem, "title" | "titlePrefix">;
 }) {
   const { title } = item;
+  if (typeof title === "string" && item.titlePrefix) {
+    return <PrefixedTitle prefix={item.titlePrefix} name={title.slice(item.titlePrefix.length)} />;
+  }
   return (
     <span className="truncate" dir={typeof title === "string" ? textDirection(title) : undefined}>
       {title}

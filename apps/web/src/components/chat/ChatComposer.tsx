@@ -5444,6 +5444,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   canOverflowTop
                 >
                   <ComposerStashMenu
+                    environmentId={environmentId}
                     composerFormRef={composerFormRef}
                     entries={stashQueue}
                     stashShortcutLabel={shortcutLabelForCommand(keybindings, "composer.stash", {

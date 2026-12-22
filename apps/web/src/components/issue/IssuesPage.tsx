@@ -869,7 +869,7 @@ export function IssuesPage() {
       title={gt`Issues unavailable`}
       description={gt`Update this environment's T3 Code server to browse issues.`}
     />
-  ) : noneAnswered && list.isPending ? (
+  ) : noneAnswered && list.awaitingFirstAnswer ? (
     <PullRequestListGhost rows={7} caption={gt`Loading issues…`} />
   ) : noneAnswered && list.error ? (
     <PullRequestListNotice

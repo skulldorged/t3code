@@ -38,6 +38,8 @@ import {
 import {
   ProviderDriverKind,
   type OrchestrationV2Notification,
+  type OrchestrationV2LinkedSender,
+  type OrchestrationV2ThreadReference,
   type OrchestrationV2TurnItem,
   type OrchestrationV2RemoteTaskChild,
   type OrchestrationV2Subagent,
@@ -77,6 +79,7 @@ import { cn } from "~/lib/utils";
 import { formatModelSlugName } from "@t3tools/shared/model";
 import { formatSubagentEffort } from "@t3tools/client-runtime/state/thread-execution";
 import { Spinner } from "../ui/spinner";
+import { ThreadNameLink } from "./ThreadNameLink";
 import { TimelineSystemDivider } from "./TimelineSystemDivider";
 import { subagentResumedSince } from "./V2LifecycleRow.logic";
 import { Button, InlineButton } from "../ui/button";
@@ -89,6 +92,8 @@ export function V2LifecycleRow(props: {
   readonly environmentId: EnvironmentId;
   readonly resourceSummary?: boolean | undefined;
   readonly onRetryWorkspacePreparation?: (() => void) | undefined;
+  /** The thread whose agent stopped the run, when a person did not. */
+  readonly stoppedBy?: OrchestrationV2ThreadReference | undefined;
   readonly onOpenThread: (
     threadId: ThreadId,
     environmentId?: EnvironmentId,
@@ -113,6 +118,16 @@ export function V2LifecycleRow(props: {
           <span className="wrap-anywhere">
             {gt`Run interrupted`}
             {reason ? <span className="whitespace-pre-wrap opacity-70"> {reason}</span> : null}
+            {props.stoppedBy ? (
+              <>
+                {" "}
+                <ThreadNameLink
+                  environmentId={props.environmentId}
+                  reference={props.stoppedBy}
+                  onOpenThread={props.onOpenThread}
+                />
+              </>
+            ) : null}
           </span>
         }
         trailing={
@@ -977,12 +992,15 @@ export function SwitchNote({
 
 /** Where a thread that moved from another machine picks up; what is above it happened there. */
 export function ThreadMoveRow(props: {
-  readonly fromEnvironmentId: EnvironmentId | null;
+  readonly origin: OrchestrationV2LinkedSender | null;
   readonly toEnvironmentId: EnvironmentId;
+  readonly onOpenThread: (threadId: ThreadId, environmentId?: EnvironmentId) => void;
 }) {
   const gt = useGT();
+  const canOpen = use(SideThreadsOpenContext);
+  const { origin } = props;
   const machines = useEnvironmentMachines();
-  const from = useEnvironment(props.fromEnvironmentId);
+  const from = useEnvironment(origin?.environmentId ?? null);
   const to = useEnvironment(props.toEnvironmentId);
   const endpoint = (environment: NonNullable<typeof from>) => (
     <span className="inline-flex min-w-0 items-center gap-1.5">
@@ -1010,6 +1028,12 @@ export function ThreadMoveRow(props: {
           ) : null}
         </span>
       }
+      {...(origin !== null && canOpen
+        ? {
+            actionLabel: gt`Open original thread`,
+            onAction: () => props.onOpenThread(origin.threadId, origin.environmentId),
+          }
+        : {})}
     />
   );
 }

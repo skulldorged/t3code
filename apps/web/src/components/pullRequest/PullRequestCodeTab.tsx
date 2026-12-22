@@ -1652,7 +1652,13 @@ function PullRequestCodeTab({
                       other: part`${{ count: fileCount }} files`,
                     },
                   )}`
-                : gt`${{ count: fileCount }}+ files`}
+                : gt`${plural(
+                    { count: fileCount },
+                    {
+                      one: part`${{ count: fileCount }}+ files`,
+                      other: part`${{ count: fileCount }}+ files`,
+                    },
+                  )}`}
             </span>
           )}
           {hiddenTestFilesLabel !== null && (files.length > 0 || nextCursor !== null) ? (
