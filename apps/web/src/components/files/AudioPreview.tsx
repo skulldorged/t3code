@@ -563,6 +563,7 @@ function AudioChip(props: AudioPreviewProps) {
       <ContextChipLabel className={props.variant === "bubble" ? "flex-1" : "max-w-72"}>
         {open ? (
           <InlineButton
+            dir="ltr"
             className="block max-w-full"
             onClick={open}
             aria-label={

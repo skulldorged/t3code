@@ -339,8 +339,10 @@ function GitActionProgressButtonContent({
       >
         <div className="min-h-0 overflow-hidden">
           <SharedTooltipTrigger
-            render={<p className="truncate pt-0.5 text-left text-caption text-muted-foreground" />}
-            label={progress.output}
+            render={
+              <p dir="ltr" className="truncate pt-0.5 text-left text-caption text-muted-foreground" />
+            }
+            label={<bdi dir="ltr">{progress.output}</bdi>}
             side="bottom"
             className="max-w-96 break-words"
           >
@@ -362,7 +364,7 @@ function GitActionSuccessButtonContent({ success }: { success: InlineGitActionSu
       role="status"
     >
       <CheckIcon aria-hidden="true" className="size-3.5 shrink-0 text-success-foreground" />
-      <p className={cn("min-w-0 truncate text-left", THREAD_DETAILS_PANEL_LABEL_CLASS)}>
+      <p dir="auto" className={cn("min-w-0 truncate text-left", THREAD_DETAILS_PANEL_LABEL_CLASS)}>
         {success.title}
       </p>
       <div
@@ -373,7 +375,9 @@ function GitActionSuccessButtonContent({ success }: { success: InlineGitActionSu
       >
         <div className="min-h-0 overflow-hidden">
           <SharedTooltipTrigger
-            render={<p className="truncate pt-0.5 text-left text-caption text-muted-foreground" />}
+            render={
+              <p dir="auto" className="truncate pt-0.5 text-left text-caption text-muted-foreground" />
+            }
             label={success.description}
             side="bottom"
             className="max-w-96 break-words"
@@ -1533,8 +1537,10 @@ function CheckoutGitActionsControl({
               </span>
               {changesBaseLabel ? (
                 <SharedTooltipTrigger
-                  render={<span className="min-w-0 truncate text-muted-foreground" />}
-                  label={changesBaseLabel}
+                  render={
+                    <span dir="ltr" className="min-w-0 truncate text-muted-foreground" />
+                  }
+                  label={<bdi dir="ltr">{changesBaseLabel}</bdi>}
                   className="max-w-96 break-words"
                 >
                   {changesBaseLabel}

@@ -169,7 +169,7 @@ export function SettingsScopeNotice({
                   {choice.secondary.map((detail) => (
                     <SharedTooltipTrigger
                       key={detail}
-                      render={<span className="block truncate" />}
+                      render={<span dir="ltr" className="block truncate" />}
                       label={detail}
                     >
                       {detail}

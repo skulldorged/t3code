@@ -489,8 +489,9 @@ export function ThreadDetailsPanel({ ref, ...props }: ThreadDetailsPanelProps) {
       <div className="group/details-items thread-details-stack flex flex-col gap-1.5">
         <ThreadDetailsBlocks order={order} blocks={blocks} />
 
-        {/* Shown only when no section above has content, so an emptied card can be refilled. */}
-        <div className="p-1 group-has-[[data-thread-details-block]:not(:empty)]/details-items:hidden">
+        {/* Shown only when no section above has content, so an emptied card can be refilled.
+            `:not(:empty)` instead of `>*` makes WebKit restyle the page for each added icon. */}
+        <div className="p-1 group-has-[[data-thread-details-block]>*]/details-items:hidden">
           <ThreadDetailsControl
             onClick={(event) => {
               menuReturnFocus.current = event.currentTarget;

@@ -94,7 +94,9 @@ export function PullRequestStackLayerContent({
         </span>
         <span className="mt-0.5 flex min-w-0 gap-1.5 font-mono text-meta text-muted-foreground">
           <span>#{layer.number}</span>
-          <span className="truncate">{layer.headBranch}</span>
+          <span dir="ltr" className="truncate">
+            {layer.headBranch}
+          </span>
         </span>
       </span>
       {badge}

@@ -1969,7 +1969,7 @@ const FleetScene = memo(function FleetScene({
             >
               <span className="flex min-h-0 min-w-0 flex-1 flex-col justify-center px-2.5 pr-8">
                 <span className="flex items-center gap-1.5">
-                  <span className="truncate text-meta leading-4 text-foreground">
+                  <span dir="auto" className="truncate text-meta leading-4 text-foreground">
                     {group ?? rangeLabel}
                   </span>
                   {group === null ? null : (

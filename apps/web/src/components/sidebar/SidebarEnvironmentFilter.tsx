@@ -37,7 +37,9 @@ export function SidebarEnvironmentFilter(props: {
         onClick={() => setExpanded((value) => !value)}
       >
         <ServerIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-        <span className="min-w-0 flex-1 truncate">{props.label}</span>
+        <span dir="auto" className="min-w-0 flex-1 truncate">
+          {props.label}
+        </span>
         {expanded ? (
           <ChevronUpIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
         ) : (
@@ -84,7 +86,9 @@ export function SidebarEnvironmentFilter(props: {
                 kind={props.machineByEnvironmentId.get(environment.environmentId) ?? "server"}
                 className="size-3.5 shrink-0 text-muted-foreground"
               />
-              <span className="min-w-0 flex-1 truncate">{environment.label}</span>
+              <span dir="auto" className="min-w-0 flex-1 truncate">
+                {environment.label}
+              </span>
               {environment.environmentId === props.primaryEnvironmentId ? (
                 <span className="text-meta text-muted-foreground">{gt`This machine`}</span>
               ) : null}

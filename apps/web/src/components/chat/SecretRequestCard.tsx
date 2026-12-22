@@ -306,9 +306,12 @@ function PendingSecretRequestForm(props: {
       <div className="flex min-h-9 min-w-0 items-center gap-2 px-2.5 pb-1">
         <KeyRoundIcon aria-hidden className="size-4 shrink-0 text-warning-foreground" />
         {multiple ? (
-          <p className="min-w-0 flex-1 text-label wrap-anywhere text-foreground">{item.label}</p>
+          <p dir="auto" className="min-w-0 flex-1 text-label wrap-anywhere text-foreground">
+            {item.label}
+          </p>
         ) : (
           <label
+            dir="auto"
             htmlFor={inputId(0)}
             className="min-w-0 flex-1 text-label wrap-anywhere text-foreground"
           >

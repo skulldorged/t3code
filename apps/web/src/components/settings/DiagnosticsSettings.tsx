@@ -333,13 +333,15 @@ function ProcessNameCell({
       )}
       <StatusDot tone="success" />
       <div className="min-w-0">
-        <div className="truncate text-label text-strong-foreground">{name}</div>
+        <div dir="ltr" className="truncate text-label text-strong-foreground">
+          {name}
+        </div>
         <Tooltip>
           <TooltipTrigger render={<RowDetail>{gt`PID ${{ pid: process.pid }}`}</RowDetail>} />
           <TooltipPopup side="top" variant="code">
             <span className="grid gap-1">
               <span>{formatProcessType(process, m)}</span>
-              <span>{process.command}</span>
+              <span dir="ltr">{process.command}</span>
             </span>
           </TooltipPopup>
         </Tooltip>
@@ -499,13 +501,15 @@ function ResourceHistoryProcessNameCell({
       <span className="size-5 shrink-0" aria-hidden="true" />
       <StatusDot tone={process.isServerRoot ? "warning" : "success"} />
       <div className="min-w-0">
-        <div className="truncate text-label text-strong-foreground">{name}</div>
+        <div dir="ltr" className="truncate text-label text-strong-foreground">
+          {name}
+        </div>
         <Tooltip>
           <TooltipTrigger render={<RowDetail>{gt`PID ${{ pid: process.pid }}`}</RowDetail>} />
           <TooltipPopup side="top" variant="code">
             <span className="grid gap-1">
               <span>{gt`Now ${{ percent: formatCpuPercent(process.currentCpuPercent) }}%`}</span>
-              <span>{process.command}</span>
+              <span dir="ltr">{process.command}</span>
             </span>
           </TooltipPopup>
         </Tooltip>

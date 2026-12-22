@@ -131,6 +131,7 @@ export function SourceControlTokenSettings({
               <T>Host</T>
             </Label>
             <Input
+              dir="ltr"
               id={hostInputId}
               autoComplete="off"
               size="sm"

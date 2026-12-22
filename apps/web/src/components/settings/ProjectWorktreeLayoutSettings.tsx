@@ -127,7 +127,9 @@ function CheckoutWorktreeLayout({
         {showCheckout ? (
           <span className="mt-1 flex min-w-0 gap-2">
             <span className="shrink-0">{member.environmentLabel ?? gt`Environment`}</span>
-            <span className="min-w-0 truncate">{member.workspaceRoot}</span>
+            <span dir="ltr" className="min-w-0 truncate">
+              {member.workspaceRoot}
+            </span>
           </span>
         ) : null}
       </p>

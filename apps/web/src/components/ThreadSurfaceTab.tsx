@@ -136,10 +136,11 @@ import {
 } from "./pullRequest/pullRequestDetail.logic";
 import { trackRequiredChunkLoad } from "../lib/chunkReloadGuard";
 import {
-  loadIssueDetailPanel,
+  IssueDetailPanel,
   loadPullRequestDetailPanel,
-  loadThreadPullRequestsPanel,
+  ThreadPullRequestsPanel,
 } from "./chat/rightPanelSurfacePreload";
+import { lazyPanel } from "../lib/lazyPanel";
 import {
   isOfficeDocumentSurface,
   keptDocumentSurfaceIds,
@@ -161,17 +162,15 @@ const SideThreadPane = lazy(() => import("./chat/SideThreadPane"));
 const LinkedThreadPane = lazy(() =>
   import("./chat/LinkedThreadPane").then((module) => ({ default: module.LinkedThreadPane })),
 );
-const PreviewPanel = lazy(() =>
-  import("./preview/PreviewPanel").then((module) => ({ default: module.PreviewPanel })),
-);
-const DiffPanel = lazy(() => import("./DiffPanel"));
-const DevicePanel = lazy(() =>
-  import("./device/DevicePanel").then((module) => ({ default: module.DevicePanel })),
-);
-const FilePreviewPanel = lazy(() => import("./files/FilePreviewPanel"));
+const PreviewPanel = lazyPanel(async () => ({
+  default: (await import("./preview/PreviewPanel")).PreviewPanel,
+}));
+const DiffPanel = lazyPanel(() => import("./DiffPanel"));
+const DevicePanel = lazyPanel(async () => ({
+  default: (await import("./device/DevicePanel")).DevicePanel,
+}));
+const FilePreviewPanel = lazyPanel(() => import("./files/FilePreviewPanel"));
 const PullRequestDetailPanel = lazy(() => trackRequiredChunkLoad(loadPullRequestDetailPanel));
-const IssueDetailPanel = lazy(() => trackRequiredChunkLoad(loadIssueDetailPanel));
-const ThreadPullRequestsPanel = lazy(() => trackRequiredChunkLoad(loadThreadPullRequestsPanel));
 const ThreadSubagentsPanel = lazy(() =>
   import("./chat/ThreadSubagentsPanel").then((module) => ({
     default: module.ThreadSubagentsPanel,

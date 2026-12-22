@@ -2009,7 +2009,7 @@ export function PullRequestDetailPanel({
               <span className="flex items-center gap-1">
                 {detail.baseBranch}
                 <ArrowLeftIcon aria-label={receivesChangesFrom} className="size-3 shrink-0" />
-                {detail.headBranch}
+                <bdi dir="ltr">{detail.headBranch}</bdi>
               </span>
             }
           />

@@ -171,6 +171,7 @@ import { countLineBreaks } from "./fullFileText";
 import { FULL_TEXT_MAX_BYTES } from "./largeTextProtocol";
 import { resolveCenteredFileLineScrollTop } from "./fileLineReveal";
 import { DiffCommentAnnotation } from "../diffs/DiffCommentAnnotation";
+import { useLongLineNotes } from "../diffs/StyledDiffCodeView";
 import { projectFileCacheKey } from "./fileContentRevision";
 import {
   filePreviewReadErrorMessage,
@@ -180,7 +181,12 @@ import {
   workspaceAssetResource,
 } from "./filePreviewMode";
 import { setMarkdownTaskChecked } from "@t3tools/shared/markdownTaskEdits";
-import { changeFileSaveSession, useFileSaveSession } from "./fileSaveSessions";
+import {
+  changeFileSaveSession,
+  dropFileDraft,
+  saveOverChangedFile,
+  useFileSaveSession,
+} from "./fileSaveSessions";
 import { revisionedQuery } from "@t3tools/client-runtime/state/revisionedQuery";
 import {
   getOptimisticProjectFileQueryData,
@@ -1252,7 +1258,7 @@ function EditableFileSurface({
     const nextContents = atBaseline ? externalFile.contents : file.contents;
     if (nextContents === getProjectFileContents(environmentId, cwd, relativePath)) return;
     setEditedContents(nextContents);
-    setProjectFileQueryData(environmentId, cwd, relativePath, nextContents);
+    setProjectFileQueryData(environmentId, cwd, relativePath, nextContents, contents);
     changeFileSaveSession(saveTarget, nextContents);
     if (!nextLineAnnotations || !composerDraftTarget) return;
     const remapped = remapFileCommentAnnotations(nextLineAnnotations);
@@ -1467,7 +1473,9 @@ function EditableFileSurface({
     }
   };
 
+  const noteLongLines = useLongLineNotes();
   const handlePostRender: FilePostRender = (fileContainer, instance, phase) => {
+    noteLongLines(fileContainer);
     onPostRender(fileContainer, instance, phase);
     onEditablePostRender(instance.file, phase);
 
@@ -1613,7 +1621,7 @@ function RenderedMarkdownSurface({
           getOptimisticProjectFileQueryData(environmentId, cwd, relativePath)?.contents ?? contents;
         const nextContents = setMarkdownTaskChecked(currentContents, markerOffset, checked);
         if (nextContents === currentContents) return;
-        setProjectFileQueryData(environmentId, cwd, relativePath, nextContents);
+        setProjectFileQueryData(environmentId, cwd, relativePath, nextContents, currentContents);
         changeFileSaveSession(saveTarget, nextContents);
       };
 
@@ -2319,6 +2327,38 @@ function FilePreviewPanelContent({
       {readOnlyNotice ? (
         <div className="shrink-0 border-b px-3 py-1.5 text-caption text-muted-foreground">
           <T>Read-only connection. Unsaved edits are kept until write access returns.</T>
+        </div>
+      ) : null}
+      {relativePath && file.changedOnDisk ? (
+        <div
+          role="status"
+          className="flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-1.5 text-caption"
+        >
+          <span className="min-w-48 flex-1 text-muted-foreground">
+            <T>The file changed on disk while you were editing. Saving replaces that change.</T>
+          </span>
+          <Button
+            size="xs"
+            variant="secondary"
+            disabled={!canWriteFiles || file.isOverwriting}
+            onClick={() =>
+              saveOverChangedFile({ environmentId, cwd, relativePath }, handlePendingChange)
+            }
+          >
+            <T>Save</T>
+          </Button>
+          <Button
+            size="xs"
+            variant="secondary"
+            disabled={file.isOverwriting}
+            onClick={() => {
+              dropFileDraft({ environmentId, cwd, relativePath });
+              handlePendingChange(relativePath, false);
+              file.refresh();
+            }}
+          >
+            <T>Load the file and drop my changes</T>
+          </Button>
         </div>
       ) : null}
       {truncatedNotice && file.data ? (

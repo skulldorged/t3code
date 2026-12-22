@@ -163,7 +163,9 @@ function ProjectLocationDescription(props: {
           {location.label}
         </span>
       </span>
-      <span className="min-w-0 truncate">{props.workspaceRoot}</span>
+      <span dir="ltr" className="min-w-0 truncate">
+        {props.workspaceRoot}
+      </span>
     </span>
   );
 }

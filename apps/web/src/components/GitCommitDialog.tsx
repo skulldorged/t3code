@@ -235,7 +235,9 @@ export function GitCommitDialog({
               <span className="shrink-0 text-muted-foreground">
                 <T context="the folder Git actions run in">Folder</T>
               </span>
-              <span className="min-w-0 truncate">{folderName}</span>
+              <span dir="ltr" className="min-w-0 truncate">
+                {folderName}
+              </span>
             </p>
           ) : null}
           <div className="flex flex-col gap-1.5">
@@ -344,7 +346,6 @@ export function GitCommitDialog({
             </Label>
             <Textarea
               id={messageFieldId}
-              dir="auto"
               value={commitMessage}
               onChange={(event) => setCommitMessage(event.target.value)}
               placeholder={gt`Leave empty to auto-generate`}

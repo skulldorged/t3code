@@ -569,6 +569,7 @@ function ActiveComposerItemDescription(props: {
   description: string;
   environmentLabel: string | undefined;
   dismissed: boolean;
+  dir: "ltr" | "auto";
 }) {
   const descriptionRef = useRef<HTMLSpanElement>(null);
   const [descriptionTruncated, setDescriptionTruncated] = useState(false);
@@ -586,12 +587,12 @@ function ActiveComposerItemDescription(props: {
     <Tooltip open={descriptionTruncated && !props.dismissed}>
       <TooltipTrigger
         tabIndex={-1}
-        render={<span ref={descriptionRef} className={DESCRIPTION_CLASS_NAME} />}
+        render={<span ref={descriptionRef} dir={props.dir} className={DESCRIPTION_CLASS_NAME} />}
       >
         {props.description}
         {props.environmentLabel ? <span className="block">{props.environmentLabel}</span> : null}
       </TooltipTrigger>
-      <TooltipPopup>{props.description}</TooltipPopup>
+      <TooltipPopup dir={props.dir === "ltr" ? "ltr" : undefined}>{props.description}</TooltipPopup>
     </Tooltip>
   );
 }
@@ -662,9 +663,13 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
             description={props.item.description}
             environmentLabel={props.item.environmentLabel}
             dismissed={props.descriptionDismissed}
+            dir={props.item.type === "path" ? "ltr" : "auto"}
           />
         ) : (
-          <span className={DESCRIPTION_CLASS_NAME}>
+          <span
+            dir={props.item.type === "path" ? "ltr" : "auto"}
+            className={DESCRIPTION_CLASS_NAME}
+          >
             {props.item.description}
             {props.item.environmentLabel ? (
               <span className="block">{props.item.environmentLabel}</span>

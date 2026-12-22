@@ -49,7 +49,9 @@ function MobileClientRow({ device }: { readonly device: RelayClientDeviceRecord 
     <ClerkUserProfileRow icon={<SmartphoneIcon className="size-4" />}>
       <div className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
         <div className="min-w-0">
-          <h3 className="truncate text-label text-strong-foreground">{device.label}</h3>
+          <h3 dir="auto" className="truncate text-label text-strong-foreground">
+            {device.label}
+          </h3>
           <p className="text-meta text-muted-foreground">
             <Tooltip>
               <TooltipTrigger render={<span tabIndex={0} />}>

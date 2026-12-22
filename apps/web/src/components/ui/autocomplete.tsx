@@ -39,12 +39,12 @@ function AutocompleteInput({
       <AutocompletePrimitive.Input
         className={cn(
           startAddon &&
-            "data-[size=sm]:*:data-[slot=autocomplete-input]:ps-[calc(--spacing(7.5)-1px)] *:data-[slot=autocomplete-input]:ps-[calc(--spacing(8.5)-1px)] sm:data-[size=sm]:*:data-[slot=autocomplete-input]:ps-[calc(--spacing(7)-1px)] sm:*:data-[slot=autocomplete-input]:ps-[calc(--spacing(8)-1px)]",
+            "data-[size=sm]:*:data-[slot=autocomplete-input]:pl-[calc(--spacing(7.5)-1px)] *:data-[slot=autocomplete-input]:pl-[calc(--spacing(8.5)-1px)] sm:data-[size=sm]:*:data-[slot=autocomplete-input]:pl-[calc(--spacing(7)-1px)] sm:*:data-[slot=autocomplete-input]:pl-[calc(--spacing(8)-1px)]",
           // Room for the trigger or clear button that follows the input.
           (showTrigger || showClear) &&
             (sizeValue === "sm"
-              ? "*:data-[slot=autocomplete-input]:pe-6.5"
-              : "*:data-[slot=autocomplete-input]:pe-7"),
+              ? "*:data-[slot=autocomplete-input]:pr-6.5"
+              : "*:data-[slot=autocomplete-input]:pr-7"),
           className,
         )}
         data-slot="autocomplete-input"

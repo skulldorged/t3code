@@ -579,7 +579,10 @@ export default function ProjectScriptsControl({
             }
           >
             <ScriptIcon icon={primaryScript.icon} />
-            <span className="sr-only @4xl/header-actions:not-sr-only @4xl/header-actions:ml-0.5">
+            <span
+              dir="auto"
+              className="sr-only @4xl/header-actions:not-sr-only @4xl/header-actions:ml-0.5"
+            >
               {primaryScriptLabel}
             </span>
           </SharedTooltipTrigger>

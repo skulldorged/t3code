@@ -499,6 +499,7 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
               <>
                 <ImageIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
                 <span
+                  dir="auto"
                   className="min-w-0 truncate text-label text-foreground"
                   aria-live="polite"
                   aria-atomic="true"

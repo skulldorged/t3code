@@ -528,7 +528,9 @@ export function ThemeSearchSection({
               <li className="flex min-w-0 items-center gap-2.5 px-3 py-2.5" key={extension.id}>
                 <ThemeExtensionIcon key={extension.iconUrl} extension={extension} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-label">{extension.name}</p>
+                  <p dir="auto" className="truncate text-label">
+                    {extension.name}
+                  </p>
                   <Tooltip>
                     <TooltipTrigger
                       render={
@@ -548,7 +550,7 @@ export function ThemeSearchSection({
                             },
                           )}`}
                         </span>
-                        {extension.description ? <span>{extension.description}</span> : null}
+                        {extension.description ? <span dir="auto">{extension.description}</span> : null}
                       </span>
                     </TooltipPopup>
                   </Tooltip>

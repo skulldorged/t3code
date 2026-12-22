@@ -224,7 +224,10 @@ function TooltipPopup({
           {...props}
         >
           <div
-            className="min-w-0 px-2 py-1 in-data-[variant=thread]:p-3"
+            className={cn(
+              "min-w-0 px-2 py-1 in-data-[variant=thread]:p-3",
+              !props.dir && variant !== "code" && "[unicode-bidi:plaintext]",
+            )}
             data-slot="tooltip-viewport"
           >
             {variant === "path" && typeof children === "string" ? (

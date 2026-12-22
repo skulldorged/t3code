@@ -1996,7 +1996,9 @@ function PullRequestCodeTab({
                   <div key={path}>
                     <SharedTooltipTrigger
                       render={
-                        <p className="truncate px-3 text-meta text-muted-foreground">{path}</p>
+                        <p dir="ltr" className="truncate px-3 text-meta text-muted-foreground">
+                          {path}
+                        </p>
                       }
                       label={<TooltipPath>{path}</TooltipPath>}
                     />

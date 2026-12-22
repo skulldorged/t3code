@@ -140,6 +140,7 @@ function FileSearchField({
       </InputGroupAddon>
       {/* Native search inputs clear on Escape even during IME composition. */}
       <InputGroupInput
+        dir="ltr"
         ref={ref}
         type="text"
         role="searchbox"

@@ -688,7 +688,9 @@ function DeviceRow(props: {
             <DeviceIcon className="size-3.75" />
           </span>
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="truncate text-label text-foreground">{device.name}</span>
+            <span dir="auto" className="truncate text-label text-foreground">
+              {device.name}
+            </span>
             <span className="truncate text-caption text-dim-foreground">{device.version}</span>
           </span>
         </span>

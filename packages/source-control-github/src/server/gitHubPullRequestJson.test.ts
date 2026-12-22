@@ -30,6 +30,7 @@ import {
   ConversationThreadComments,
   PullRequestConversation,
   ReviewThreadComments,
+  ReviewThreadPages,
   ReviewThreads,
 } from "./pullRequestReviews.graphql.ts";
 
@@ -98,11 +99,8 @@ const reactionGroups = (groups: ReadonlyArray<Json> | undefined) =>
   (groups ?? []).map(({ reactors, ...group }) => ({
     viewerHasReacted: false,
     ...group,
-    reactors: {
-      totalCount: 0,
-      ...reactors,
-      nodes: nodesIn(reactors).map((node) => ({ __typename: "User", ...node })),
-    },
+    reactors: { totalCount: 0, ...reactors },
+    named: { nodes: nodesIn(reactors).map((node) => ({ __typename: "User", ...node })) },
   }));
 const remark = ({ author, reactionGroups: groups, ...raw }: Json) => ({
   body: "",
@@ -126,22 +124,6 @@ const requestedReviewer = (raw: Json | null) =>
     : "login" in raw
       ? { name: null, ...actor(raw) }
       : { __typename: "Team", ...raw };
-const reviewCommit = ({ commit: { authors, ...commit } }: Json) => ({
-  commit: {
-    messageHeadline: "",
-    committedDate: "",
-    statusCheckRollup: null,
-    ...commit,
-    authors: {
-      nodes: nodesIn(authors).map((author) => ({
-        name: null,
-        avatarUrl: "",
-        user: null,
-        ...author,
-      })),
-    },
-  },
-});
 const withReviewDefaults = (raw: string): string => {
   const { data } = JSON.parse(raw) as { data: Json };
   const pr = data["repository"]?.["pullRequest"];
@@ -154,7 +136,6 @@ const withReviewDefaults = (raw: string): string => {
       reviews,
       reviewRequests,
       latestReviews,
-      commits,
       ...rest
     } = pr;
     data["repository"]["pullRequest"] = {
@@ -180,7 +161,6 @@ const withReviewDefaults = (raw: string): string => {
           author: actor(node["author"]),
         })),
       },
-      commits: { nodes: nodesIn(commits).map(reviewCommit) },
       reviewThreads: {
         totalCount: nodesIn(reviewThreads).length,
         pageInfo: LAST_PAGE,
@@ -454,10 +434,7 @@ describe("pull request detail decoding", () => {
         oid: "abc1234",
         messageHeadline: "Ship the timeline",
         committedDate: "2026-07-05T00:00:00Z",
-        authors: [
-          { login: "octocat", name: "Octo Cat", email: "octo@example.com" },
-          { name: "Pair Author", email: "pair@example.com" },
-        ],
+        authors: [{ login: "octocat", name: "Octo Cat" }, { name: "Pair Author" }],
       },
     ],
   });
@@ -504,7 +481,7 @@ describe("pull request detail decoding", () => {
                       nodes: ((authors ?? []) as ReadonlyArray<Record<string, unknown>>).map(
                         ({ login, ...author }) => ({
                           name: null,
-                          email: null,
+                          avatarUrl: "https://avatars/a",
                           ...author,
                           user: login === undefined ? null : { login },
                         }),
@@ -694,24 +671,6 @@ describe("review thread decoding", () => {
                     },
                   ],
                 },
-                commits: {
-                  nodes: [
-                    {
-                      commit: {
-                        oid: "abc123",
-                        committedDate: "2026-10-16T00:00:00Z",
-                        statusCheckRollup: {
-                          state: "SUCCESS",
-                          contexts: {
-                            totalCount: 3,
-                            checkRunCountsByState: [{ state: "SUCCESS", count: 2 }],
-                            statusContextCountsByState: [{ state: "SUCCESS", count: 1 }],
-                          },
-                        },
-                      },
-                    },
-                  ],
-                },
                 reviewRequestEvents: {
                   nodes: [
                     {
@@ -753,7 +712,6 @@ describe("review thread decoding", () => {
       { kind: "context", line: 2, text: "two" },
       { kind: "added", line: 3, text: "three" },
     ]);
-    expect(result.commits[0]?.checks).toEqual({ state: "passing", passed: 3, total: 3 });
     expect(result.reviewRequests?.map((event) => [event.reviewer.login, event.createdAt])).toEqual([
       ["octocat", "2026-10-16T01:00:00Z"],
       ["acme/reviewers", "2026-10-16T02:00:00Z"],
@@ -888,11 +846,17 @@ describe("viewer permission decoding", () => {
         decodeViewerPermissionsJson(
           viewerJson({
             viewerPermission: "READ",
-            pullRequest: { viewerCanUpdate: false, viewerDidAuthor: false, headRepository: null },
+            pullRequest: {
+              headRefOid: "abc123",
+              viewerCanUpdate: false,
+              viewerDidAuthor: false,
+              headRepository: null,
+            },
           }),
         ),
       ),
     ).toEqual({
+      headSha: "abc123",
       autoMergeAllowed: true,
       canWrite: false,
       canTriage: false,
@@ -1003,6 +967,9 @@ describe("ReviewThreads", () => {
     expect(comments).not.toBeNull();
     if (match === null || comments === null) throw new Error("expected review-thread connections");
     expect(Number(match[1]) * Number(comments[1])).toBeLessThanOrEqual(1_000);
+    // A page of names for each remark made this query 14 points. Only the description has one.
+    expect(ReviewThreads.document.match(/\.\.\.Reactors/gu)).toHaveLength(1);
+    expect(ReviewThreadPages.document).not.toContain("...Reactors");
   });
 });
 

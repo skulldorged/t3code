@@ -488,7 +488,9 @@ function ComposerReviewCommentDetails({ comment }: { comment: ReviewCommentConte
   return (
     <div className="space-y-2 overflow-hidden rounded-card border border-border bg-popover p-3">
       <div className="space-y-1">
-        <div className="truncate text-xs font-medium text-foreground">{comment.filePath}</div>
+        <div dir="ltr" className="truncate text-xs font-medium text-foreground">
+          {comment.filePath}
+        </div>
         <div className="text-secondary-label text-2xs">
           <span className="block">{reviewCommentRangeText(comment.rangeLabel, messages)}</span>
           <span className="block">{reviewCommentSectionText(sectionTitle, messages)}</span>

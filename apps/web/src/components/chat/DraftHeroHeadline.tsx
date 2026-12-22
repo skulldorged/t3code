@@ -20,6 +20,7 @@ import { shortcutLabelForCommand } from "~/keybindings";
 import { primaryServerKeybindingsAtom } from "~/state/server";
 import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
 import { moveDraftToProject } from "~/lib/moveDraftToProject";
+import { readNewThreadProject } from "~/lib/newThreadProject";
 import { useProjectPin } from "~/hooks/useProjectGroupUpdate";
 import { useScratchProject } from "~/hooks/useScratchProject";
 import { textDirection } from "~/textDirection";
@@ -375,7 +376,7 @@ export function DraftHeroHeadline({
   };
   const chooseEntry = (entry: ProjectPickerEntry) => {
     if (entry.group.projectKey === activeProjectKey && !isScratchDraft) return;
-    void selectProject(entry.targetProject);
+    void selectProject(readNewThreadProject(entry.targetProject));
   };
 
   // The hero used to be a sentence; screen readers still get one.

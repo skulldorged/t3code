@@ -419,7 +419,6 @@ function DictionaryEditor(props: {
           <Textarea
             size="sm"
             ref={termInputRef}
-            dir="auto"
             value={termDraft}
             rows={1}
             maxLength={5_100}
@@ -474,7 +473,6 @@ function DictionaryEditor(props: {
                 <Input
                   size="settings"
                   autoFocus
-                  dir="auto"
                   value={aliasDraft.value}
                   maxLength={50}
                   aria-label={gt`Alias for ${{ term }}`}
@@ -1283,6 +1281,7 @@ function SpeechModelBrowser(props: {
               size="settings"
               aria-label={gt`Path to a model file or folder already on this environment`}
               placeholder={gt`Already downloaded elsewhere? Paste the model file or folder path`}
+              dir="ltr"
               value={existingPath}
               onChange={(e) => setExistingPath(e.target.value)}
             />
@@ -2076,7 +2075,6 @@ export function VoiceSettingsPanel() {
                     <DeviceEditorLock>
                       <Textarea
                         aria-label={gt`Custom cleanup instructions`}
-                        dir="auto"
                         maxLength={10_000}
                         value={settings.speechPostProcessingPrompt.customInstructions}
                         onChange={(event) =>
@@ -2106,7 +2104,6 @@ export function VoiceSettingsPanel() {
                     maxLength={50}
                     placeholder="sorry"
                     aria-label={gt`Correction cue`}
-                    dir="auto"
                     className="@min-[32rem]/settings-row:w-40"
                     onBlur={(event) => {
                       const next = event.target.value.trim();

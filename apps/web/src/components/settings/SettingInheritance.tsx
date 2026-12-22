@@ -495,6 +495,7 @@ export function SettingInheritance({
                       {layer.key === "project" ? (projectLabel ?? layer.label) : layer.label}
                     </span>
                     <span
+                      dir="ltr"
                       className={cn(
                         "max-w-40 shrink-0 truncate tabular-nums",
                         layer.effective
@@ -519,7 +520,9 @@ export function SettingInheritance({
                       kind={machine}
                       className="size-3.25 shrink-0"
                     />
-                    <span className="min-w-0 truncate">{target.label}</span>
+                    <span dir="auto" className="min-w-0 truncate">
+                      {target.label}
+                    </span>
                   </h4>
                 ) : null}
                 {hasMultipleEnvironments && groups.length > 1 ? (
@@ -535,7 +538,10 @@ export function SettingInheritance({
                     >
                       <span className="flex w-full min-w-0 flex-col">
                         <span className="flex min-w-0 items-center gap-2">
-                          <span className="min-w-0 flex-1 truncate text-body text-foreground tabular-nums">
+                          <span
+                            dir="ltr"
+                            className="min-w-0 flex-1 truncate text-body text-foreground tabular-nums"
+                          >
                             {winningLayer?.value}
                           </span>
                           <span className="text-caption text-muted-foreground">
@@ -560,7 +566,9 @@ export function SettingInheritance({
                                 className="size-3 shrink-0"
                               />
                               <span className="min-w-0">
-                                <span className="block truncate">{member.label}</span>
+                                <span dir="auto" className="block truncate">
+                                  {member.label}
+                                </span>
                                 {member.secondary.map((detail) => (
                                   <span
                                     key={detail}
@@ -629,12 +637,18 @@ export function SettingInheritance({
                               {project.label}
                             </span>
                             {hasMultipleEnvironments ? (
-                              <span className="block truncate text-meta text-muted-foreground">
+                              <span
+                                dir="auto"
+                                className="block truncate text-meta text-muted-foreground"
+                              >
                                 {machineLabelFor(project.environmentId)}
                               </span>
                             ) : null}
                           </span>
-                          <span className="max-w-40 shrink-0 truncate text-muted-foreground tabular-nums">
+                          <span
+                            dir="ltr"
+                            className="max-w-40 shrink-0 truncate text-muted-foreground tabular-nums"
+                          >
                             {overrideValue(project)}
                           </span>
                           <ArrowUpRightIcon

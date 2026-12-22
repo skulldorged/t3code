@@ -184,7 +184,7 @@ const RepositorySection = memo(function RepositorySection(props: {
             </span>
             {subtitle || hasPr ? (
               <span className="flex min-w-0 items-baseline gap-1.5 leading-4 text-muted-foreground">
-                <span className="min-w-0 truncate">{subtitle}</span>
+                <span dir="ltr" className="min-w-0 truncate">{subtitle}</span>
                 {hasPr && summary?.pullRequest ? (
                   <span className="ms-auto shrink-0 tabular-nums">
                     #{summary.pullRequest.number}

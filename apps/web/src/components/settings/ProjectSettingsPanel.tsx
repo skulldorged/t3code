@@ -593,7 +593,7 @@ function ProjectDetail({
                 ) : null}
                 {!hasMultiple ? (
                   <SharedTooltipTrigger
-                    render={<span className="block truncate font-mono" />}
+                    render={<span dir="ltr" className="block truncate font-mono" />}
                     label={<TooltipPath>{firstMember.workspaceRoot}</TooltipPath>}
                   >
                     {firstMember.workspaceRoot}
@@ -617,7 +617,10 @@ function ProjectDetail({
                   >
                     <SharedTooltipTrigger
                       render={
-                        <span className="min-w-0 max-w-full truncate font-mono text-meta text-muted-foreground/80" />
+                        <span
+                          dir="ltr"
+                          className="min-w-0 max-w-full truncate font-mono text-meta text-muted-foreground/80"
+                        />
                       }
                       label={<TooltipPath>{member.workspaceRoot}</TooltipPath>}
                     >
@@ -669,7 +672,6 @@ function ProjectDetail({
                 key={`${group.projectKey}:${group.displayName}`}
                 size="settings"
                 className="w-full sm:w-50"
-                dir="auto"
                 aria-label={gt`Project name`}
                 disabled={!canEditGroup}
                 defaultValue={group.displayName}

@@ -1236,7 +1236,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
               ? gt`Exposed on all interfaces. Pairing links use ${{ host: desktopServerExposureState.advertisedHost }}.`
               : gt`Exposed on all interfaces.`
           : desktopServerExposureState
-            ? gt`Limited to this machine.`
+            ? gt`Only this machine can connect, plus your own devices when T3 Connect is on.`
             : gt`Loading…`
       }
       status={

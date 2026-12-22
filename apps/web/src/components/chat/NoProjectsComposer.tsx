@@ -1,6 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { clampFileAttachmentUploadBytes } from "@t3tools/client-runtime/state/attachments";
 import {
   AuthOrchestrationOperateScope,
   type EnvironmentId,
@@ -13,6 +12,7 @@ import {
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { useNavigate } from "@tanstack/react-router";
 import { useGT } from "gt-react";
+import * as Option from "effect/Option";
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -31,9 +31,10 @@ import type { TerminalContextDraft } from "../../lib/terminalContext";
 import { isModelPickerOpen } from "../../modelPickerVisibility";
 import { resolveAppModelSelectionForInstance } from "../../modelSelection";
 import { useEnvironment } from "../../state/environments";
-import { useEnvironmentScope } from "../../state/session";
+import { useEnvironmentScope, usePreparedConnection } from "../../state/session";
 import { primaryServerKeybindingsAtom, serverEnvironment } from "../../state/server";
 import { ChatComposer, type ChatComposerHandle } from "./ChatComposer";
+import { environmentFileUploadLimit } from "./composerAttachmentFiles";
 import { ComposerSurface } from "./ComposerSurface";
 
 const EMPTY_PROVIDERS: ServerProvider[] = [];
@@ -74,7 +75,10 @@ export function NoProjectsComposer({
   const providerStatuses =
     useAtomValue(serverEnvironment.providersValueAtom(environmentId)) ?? EMPTY_PROVIDERS;
   const capabilities = serverConfig?.environment.capabilities;
-  const maxUploadBytes = capabilities?.fileAttachments?.maxUploadBytes ?? null;
+  const { maxFileAttachmentBytes, indirectRoute } = environmentFileUploadLimit(
+    serverConfig,
+    Option.getOrNull(usePreparedConnection(environmentId)),
+  );
   const { defaultModelSelection, defaultRuntimeMode } = resolveProjectSettings(
     settings,
     null,
@@ -175,9 +179,8 @@ export function NoProjectsComposer({
           attachmentUploadsCapabilityKnown={serverConfig !== null}
           supportsAttachmentUploads={capabilities?.attachmentUploads === true}
           supportsQuestionAttachments={capabilities?.questionAttachments === true}
-          maxFileAttachmentBytes={
-            maxUploadBytes === null ? null : clampFileAttachmentUploadBytes(maxUploadBytes)
-          }
+          maxFileAttachmentBytes={maxFileAttachmentBytes}
+          indirectUploadRoute={indirectRoute}
           routeKind="draft"
           routeThreadRef={routeThreadRef}
           draftId={NO_PROJECTS_DRAFT_ID}

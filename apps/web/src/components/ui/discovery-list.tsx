@@ -28,8 +28,12 @@ export function DiscoveryListRow({
     >
       {icon}
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-label text-foreground">{title}</span>
-        <span className="truncate text-meta text-muted-foreground">{description}</span>
+        <span dir="auto" className="truncate text-label text-foreground">
+          {title}
+        </span>
+        <span dir="auto" className="truncate text-meta text-muted-foreground">
+          {description}
+        </span>
       </div>
       {action}
     </button>

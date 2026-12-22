@@ -82,7 +82,7 @@ function ThreadNowLine({
         <ComposerBanner.Row>
           <ComposerBanner.Icon>{item.icon}</ComposerBanner.Icon>
           <ComposerBanner.Content>
-            <span ref={textRef} className={composerBannerTitleClassName}>
+            <span dir="auto" ref={textRef} className={composerBannerTitleClassName}>
               {item.title}
             </span>
             {item.description ? (

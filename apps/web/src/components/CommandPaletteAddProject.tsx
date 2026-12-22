@@ -171,7 +171,9 @@ export function RemoteRepositorySummary(props: {
           {remoteProjectSourceIcon(props.source, ITEM_ICON_CLASS)}
         </CommandPaletteTitleIcon>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-strong-foreground text-sm">{props.title}</span>
+          <span dir="auto" className="truncate text-strong-foreground text-sm">
+            {props.title}
+          </span>
           <span className="truncate text-dim-foreground text-xs">{props.description}</span>
         </span>
       </div>

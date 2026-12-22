@@ -21,8 +21,8 @@ import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { projectScriptCwd, projectScriptRuntimeEnv } from "@t3tools/shared/projectScripts";
 import { nextTerminalId } from "@t3tools/shared/terminalLabels";
 import { resolveTerminalSessionLabel } from "@t3tools/shared/terminalLabelsCopy";
-import { lazy, memo, Suspense, useEffect } from "react";
-import { preloadChunk, trackRequiredChunkLoad } from "../lib/chunkReloadGuard";
+import { memo, useEffect } from "react";
+import { lazyPanel } from "../lib/lazyPanel";
 import { focusActiveDrawerTerminal, focusTerminal } from "../lib/terminalFocus";
 import { isAtomCommandInterrupted } from "@t3tools/client-runtime/state/runtime";
 import {
@@ -44,13 +44,8 @@ import { readEnvironmentScope } from "../state/session";
 import { useAtomCommand } from "../state/use-atom-command";
 import { MAX_TERMINALS_PER_GROUP } from "../types";
 
-const loadThreadTerminalDrawer = () => import("./ThreadTerminalDrawer");
-
-const ThreadTerminalDrawer = lazy(() => trackRequiredChunkLoad(loadThreadTerminalDrawer));
-
-export function preloadThreadTerminalDrawer(): void {
-  preloadChunk(loadThreadTerminalDrawer);
-}
+const ThreadTerminalDrawer = lazyPanel(() => import("./ThreadTerminalDrawer"));
+export const preloadThreadTerminalDrawer = ThreadTerminalDrawer.preload;
 
 export interface TerminalLaunchContext {
   threadId: ThreadId;
@@ -355,10 +350,10 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
       attaching={attaching}
     />
   );
-  if (paneMode) return <Suspense fallback={null}>{drawer}</Suspense>;
+  if (paneMode) return <ThreadTerminalDrawer.Ready>{drawer}</ThreadTerminalDrawer.Ready>;
 
   return (
-    <Suspense fallback={null}>
+    <ThreadTerminalDrawer.Ready>
       <div
         inert={!visible}
         className={cn(
@@ -371,7 +366,7 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
       >
         <div className="min-h-0 overflow-clip">{drawer}</div>
       </div>
-    </Suspense>
+    </ThreadTerminalDrawer.Ready>
   );
 });
 
@@ -481,7 +476,7 @@ export const PersistentThreadTerminalPanel = memo(function PersistentThreadTermi
   if (root === null || !cwd) return null;
 
   return (
-    <Suspense fallback={null}>
+    <ThreadTerminalDrawer.Ready>
       <ThreadTerminalDrawer
         mode="panel"
         visible={visible}
@@ -517,7 +512,7 @@ export const PersistentThreadTerminalPanel = memo(function PersistentThreadTermi
         terminalLaunchLocationsById={terminalLaunchLocationsById}
         keybindings={keybindings}
       />
-    </Suspense>
+    </ThreadTerminalDrawer.Ready>
   );
 });
 

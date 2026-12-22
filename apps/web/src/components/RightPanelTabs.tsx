@@ -841,7 +841,11 @@ function RightPanelTab(
                 }}
               >
                 <span
-                  dir={textDirection(title)}
+                  dir={
+                    sideChatTitle === null && surface.kind !== "device"
+                      ? "auto"
+                      : textDirection(title)
+                  }
                   className={cn(
                     notched
                       ? active

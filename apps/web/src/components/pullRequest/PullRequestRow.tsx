@@ -435,7 +435,9 @@ function PullRequestRowImpl({
                   {entry.headBranch}
                 </SharedTooltipTrigger>
                 {environmentLabel ? (
-                  <span className="min-w-0 max-w-32 truncate">{environmentLabel}</span>
+                  <span dir="auto" className="min-w-0 max-w-32 truncate">
+                    {environmentLabel}
+                  </span>
                 ) : null}
                 {entry.labels.length > 0 ? <PullRequestRowLabels labels={entry.labels} /> : null}
               </>

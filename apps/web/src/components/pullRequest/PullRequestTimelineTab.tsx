@@ -475,7 +475,7 @@ function RailEntry({
               <span className="flex w-full min-w-0 items-center gap-2 rounded-row text-body text-muted-foreground group-hover:text-foreground group-focus-visible:ring-2 group-focus-visible:ring-inset group-focus-visible:ring-ring">
                 <span className="inline-flex min-w-0 items-center gap-1.5 rounded-kbd border border-border px-1.5 py-0.5 font-mono text-meta">
                   <FileCodeIcon aria-hidden className="size-3.5 shrink-0" />
-                  <span className="truncate">
+                  <span dir="ltr" className="truncate">
                     {first.path}
                     {first.line ? `:${first.line}` : ""}
                   </span>

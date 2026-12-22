@@ -460,7 +460,9 @@ function ProviderSettingsPanelContent(target: ProviderSettingsTarget) {
                     className="size-3.5 shrink-0"
                     aria-hidden
                   />
-                  <span className="truncate">{environment.label}</span>
+                  <span dir="auto" className="truncate">
+                    {environment.label}
+                  </span>
                   <span className="truncate text-dim-foreground">{detail}</span>
                   {environment.connection.phase !== "connected" ? (
                     <StatusDot

@@ -677,7 +677,10 @@ function SubagentTimelineLink(props: {
               {props.title}
             </span>
             {showDetail ? (
-              <span className="truncate text-xs font-normal text-muted-foreground/60 max-sm:hidden">
+              <span
+                dir="auto"
+                className="truncate text-xs font-normal text-muted-foreground/60 max-sm:hidden"
+              >
                 {detail}
               </span>
             ) : null}
@@ -987,7 +990,7 @@ export function ThreadMoveRow(props: {
         kind={machines.get(environment.environmentId) ?? "server"}
         className="size-3 shrink-0"
       />
-      <span className="truncate text-label">{environment.label}</span>
+      <span dir="auto" className="truncate text-label">{environment.label}</span>
     </span>
   );
   const arrives = to !== null && to.environmentId !== from?.environmentId ? to : null;

@@ -407,7 +407,11 @@ export function WorkflowsPage() {
                         allServers ? "mx-auto w-full max-w-3xl space-y-1 p-4 sm:p-6" : "contents"
                       }
                     >
-                      {label === null ? null : <h2 className="truncate text-label">{label}</h2>}
+                      {label === null ? null : (
+                        <h2 dir="auto" className="truncate text-label">
+                          {label}
+                        </h2>
+                      )}
                       <WorkflowDefinitionEditor
                         environmentId={owner}
                         file={search.file ?? null}

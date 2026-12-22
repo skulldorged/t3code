@@ -535,7 +535,11 @@ function ProcessTreeName({
       <StatusDot tone={categoryDotTone(process.category)} />
       <div className="min-w-0">
         <SharedTooltipTrigger
-          render={<div className="truncate text-label text-strong-foreground">{name}</div>}
+          render={
+            <div dir="ltr" className="truncate text-label text-strong-foreground">
+              {name}
+            </div>
+          }
           label={process.command || process.name}
           variant="code"
         />
@@ -806,7 +810,7 @@ function HistoryProcessTable({
                 <td className="px-4 py-2 align-middle sm:pl-5">
                   <SharedTooltipTrigger
                     render={
-                      <span className="block truncate text-label text-strong-foreground">
+                      <span dir="ltr" className="block truncate text-label text-strong-foreground">
                         {process.name || process.command}
                       </span>
                     }

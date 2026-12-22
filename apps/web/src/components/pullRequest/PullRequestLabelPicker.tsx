@@ -152,9 +152,11 @@ export function PullRequestLabelPicker({
               {...(dot ? { style: { backgroundColor: dot } } : {})}
             />
             <span className="min-w-0 flex-1">
-              <span className="block truncate">{candidate.name}</span>
+              <span dir="auto" className="block truncate">
+                {candidate.name}
+              </span>
               {candidate.description ? (
-                <span className="block truncate text-muted-foreground">
+                <span dir="auto" className="block truncate text-muted-foreground">
                   {candidate.description}
                 </span>
               ) : null}

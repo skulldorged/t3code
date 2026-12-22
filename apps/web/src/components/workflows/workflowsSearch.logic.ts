@@ -1,3 +1,4 @@
+import { graphemePrefix } from "@t3tools/shared/graphemes";
 import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
 import { readWorkflowPane, type WorkflowPaneState } from "./workflowPane.logic";
 
@@ -14,18 +15,14 @@ export interface WorkflowsSearch extends WorkflowPaneState {
 }
 
 const PARAM_MAX = 200;
-const paramGraphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
 const sliceParam = (value: unknown) => {
   if (typeof value !== "string") return undefined;
   let sliced = value;
   if (value.length > PARAM_MAX) {
-    let end = 0;
-    for (const { index, segment } of paramGraphemes.segment(value)) {
-      if (index + segment.length > PARAM_MAX) break;
-      end = index + segment.length;
-    }
-    if (end === 0) {
+    let end = graphemePrefix(value, PARAM_MAX).length;
+    // A blank whole-cluster prefix falls back to the code-point cut, so a nonblank explicit env stays explicit.
+    if (!value.slice(0, end).trim()) {
       end = splitsSurrogatePair(value, PARAM_MAX) ? PARAM_MAX - 1 : PARAM_MAX;
     }
     sliced = value.slice(0, end);

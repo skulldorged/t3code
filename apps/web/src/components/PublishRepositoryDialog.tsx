@@ -530,6 +530,7 @@ export function PublishRepositoryDialog(props: PublishRepositoryDialogProps) {
                     <T>Remote name</T>
                   </Label>
                   <Input
+                    dir="ltr"
                     id={remoteNameFieldId}
                     size="sm"
                     value={remoteName}

@@ -73,7 +73,9 @@ function T3ConnectEnvironmentRow(props: {
       <Collapsible open={props.confirmationOpen} onOpenChange={props.onConfirmationChange}>
         <div className="flex items-start gap-4">
           <div className="min-w-0 flex-1">
-            <h3 className="truncate text-label text-strong-foreground">{environment.label}</h3>
+            <h3 dir="auto" className="truncate text-label text-strong-foreground">
+              {environment.label}
+            </h3>
             <p className="mt-1 text-meta text-muted-foreground">
               <Tooltip>
                 <TooltipTrigger render={<span tabIndex={0} />}>

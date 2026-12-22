@@ -298,6 +298,7 @@ function WebhookFiltersField({
           <div className="flex items-center gap-2">
             <div className="grid min-w-0 flex-1 grid-cols-1">
               <Input
+                dir="ltr"
                 aria-label={gt`Filter ${{ number: index + 1 }} path`}
                 placeholder="body.action"
                 value={filter.path}
@@ -945,7 +946,11 @@ function ScheduledTaskRow({
   return (
     <SettingsRow
       title={<span dir={textDirection(task.title)}>{task.title}</span>}
-      description={<span className="line-clamp-2">{task.prompt}</span>}
+      description={
+        <span dir="auto" className="line-clamp-2">
+          {task.prompt}
+        </span>
+      }
       status={
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span>
@@ -2003,7 +2008,10 @@ function ScheduledTaskEditorForm({
                           (other.environmentId !== project.environmentId ||
                             other.id !== project.id),
                       ) ? (
-                        <span className="block max-w-72 truncate text-caption text-muted-foreground">
+                        <span
+                          dir="ltr"
+                          className="block max-w-72 truncate text-caption text-muted-foreground"
+                        >
                           {project.workspaceRoot}
                         </span>
                       ) : null}
@@ -2123,6 +2131,7 @@ function ScheduledTaskEditorForm({
               <Field label={gt`Checkout path`} htmlFor="scheduled-task-checkout">
                 <Input
                   id="scheduled-task-checkout"
+                  dir="ltr"
                   size="sm"
                   font="mono"
                   value={draft.existingWorktreePath}
@@ -2550,6 +2559,7 @@ function ScheduledTaskEditorForm({
             <div className="space-y-2">
               <Field label={gt`Gate script`} hint={gt`optional`} htmlFor="scheduled-task-gate">
                 <Input
+                  dir="ltr"
                   id="scheduled-task-gate"
                   // oxlint-disable-next-line t3code/no-untranslated-copy -- example shell command
                   placeholder='test -n "$(git status --porcelain)"'

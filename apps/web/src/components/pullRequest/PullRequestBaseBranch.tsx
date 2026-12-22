@@ -129,7 +129,7 @@ export function PullRequestBaseBranch({
           )}
         />
       }
-      label={stacked ? gt`Stacked on ${{ baseBranch }}` : baseBranch}
+      label={stacked ? gt`Stacked on ${{ baseBranch }}` : <bdi dir="ltr">{baseBranch}</bdi>}
     >
       {stacked ? (
         <PullRequestGlyph.stack aria-label={gt`Stacked pull request`} className="size-3 shrink-0" />

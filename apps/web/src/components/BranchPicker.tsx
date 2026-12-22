@@ -102,6 +102,7 @@ export function BranchPicker({
     <>
       <ComboboxSearchInput
         variant="inset"
+        dir="ltr"
         pending={isLoadingRefs || isFetchingNextPage}
         placeholder={gt`Search refs...`}
         value={query}

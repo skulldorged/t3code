@@ -315,11 +315,11 @@ function AcpRegistryAgentRow({
               iconClassName="size-4 rounded-control text-muted-foreground"
             />
           </span>
-          <Text variant="label" tone="strong" truncate render={<h4 />}>
+          <Text variant="label" tone="strong" truncate dir="auto" render={<h4 />}>
             {agent.name}
           </Text>
           {agent.description ? (
-            <p className="col-start-2 mt-0.5 truncate text-meta text-muted-foreground">
+            <p dir="auto" className="col-start-2 mt-0.5 truncate text-meta text-muted-foreground">
               {agent.description}
             </p>
           ) : null}

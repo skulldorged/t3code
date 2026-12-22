@@ -201,6 +201,7 @@ import { cn } from "~/lib/utils";
 import { type TimestampFormat } from "@t3tools/contracts/settings";
 import { TimelineSystemDivider } from "./TimelineSystemDivider";
 import { SideChatContextLine } from "./SideChatContextLine";
+import { threadLinkOrigins } from "./MarkdownThreadLink";
 import { McpServerIconsProvider } from "./McpServerIconsContext";
 import {
   attachTimelineViewport,
@@ -927,6 +928,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
             void readAloudController
               .start(id, markdown, readAloudSettings, from ?? undefined, from !== null, undefined, {
                 windowsDrivePaths,
+                appOrigins: threadLinkOrigins(activeThreadEnvironmentId),
               })
               .then(() => toastReadAloudError(id, gt`Could not read aloud`));
           },

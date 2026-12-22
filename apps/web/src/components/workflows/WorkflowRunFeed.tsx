@@ -905,6 +905,7 @@ function TimelineRow({
           <span className="flex max-w-[60%] min-w-0 shrink-0 items-baseline gap-1.5">
             {lead === undefined ? null : <span className="self-center">{lead}</span>}
             <span
+              dir="auto"
               className={cn(
                 "min-w-0 truncate",
                 live || selected || current
@@ -917,6 +918,7 @@ function TimelineRow({
           </span>
           {note || aside ? (
             <span
+              dir="auto"
               className={cn(
                 "min-w-0 truncate text-meta",
                 asideTone === "failed" ? "text-destructive" : "text-muted-foreground",
@@ -928,6 +930,7 @@ function TimelineRow({
         </span>
         {verb ? (
           <span
+            dir="auto"
             className={cn("relative max-w-[40%] shrink-0 truncate text-meta", VERB_TONE[verbTone])}
           >
             {verb}
@@ -1507,7 +1510,7 @@ function CardHead({
         {mark === null || mark === undefined ? null : (
           <span className="grid h-6 shrink-0 place-items-center">{mark}</span>
         )}
-        <div className="min-w-0 flex-1 text-title leading-6 break-words">{name}</div>
+        <div dir="auto" className="min-w-0 flex-1 text-title leading-6 break-words">{name}</div>
         {action === undefined || action === null ? null : <div className="shrink-0">{action}</div>}
       </div>
       {sub === undefined || sub === null || sub === "" ? null : (
@@ -2036,7 +2039,7 @@ function DecisionLink({
       <span className={cn("text-meta", WORKFLOW_TONE_CLASS.input)}>
         <T context="the workflow run waits on a person">Needs you</T>
       </span>
-      <span className="min-w-0 flex-1 truncate text-body">{view.title}</span>
+      <span dir="auto" className="min-w-0 flex-1 truncate text-body">{view.title}</span>
       <span className="text-meta text-muted-foreground">
         <RelativeLabel value={question.askedAt} />
       </span>

@@ -94,7 +94,12 @@ function EmptyProjectFilePicker(props: { readonly escapeLabel: string }) {
       aria-label={gt`File picker`}
       escapeLabel={props.escapeLabel}
       footerActionLabel={gt`Open file`}
-      inputProps={{ ...FILE_PICKER_INPUT_PROPS, disabled: true, placeholder: gt`Search files…` }}
+      inputProps={{
+        ...FILE_PICKER_INPUT_PROPS,
+        disabled: true,
+        dir: "ltr",
+        placeholder: gt`Search files…`,
+      }}
       mode="none"
       testId="project-file-picker"
       value=""
@@ -192,7 +197,7 @@ function OpenProjectFilePicker(props: ProjectFilePickerProps & { target: ActiveP
           </span>
         ) : null
       }
-      inputProps={{ ...FILE_PICKER_INPUT_PROPS, placeholder: gt`Search files…` }}
+      inputProps={{ ...FILE_PICKER_INPUT_PROPS, dir: "ltr", placeholder: gt`Search files…` }}
       mode="none"
       items={items.map((item) => item.value)}
       onItemHighlighted={(value) => {

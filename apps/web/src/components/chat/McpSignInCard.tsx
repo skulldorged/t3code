@@ -107,7 +107,7 @@ export function McpSignInCard({
             {gt`Sign in to ${{ server: displayServer }}`}
           </span>
           {listed?.summary ? (
-            <span className="min-w-0 truncate text-meta text-muted-foreground">
+            <span dir="auto" className="min-w-0 truncate text-meta text-muted-foreground">
               {listed.summary}
             </span>
           ) : null}
