@@ -576,7 +576,7 @@ interface ProviderSettingsFormProps {
   readonly definition: SettingsFormDefinition;
   readonly value: unknown;
   readonly idPrefix: string;
-  readonly variant: "card" | "dialog" | "settings";
+  readonly variant?: "card" | "dialog" | "settings";
   readonly onChange: (nextConfig: Record<string, unknown> | undefined) => void;
   /** Config keys an administrator's policy pins, shown inert with the reason. */
   readonly managed?: { readonly keys: ReadonlySet<string>; readonly reason: string } | undefined;
@@ -997,7 +997,7 @@ export function ProviderSettingsForm({
   definition,
   value,
   idPrefix,
-  variant,
+  variant = "settings",
   onChange,
   managed,
   environmentId,

@@ -16,6 +16,7 @@ import { isContextMenuOpen } from "../../contextMenuFallback";
 import { createCanvas, readImageColorSpace } from "../../lib/imageCanvas";
 import { encodeCanvas } from "../../lib/imageCompression";
 import { isElementOfAnyWindow, useOwnerWindow } from "../../lib/ownerWindow";
+import { surfaceShortcutKey } from "~/lib/surfaceShortcutKey";
 import { cn, isMacPlatform } from "~/lib/utils";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -396,7 +397,6 @@ export function ImageAnnotationOverlay({
     const isMac = isMacPlatform(navigator.platform);
     const mod = isMac ? event.metaKey : event.ctrlKey;
     const otherMod = isMac ? event.ctrlKey : event.metaKey;
-    const key = event.key.toLowerCase();
     if (mod && !otherMod && !event.altKey && !event.shiftKey && resolveEventKeys(event).has("z")) {
       event.preventDefault();
       undo();
@@ -409,7 +409,8 @@ export function ImageAnnotationOverlay({
       void done();
       return;
     }
-    if (Object.hasOwn(TOOL_SHORTCUTS, key))
+    const key = surfaceShortcutKey(event);
+    if (key !== null && Object.hasOwn(TOOL_SHORTCUTS, key))
       selectTool(TOOL_SHORTCUTS[key as keyof typeof TOOL_SHORTCUTS]);
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- listens for drawing keys anywhere in the preview and moves focus to Done once the toolbar slot shows it, so Enter saves

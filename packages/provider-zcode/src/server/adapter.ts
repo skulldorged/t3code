@@ -75,7 +75,7 @@ export interface ZCodeAdapterV2Options {
   ) => Effect.Effect<
     AcpSessionRuntime.AcpSessionRuntime["Service"],
     EffectAcpErrors.AcpError,
-    SecureRandom.SecureRandom | Scope.Scope
+    Scope.Scope
   >;
   readonly assertComplete?: Effect.Effect<void, EffectAcpErrors.AcpError>;
 }
@@ -90,7 +90,7 @@ function makeZCodeAcpAdapterFlavor(
     driver: ZCODE_PROVIDER,
     runtimeHarness: "ZCode",
     capabilities: ZCodeProviderCapabilitiesV2,
-    supportsCompaction: true,
+    compactViaAdvertisedCommand: true,
     normalizeSessionUpdate: normalizeZCodeSessionUpdate,
     makeRuntime:
       options.makeRuntime ??

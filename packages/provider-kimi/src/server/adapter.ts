@@ -103,7 +103,7 @@ const withKimiTurnChecks = Effect.fn("withKimiTurnChecks")(function* (input: {
   ) => Effect.Effect<
     AcpSessionRuntime.AcpSessionRuntime["Service"],
     EffectAcpErrors.AcpError,
-    SecureRandom.SecureRandom | Scope.Scope
+    Scope.Scope
   >;
   readonly readUsageLimits: Effect.Effect<ServerProviderUsageLimits>;
   readonly liveState: KimiLiveState | undefined;
@@ -154,7 +154,7 @@ function makeKimiAcpAdapterFlavor(
     driver: KIMI_PROVIDER,
     runtimeHarness: "Kimi Code",
     capabilities: KimiProviderCapabilitiesV2,
-    supportsCompaction: true,
+    compactViaAdvertisedCommand: true,
     makeRuntime: ({
       runtimePolicy: _runtimePolicy,
       processEnvironment,

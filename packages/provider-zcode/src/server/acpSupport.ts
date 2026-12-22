@@ -6,7 +6,6 @@ import {
   ZCODE_DEFAULT_MODEL,
 } from "@t3tools/contracts";
 import { makeProviderFailure } from "@t3tools/provider-core/server/failure";
-import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -144,7 +143,7 @@ export const makeZCodeAcpRuntime = (
 ): Effect.Effect<
   AcpSessionRuntime.AcpSessionRuntime["Service"],
   EffectAcpErrors.AcpError,
-  SecureRandom.SecureRandom | Scope.Scope
+  Scope.Scope
 > =>
   Effect.gen(function* () {
     const { zcodeSettings, environment, runtimeMode, childProcessSpawner, ...options } = input;

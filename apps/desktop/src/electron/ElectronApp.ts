@@ -43,7 +43,6 @@ export class ElectronApp extends Context.Service<
   ElectronApp,
   {
     readonly metadata: Effect.Effect<ElectronAppMetadata, ElectronAppMetadataReadError>;
-    readonly name: Effect.Effect<string>;
     /** Packaged builds ship only en-US; app.getLocale() and Intl defaults do not reflect the OS locale. */
     readonly systemLocale: Effect.Effect<string>;
     readonly preferredSystemLanguages: Effect.Effect<ReadonlyArray<string>>;
@@ -64,12 +63,6 @@ export class ElectronApp extends Context.Service<
     ) => Effect.Effect<void>;
     readonly setAppUserModelId: (id: string) => Effect.Effect<void>;
     readonly getAppMetrics: Effect.Effect<ReadonlyArray<Electron.ProcessMetric>>;
-    readonly setAsDefaultProtocolClient: (
-      protocol: string,
-      path?: string,
-      args?: readonly string[],
-    ) => Effect.Effect<boolean>;
-    readonly setDesktopName: (desktopName: string) => Effect.Effect<void>;
     // Null restores the bundle's own icon.
     readonly setDockIcon: (iconPath: string | null) => Effect.Effect<void>;
     readonly setWindowIcons: (iconPath: string) => Effect.Effect<void>;
@@ -142,7 +135,6 @@ export const make = ElectronApp.of({
       runningUnderArm64Translation: Electron.app.runningUnderARM64Translation === true,
     };
   }),
-  name: Effect.sync(() => Electron.app.name),
   systemLocale: Effect.gen(function* () {
     const platform = yield* HostProcess.Platform;
     let identifier = Electron.app.getSystemLocale();
@@ -207,24 +199,6 @@ export const make = ElectronApp.of({
     });
   }),
   getAppMetrics: Effect.sync(() => Electron.app.getAppMetrics()),
-  setAsDefaultProtocolClient: Effect.fn("ElectronApp.setAsDefaultProtocolClient")(
-    function (protocol, path, args) {
-      return Effect.sync(() => {
-        if (path === undefined) {
-          return Electron.app.setAsDefaultProtocolClient(protocol);
-        }
-        return Electron.app.setAsDefaultProtocolClient(protocol, path, [...(args ?? [])]);
-      });
-    },
-  ),
-  setDesktopName: Effect.fn("ElectronApp.setDesktopName")(function (desktopName) {
-    return Effect.sync(() => {
-      const linuxApp = Electron.app as Electron.App & {
-        setDesktopName?: (desktopName: string) => void;
-      };
-      linuxApp.setDesktopName?.(desktopName);
-    });
-  }),
   setDockIcon: Effect.fn("ElectronApp.setDockIcon")(function (iconPath) {
     return Effect.sync(() => {
       // Electron's types omit null, which its Dock binding accepts as a reset.

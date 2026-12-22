@@ -8,6 +8,7 @@ import { layoutRoutePage } from "../layout/pageNavigation";
 import { isWorkspaceTabPageKind } from "../layout/pageRoutes";
 import { useRightPanelStore } from "../rightPanelStore";
 import { threadPopoutWindow } from "../threadPopoutStore";
+import { isShadowRootOfAnyWindow } from "./ownerWindow";
 
 const AREA_SELECTOR = "[data-workspace-area]";
 const PANE_SELECTOR = "[data-layout-tab-id]";
@@ -44,7 +45,7 @@ function workspaceArea(element: Element): HTMLElement | null {
   const area = element.closest<HTMLElement>(AREA_SELECTOR);
   if (area) return area;
   const root = element.getRootNode();
-  return root instanceof ShadowRoot ? workspaceArea(root.host) : null;
+  return isShadowRootOfAnyWindow(root) ? workspaceArea(root.host) : null;
 }
 
 function workspaceAreaKey(area: HTMLElement) {
@@ -115,7 +116,7 @@ function isWorkspaceElementVisible(element: HTMLElement): boolean {
   }
   const root = element.getRootNode();
   if (
-    root instanceof ShadowRoot &&
+    isShadowRootOfAnyWindow(root) &&
     root.host instanceof HTMLElement &&
     !isWorkspaceElementVisible(root.host)
   )
@@ -351,7 +352,7 @@ export function createWorkspaceFocusController(doc: Document) {
       if (!target) continue;
       target.focus({ preventScroll: true });
       const root = target.getRootNode();
-      const active = root instanceof ShadowRoot ? root.activeElement : doc.activeElement;
+      const active = isShadowRootOfAnyWindow(root) ? root.activeElement : doc.activeElement;
       if (active === target || (active && target.contains(active))) {
         claimWorkspacePane(area);
         if (target !== area && !isConversation && !keepScroll) revealInScrollers(target);
@@ -688,7 +689,11 @@ export function createWorkspaceFocusController(doc: Document) {
   };
   const onUserInput = () => {
     cancelBusyRecovery();
-    if (cancelOnInput) cancelRequest();
+    if (!cancelOnInput) return;
+    const recovery = deferredRecovery;
+    cancelRequest();
+    // The key or click may move focus itself, and recovery must not get ahead of it.
+    if (recovery) requestAnimationFrame(recovery);
   };
   const onPointerDown = () => {
     unmarkKeyboardArea();
