@@ -1,4 +1,4 @@
-import type { WorthKnowingTag } from "@t3tools/contracts";
+import type { WorthKnowingTag } from "@t3tools/contracts/worthKnowing";
 
 /**
  * The thread's conversation, then a calibrated Worth knowing prompt tuned to

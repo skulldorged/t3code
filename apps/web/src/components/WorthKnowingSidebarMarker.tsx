@@ -1,4 +1,5 @@
-import type { EnvironmentId, ThreadId, WorthKnowingThreadSummary } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { WorthKnowingThreadSummary } from "@t3tools/contracts/worthKnowing";
 import { LightbulbIcon } from "lucide-react";
 
 import { useEnvironmentQuery } from "~/state/query";

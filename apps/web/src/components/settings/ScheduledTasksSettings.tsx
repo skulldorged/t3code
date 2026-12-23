@@ -5,7 +5,7 @@ import { connectionStatusTitle } from "@t3tools/client-runtime/connection";
 import { isServerConfigPending } from "@t3tools/client-runtime/state/shared-settings";
 import { scheduledTaskDestinationRows } from "@t3tools/client-runtime/scheduled-task-destination";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import {
   AlarmClockIcon,
   ArrowRightIcon,
@@ -25,18 +25,33 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import {
+  type EnvironmentId,
+  type ProjectId,
+  type ScheduledTaskId,
+  type ThreadId,
+  trimAsciiWhitespace,
+} from "@t3tools/contracts/baseSchemas";
+import { clampManagedRuntimeMode } from "@t3tools/contracts/managedPolicy";
 import type {
-  EnvironmentId,
   OrchestrationV2ThreadLaunchWorkspaceStrategy,
-  ProjectId,
-  ScheduledTask,
-  ScheduledTaskId,
-  ScheduledTaskThreadMode,
-  ScheduledTaskSendMode,
-  ScheduledTaskUpsertInput,
-  ScheduledTaskWebhookDeliverySummary,
-  ThreadId,
-} from "@t3tools/contracts";
+  OrchestrationV2ThreadReference,
+} from "@t3tools/contracts/orchestrationV2";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import {
+  type ScheduledTask,
+  type ScheduledTaskThreadMode,
+  type ScheduledTaskSendMode,
+  type ScheduledTaskUpsertInput,
+  type ScheduledTaskWebhookDeliverySummary,
+  MAX_WEBHOOK_DELIVERY_AGE_MINUTES,
+  MAX_WEBHOOK_FILTERS,
+  MIN_SCHEDULED_TASK_INTERVAL_MS,
+  reportedScheduledRunStatus,
+  scheduledTaskThreadMode,
+} from "@t3tools/contracts/scheduledTask";
+import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import {
   DEFAULT_WEBHOOK_PROMPT,
   emptyWebhookFilterDraft,
@@ -62,16 +77,6 @@ import {
   SCHEDULED_TASK_SEND_MODES,
 } from "@t3tools/client-runtime/scheduled-task-send-mode";
 import {
-  MAX_WEBHOOK_DELIVERY_AGE_MINUTES,
-  MAX_WEBHOOK_FILTERS,
-  MIN_SCHEDULED_TASK_INTERVAL_MS,
-  ProviderInstanceId,
-  reportedScheduledRunStatus,
-  resolveEnvironmentMachineKind,
-  scheduledTaskThreadMode,
-  trimAsciiWhitespace,
-} from "@t3tools/contracts";
-import {
   isAtomCommandInterrupted,
   atomCommandFailureMessage,
   squashAtomCommandFailure,
@@ -88,7 +93,6 @@ import {
   part,
   type Msg,
 } from "gt-react";
-
 import { useClientSettings, useEnvironmentSettings } from "../../hooks/useSettings";
 import { getCustomModelOptionsByInstance, selectsPlanAgent } from "../../modelSelection";
 import { providerInstanceEntriesFor } from "../../providerInstances";
@@ -123,13 +127,7 @@ import { threadFamilies } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { WorktreeBaseBranchPicker } from "../WorktreeBaseBranchPicker";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
-import { StatusDot } from "../ui/status-dot";
 import { PageEmptyState, PageEmptyTile, PageEmptyTiles } from "../PageEmptyState";
-import {
-  AuthOrchestrationOperateScope,
-  clampManagedRuntimeMode,
-  type OrchestrationV2ThreadReference,
-} from "@t3tools/contracts";
 import { resolvePastedPath } from "@t3tools/shared/path";
 import { markdownProseDirection, textDirection } from "~/textDirection";
 import { useManagedPolicy } from "~/state/managedPolicy";
@@ -182,22 +180,23 @@ import {
   DialogTitle,
 } from "../ui/dialog";
 import { Input } from "../ui/input";
-import { Kbd } from "../ui/kbd";
-import { isMacPlatform } from "../../lib/utils";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
 import { Textarea } from "../ui/textarea";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import {
+  SettingsPageContainer,
+  SettingsRow,
+  SettingsSection,
   SettingsEmptyState,
   SettingsEmptyTile,
   SettingsEmptyTiles,
   SettingsLoadingRows,
-  SettingsPageContainer,
-  SettingsRow,
-  SettingsSection,
 } from "./settingsLayout";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { StatusDot } from "../ui/status-dot";
+import { Kbd } from "../ui/kbd";
+import { isMacPlatform } from "../../lib/utils";
 
 const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
 

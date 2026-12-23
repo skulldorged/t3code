@@ -1,6 +1,7 @@
 import { Badge } from "~/components/ui/badge";
 import { Spinner } from "~/components/ui/spinner";
-import { AuthFilesystemReadScope, type ProjectContentMatch } from "@t3tools/contracts";
+import { AuthFilesystemReadScope } from "@t3tools/contracts/auth";
+import type { ProjectContentMatch } from "@t3tools/contracts/project";
 
 import { T, useGT, useMessages, plural, part } from "gt-react";
 import { CaseSensitiveIcon, RegexIcon, WholeWordIcon } from "lucide-react";

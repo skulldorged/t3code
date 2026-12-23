@@ -1,13 +1,9 @@
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { resolveTerminalActivityStatus } from "@t3tools/client-runtime/state/terminal";
-import {
-  type ContextMenuItem,
-  type ContextMenuSource,
-  type KeybindingCommand,
-  type ResolvedKeybindingsConfig,
-  type ScopedThreadRef,
-  ThreadId,
-} from "@t3tools/contracts";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ContextMenuItem, ContextMenuSource } from "@t3tools/contracts/ipc";
+import type { KeybindingCommand, ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
 import { contextMenuSourceOf } from "../contextMenuSource";
 import { formatFilePathForClipboard } from "@t3tools/client-runtime/media-actions";
 import { projectScriptCwd } from "@t3tools/shared/projectScripts";

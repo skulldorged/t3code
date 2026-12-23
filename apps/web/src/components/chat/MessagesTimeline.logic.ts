@@ -1,17 +1,16 @@
 import * as DateTime from "effect/DateTime";
 import { type M, mSource, msg, plural, part } from "gt-react";
 import {
-  isThinReply,
   selectRetainedTurnFoldAssistantIds,
   turnItemFoldReplyEntry,
   type TurnFoldReplyEntry,
+  isThinReply,
 } from "@t3tools/client-runtime/turn-fold-replies";
 import {
   worktreeSetupAgentStarted,
   worktreeSetupSettledTurn,
 } from "@t3tools/client-runtime/worktree-setup";
 import { resolveUserMessagePresentation } from "@t3tools/client-runtime/user-message";
-import { changedFileTotals } from "@t3tools/client-runtime/state/thread-repositories";
 import {
   isLiveSubagentTurnItem,
   countLiveSubagentTurnItems,
@@ -32,11 +31,9 @@ import {
 } from "@t3tools/client-runtime/work-log/command-label";
 import {
   commandlessCommandLabel,
-  formatSystemNoticeDisplayText,
   workEntryCommandDescription,
   genericCommandStatusLabel,
   isCommandCompletion,
-  isDuplicateFailureMessage,
   liveActivityToolStatus,
   normalizeCompactToolLabel,
   resolveWorkEntryToolPresentation,
@@ -53,6 +50,8 @@ import {
   liveThoughtLine,
   workEntryHiddenByToolCallVisibility,
   workEntryIsFoldableTrailingActivity,
+  formatSystemNoticeDisplayText,
+  isDuplicateFailureMessage,
 } from "@t3tools/client-runtime/work-log/presentation";
 import {
   deriveRevertTurnCountByUserMessageId,
@@ -68,28 +67,30 @@ import {
 } from "../../session-logic";
 import { type ChatMessage, type ProposedPlan, type TurnDiffSummary } from "../../types";
 import {
+  type MessageId,
+  type RunAttemptId,
+  type RuntimeRequestId,
+  type ThreadId,
+  type TurnItemId,
+  RunId,
+  type ScheduledTaskId,
+} from "@t3tools/contracts/baseSchemas";
+import {
   idleCompactionOf,
   isCompactionCommandMessage,
   isOrchestrationV2WorkActive,
-  type MessageId,
   type OrchestrationV2IdleCompaction,
-  type OrchestrationV2Notification,
   type OrchestrationV2ThreadReference,
-  type WorktreeSetupSnapshot,
   type OrchestrationV2ProjectedTurnItem,
+  type OrchestrationV2Notification,
   type OrchestrationV2TurnItem,
-  type RunAttemptId,
-  type RuntimeRequestId,
-  RunId,
-  type ScheduledTaskId,
-  type ThreadId,
-  type TurnItemId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import type { WorktreeSetupSnapshot } from "@t3tools/contracts/worktreeSetup";
 import type { ThreadRunSummary } from "@t3tools/client-runtime/state/shell";
 import type { ThreadHistoryGapSeam } from "@t3tools/client-runtime/state/threads";
 import type { ToolCallVisibility } from "@t3tools/contracts/settings";
 import { resolveT3McpToolDefinition } from "@t3tools/shared/t3McpToolPresentation";
-import { commandRunsTests, compactDynamicToolOutput } from "@t3tools/shared/toolOutput";
+import { compactDynamicToolOutput, commandRunsTests } from "@t3tools/shared/toolOutput";
 import { htmlRenderReferencesEqual, type HtmlRenderReference } from "@t3tools/shared/htmlRender";
 import { mcpAppReferencesEqual, type McpAppReference } from "@t3tools/shared/mcpApp";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
@@ -102,6 +103,7 @@ import {
   formatSearchToolLabel,
 } from "@t3tools/shared/toolActivityCopy";
 import { isHostPath } from "@t3tools/shared/path";
+import { changedFileTotals } from "@t3tools/client-runtime/state/thread-repositories";
 import { formatTokens } from "@t3tools/shared/usageFormat";
 import { formatWorkingDuration } from "./TimelineWorkGroupRows.logic";
 import {

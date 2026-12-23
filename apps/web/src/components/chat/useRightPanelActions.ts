@@ -3,7 +3,7 @@ import { useOwnerWindow } from "../../lib/ownerWindow";
 import { useMessages, msg } from "gt-react";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import type { ToolCallDiffTarget } from "../../diffPanelStore";
-import { AuthTerminalOperateScope } from "@t3tools/contracts";
+import { AuthTerminalOperateScope } from "@t3tools/contracts/auth";
 import { useEnvironmentScope } from "../../state/session";
 import { useEffect } from "react";
 import { useLayoutPane, useLayoutPaneOwnsThreadRef } from "../../layout/layoutPaneContext";
@@ -19,12 +19,10 @@ import type { useChatTerminalActions } from "./useChatTerminalActions";
 import { isPreviewSupportedInRuntime, readThreadPreviewState } from "../../previewStateStore";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { useStableCallback } from "../../hooks/useStableCallback";
-import {
-  type DeviceServiceState,
-  type ScopedThreadRef,
-  type PreviewSessionSnapshot,
-  type ServerSettings,
-} from "@t3tools/contracts";
+import type { DeviceServiceState } from "@t3tools/contracts/device";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
+import type { ServerSettings } from "@t3tools/contracts/settings";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import {
   isAtomCommandInterrupted,

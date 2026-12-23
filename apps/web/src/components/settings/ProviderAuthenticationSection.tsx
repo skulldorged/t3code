@@ -6,14 +6,14 @@ import {
   squashAtomCommandFailure,
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type {
-  EnvironmentId,
   ProviderAuthInteraction,
   ProviderAuthRespondInput,
   ProviderAuthResponse,
-  ProviderInstanceId,
-  ServerProvider,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerSetup";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { CheckIcon, CopyIcon, ExternalLinkIcon } from "lucide-react";
 import { lazy, Suspense, useId, useRef, useState } from "react";

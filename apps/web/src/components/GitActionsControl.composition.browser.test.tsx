@@ -1,6 +1,7 @@
 import "../index.css";
 import { RegistryProvider } from "@effect/atom-react";
-import { EnvironmentId, ThreadId, type VcsStatusResult } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { VcsStatusResult } from "@t3tools/contracts/git";
 import { AsyncResult } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";

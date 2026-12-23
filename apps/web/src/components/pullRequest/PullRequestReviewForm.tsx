@@ -3,7 +3,8 @@ import { useAtomCommand } from "~/state/use-atom-command";
  * with whatever line comments the review is holding. The verdict is picked by the composer's
  * segmented control; the popover around it belongs to PullRequestComposer.
  */
-import type { EnvironmentId, PullRequestRef, PullRequestReviewVerdict } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { PullRequestRef, PullRequestReviewVerdict } from "@t3tools/contracts/pullRequest";
 import { getMessages, msg, useGT, plural, part, type Msg } from "gt-react";
 import { MessageSquareIcon, XIcon } from "lucide-react";
 import { useEffect, type RefObject } from "react";

@@ -8,18 +8,18 @@ import { useAtomValue } from "@effect/atom-react";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { workflowRunsAboutPullRequest } from "@t3tools/client-runtime/workflows";
 import { useAtomCommand } from "~/state/use-atom-command";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import {
-  type EnvironmentId,
   type PullRequestActor,
   type PullRequestComment,
   type PullRequestDetailView,
   type PullRequestRef,
   type PullRequestConversationThread,
   type PullRequestReviewThread,
-  type ScopedThreadRef,
   pullRequestConversationThreads,
   type PullRequestThreadCommentsResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/pullRequest";
 import {
   ArrowDownUpIcon,
   ChevronRightIcon,

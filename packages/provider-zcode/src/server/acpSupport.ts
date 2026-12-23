@@ -1,10 +1,7 @@
 import type * as EffectAcpSchema from "effect-acp/compat";
-import {
-  type OrchestrationV2ProviderFailure,
-  type ProviderApprovalOption,
-  type RuntimeMode,
-  ZCODE_DEFAULT_MODEL,
-} from "@t3tools/contracts";
+import { ZCODE_DEFAULT_MODEL } from "@t3tools/contracts/model";
+import type { OrchestrationV2ProviderFailure } from "@t3tools/contracts/orchestrationV2";
+import type { ProviderApprovalOption, RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import { makeProviderFailure } from "@t3tools/provider-core/server/failure";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

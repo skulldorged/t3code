@@ -5,7 +5,7 @@
  *
  * @module agentDesktop/control
  */
-import type { AgentDesktopStreamStatus } from "@t3tools/contracts";
+import type { AgentDesktopStreamStatus } from "@t3tools/contracts/agentDesktop";
 
 export interface AgentDesktopControl {
   /** Whether this viewer may take control at all. */

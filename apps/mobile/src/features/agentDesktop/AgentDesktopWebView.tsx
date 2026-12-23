@@ -4,7 +4,7 @@ import {
   agentDesktopControlLabel,
 } from "@t3tools/client-runtime/agent-desktop/control";
 import { withDeviceHubQuery } from "@t3tools/client-runtime/state/deviceHubAccess";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Crypto from "expo-crypto";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Platform, Pressable, View } from "react-native";

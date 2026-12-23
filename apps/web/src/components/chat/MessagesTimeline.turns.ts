@@ -1,5 +1,5 @@
 import { createSubagentWakeMatcher } from "@t3tools/client-runtime/state/subagentRuntime";
-import { RunId } from "@t3tools/contracts";
+import { RunId } from "@t3tools/contracts/baseSchemas";
 import { timelineEntryIsPersistentResourceCard, type TimelineEntry } from "../../session-logic";
 
 type MessageEntry = Extract<TimelineEntry, { kind: "message" }>;

@@ -1,11 +1,10 @@
 import type * as EffectAcpSchema from "effect-acp/compat";
-import {
-  KIMI_DEFAULT_MODEL,
-  type OrchestrationV2ProviderFailure,
-  type OrchestrationV2UserInputQuestion,
-  type ProviderUserInputAnswers,
-  type RuntimeMode,
-} from "@t3tools/contracts";
+import { KIMI_DEFAULT_MODEL } from "@t3tools/contracts/model";
+import type {
+  OrchestrationV2ProviderFailure,
+  OrchestrationV2UserInputQuestion,
+} from "@t3tools/contracts/orchestrationV2";
+import type { ProviderUserInputAnswers, RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import { makeProviderFailure } from "@t3tools/provider-core/server/failure";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

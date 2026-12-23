@@ -6,7 +6,7 @@ import * as path from "node:path";
 import { safeStorage, shell } from "electron";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import type { SelfHostedConnectSession } from "@t3tools/contracts";
+import type { SelfHostedConnectSession } from "@t3tools/contracts/ipc";
 import * as DesktopEnvironment from "../../app/DesktopEnvironment.ts";
 import * as IpcChannels from "../channels.ts";
 import { makeIpcMethod } from "../DesktopIpc.ts";

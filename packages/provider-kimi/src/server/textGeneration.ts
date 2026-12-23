@@ -6,7 +6,7 @@ import * as Schema from "effect/Schema";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import type * as EffectAcpErrors from "effect-acp/errors";
 
-import { TextGenerationError } from "@t3tools/contracts";
+import { TextGenerationError } from "@t3tools/contracts/git";
 import { getModelSelectionStringOptionValue } from "@t3tools/shared/model";
 import * as TextGenerationOperations from "@t3tools/provider-core/server/textGenerationOperations";
 

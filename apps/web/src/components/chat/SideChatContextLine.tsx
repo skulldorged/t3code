@@ -3,7 +3,7 @@ import { useGT } from "gt-react";
 import type { HandoffEndpoints } from "@t3tools/client-runtime/handoff";
 
 import { EMPTY_SERVER_PROVIDERS, serverEnvironment } from "../../state/server";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { InlineButton } from "../ui/button";
 import { getTriggerDisplayModelName } from "./providerIconUtils";
 

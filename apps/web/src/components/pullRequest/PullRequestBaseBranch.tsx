@@ -1,6 +1,6 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
-import { type PullRequestUpdateMethod } from "@t3tools/contracts";
+import type { PullRequestUpdateMethod } from "@t3tools/contracts/pullRequest";
 import { T, useGT, plural, part } from "gt-react";
 import { TriangleAlertIcon } from "lucide-react";
 import { useState } from "react";

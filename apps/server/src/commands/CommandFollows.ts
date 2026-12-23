@@ -10,11 +10,13 @@ import {
   CommandId,
   type EnvironmentId,
   MessageId,
-  OrchestratorMcpEnvironmentTarget,
-  OrchestratorMcpFailure,
   type RunId,
   ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import {
+  OrchestratorMcpEnvironmentTarget,
+  OrchestratorMcpFailure,
+} from "@t3tools/contracts/orchestratorMcp";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";

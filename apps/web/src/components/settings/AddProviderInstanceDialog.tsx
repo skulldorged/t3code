@@ -1,7 +1,5 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
-
 import { Radio as RadioPrimitive } from "@base-ui/react/radio";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import { useState } from "react";
@@ -13,41 +11,41 @@ import {
 } from "@t3tools/client-runtime/provider-instance-ids";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import type { ProviderClientDefinition } from "@t3tools/provider-core/client";
+import type { AcpRegistrySearchAgent } from "@t3tools/contracts/acpRegistry";
+import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { isManagedDriverAllowed } from "@t3tools/contracts/managedPolicy";
 import {
-  type AcpRegistrySearchAgent,
-  AuthProvidersManageScope,
   ProviderInstanceId,
   ProviderDriverKind,
-  type EnvironmentId,
   type ProviderInstanceConfig,
   type ProviderInstanceEnvironmentVariable,
-  isManagedDriverAllowed,
-} from "@t3tools/contracts";
-
+} from "@t3tools/contracts/providerInstance";
 import {
   useEnvironmentSettings,
   usePersistEnvironmentProviderInstanceMutation,
 } from "../../hooks/useSettings";
-
 import { cn } from "../../lib/utils";
 import { normalizeProviderAccentColor } from "../../providerInstances";
-import { managedInstanceLocks, useManagedPolicy } from "../../state/managedPolicy";
+import { managedInstanceLocks } from "@t3tools/client-runtime/provider-instance-settings";
+import { useManagedPolicy } from "../../state/managedPolicy";
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
-import { Badge } from "../ui/badge";
 import { Button, InlineButton } from "../ui/button";
-import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
 import { Dialog } from "../ui/dialog";
+import { Badge } from "../ui/badge";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
 import { Input } from "../ui/input";
 import { RadioGroup } from "../ui/radio-group";
-import { Text } from "../ui/text";
 import { toastManager } from "../ui/toast";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+import { providerClients } from "./providerDriverMeta";
+import { ProviderAccentColorPicker } from "./ProviderAccentColorPicker";
+import { SettingsGroup } from "./SettingsGroup";
+import { SettingsRow } from "./settingsLayout";
+import { deriveProviderSettingsFields } from "@t3tools/client-runtime/provider-settings-form";
+import { ProviderSettingsForm } from "./ProviderSettingsForm";
 import { WizardPanel, WizardPopup, WizardHeader, WizardFooter } from "../ui/wizard";
-import { resolveOfficialAcpRegistryIconUrl } from "./AcpRegistryIcon";
-import { AcpRegistrySearchStep, useAcpRegistrySearch } from "./AcpRegistrySearchStep";
 import {
   ADD_PROVIDER_WIZARD_STEPS,
-  ANTIGRAVITY_WIZARD_STEPS,
   ACP_REGISTRY_WIZARD_STEPS,
   LOCAL_ACP_WIZARD_STEPS,
   resolveAcpRegistryWizardNavigation,
@@ -55,22 +53,22 @@ import {
   updateProviderIdentityDraft,
   type ProviderIdentityDraft,
   type WizardNavigation,
+  ANTIGRAVITY_WIZARD_STEPS,
 } from "./AddProviderInstanceDialog.logic";
 import { AddProviderInstanceWizardSteps } from "./AddProviderInstanceWizardSteps";
+import { AcpRegistrySearchStep, useAcpRegistrySearch } from "./AcpRegistrySearchStep";
+import { ProviderWizardAuthenticationStep } from "./ProviderWizardAuthenticationStep";
+import { resolveOfficialAcpRegistryIconUrl } from "./AcpRegistryIcon";
 import { AddManagedCodexAccountDialog } from "./CodexSetupSection";
 import { MultipleAccountsNote } from "./MultipleAccountsNote";
-import { ProviderAccentColorPicker } from "./ProviderAccentColorPicker";
-import { providerClients } from "./providerDriverMeta";
 import { ProviderEnvironmentSection } from "./ProviderInstanceCard";
-import { ProviderSettingsForm, deriveProviderSettingsFields } from "./ProviderSettingsForm";
+import { useSecretSources } from "./SecretSourceInput";
+import { Text } from "../ui/text";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import {
   ProviderWizardAntigravitySetupStep,
   readAntigravityAuthMethod,
 } from "./ProviderSetupSection";
-import { ProviderWizardAuthenticationStep } from "./ProviderWizardAuthenticationStep";
-import { useSecretSources } from "./SecretSourceInput";
-import { SettingsGroup } from "./SettingsGroup";
-import { SettingsRow } from "./settingsLayout";
 
 const INSTANCE_ID_PATTERN = /^[a-zA-Z][a-zA-Z0-9_-]*$/;
 const DEFAULT_DRIVER_KIND = ProviderDriverKind.make("codex");

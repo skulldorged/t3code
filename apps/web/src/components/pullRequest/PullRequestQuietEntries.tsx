@@ -1,5 +1,6 @@
 import { markdownProseDirection } from "~/textDirection";
-import type { PullRequestActor, ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { PullRequestActor } from "@t3tools/contracts/pullRequest";
 import { T, useGT, useMessages, plural, part } from "gt-react";
 import {
   ChevronDownIcon,

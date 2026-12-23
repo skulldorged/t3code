@@ -1,6 +1,7 @@
 import { pullRequestAnchorMatchesUrl } from "@t3tools/shared/pullRequestAnchor";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type {
-  EnvironmentId,
   PullRequestActor,
   PullRequestDiffSide,
   PullRequestRef,
@@ -8,8 +9,7 @@ import type {
   PullRequestReviewThread,
   PullRequestThreadCommentsResult,
   PullRequestThreadComment,
-  ScopedThreadRef,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/pullRequest";
 import {
   CheckIcon,
   FileCodeIcon,

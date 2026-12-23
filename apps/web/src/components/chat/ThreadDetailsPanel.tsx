@@ -1,15 +1,9 @@
-import type {
-  EditorId,
-  EnvironmentId,
-  ProjectId,
-  ProjectScript,
-  ResolvedKeybindingsConfig,
-  ThreadId,
-} from "@t3tools/contracts";
-
+import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { EditorId } from "@t3tools/contracts/editor";
+import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
+import type { ProjectScript } from "@t3tools/contracts/project";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
-
 import type { ComposerThreadTarget, DraftId } from "../../composerDraftStore";
 import { useT3ProjectFileState } from "../../hooks/useT3ProjectFileScripts";
 import { type EnvMode, type EnvironmentOption } from "../BranchToolbar.logic";
@@ -18,20 +12,13 @@ import GitActionsControl from "../GitActionsControl";
 import ProjectScriptsControl, { type ProjectScriptActionResult } from "../ProjectScriptsControl";
 import { T } from "gt-react";
 import {
-  useImperativeHandle,
-  useRef,
   useState,
   type ComponentProps,
   type ReactNode,
+  useImperativeHandle,
+  useRef,
   type Ref,
 } from "react";
-import { flushSync } from "react-dom";
-import {
-  selectActiveRightPanelSurface,
-  selectThreadPanelOpen,
-  useRightPanelStore,
-} from "../../rightPanelStore";
-import { requestWorkspaceFocus } from "../../lib/workspaceFocus";
 import { ThreadDetailsCard } from "./ThreadDetailsCard";
 import { OpenInPicker } from "./OpenInPicker";
 import { ThreadDetailsMachineLoad } from "./ThreadDetailsMachineLoad";
@@ -54,7 +41,7 @@ import {
 } from "./threadDetailsItems";
 import { ThreadDetailsBlocks } from "./ThreadDetailsBlocks";
 import { useAtomValue } from "@effect/atom-react";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { useClientSettings } from "../../hooks/useSettings";
 import { useProject } from "../../state/entities";
 import { serverEnvironment } from "../../state/server";
@@ -65,7 +52,14 @@ import { ThreadDetailsThreadPrRows } from "./ThreadDetailsPrRows";
 import { shortcutLabelForCommand } from "../../keybindings";
 import { SlidersHorizontalIcon } from "lucide-react";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
-import { Menu, MenuItemLabel, MenuPopup } from "../ui/menu";
+import { Menu, MenuPopup, MenuItemLabel } from "../ui/menu";
+import { flushSync } from "react-dom";
+import {
+  selectActiveRightPanelSurface,
+  selectThreadPanelOpen,
+  useRightPanelStore,
+} from "../../rightPanelStore";
+import { requestWorkspaceFocus } from "../../lib/workspaceFocus";
 
 export interface ThreadDetailsPanelHandle {
   openBranch: (presentation: "inline" | "popover") => void;

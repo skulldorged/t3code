@@ -13,12 +13,9 @@ import {
   type WakePullRequest,
 } from "@t3tools/client-runtime/work-log/wake";
 import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
-import type {
-  EnvironmentId,
-  OrchestrationV2TurnItem,
-  ScopedThreadRef,
-  ThreadId,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 import { T, useGT, useMessages } from "gt-react";
 import { BellIcon } from "lucide-react";
 import { Fragment, use, useState, type KeyboardEvent } from "react";

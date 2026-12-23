@@ -1,5 +1,5 @@
 import { resolveThreadRequest } from "@t3tools/client-runtime/state/thread-status";
-import type { ThreadId } from "@t3tools/contracts";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { msg } from "gt-i18n";
 import { Text, View } from "nitro-ui-renderer";
 

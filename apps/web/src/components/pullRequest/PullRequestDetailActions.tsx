@@ -8,13 +8,13 @@ import {
   usePendingReviewComments,
   usePullRequestReviewStore,
 } from "./pullRequestReviewStore";
-import {
-  type EnvironmentId,
-  type PullRequestRef,
-  type PullRequestAction,
-  type PullRequestMergeMethod,
-  type PullRequestUpdateMethod,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type {
+  PullRequestRef,
+  PullRequestAction,
+  PullRequestMergeMethod,
+  PullRequestUpdateMethod,
+} from "@t3tools/contracts/pullRequest";
 import {
   CheckIcon,
   MessageSquareIcon,

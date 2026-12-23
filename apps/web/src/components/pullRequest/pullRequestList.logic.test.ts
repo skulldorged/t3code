@@ -1,12 +1,11 @@
-import { EnvironmentId, ProjectId, SourceControlProviderKind } from "@t3tools/contracts";
+import type { PullRequestAction, PullRequestListEntry } from "@t3tools/contracts/pullRequest";
+import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
 import {
   comparePullRequestsByRecency,
   mergePullRequestLists,
   type EnvironmentPullRequestEntry,
 } from "@t3tools/client-runtime/pull-request-list-merge";
-import type { PullRequestAction, PullRequestListEntry } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
-
 import {
   pullRequestHostActions,
   pullRequestQuickActions,
@@ -24,14 +23,15 @@ import {
   pullRequestAuthorChoices,
   rankPullRequestMatches,
   rankPullRequestsByMergeReadiness,
-  displayPullRequestGroups,
-  settlePullRequestSortStats,
   applyPullRequestOverrides,
   settlePullRequestOverrides,
   isPullRequestSearchShortcut,
+  displayPullRequestGroups,
+  settlePullRequestSortStats,
 } from "./pullRequestList.logic";
 import { pullRequestSurfaceId } from "~/rightPanelStore";
 import { pullRequestGroups } from "./pullRequestListGroups.logic";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   readPullRequestListPreferences,
   writePullRequestListPreferences,

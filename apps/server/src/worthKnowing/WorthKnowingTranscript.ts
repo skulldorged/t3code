@@ -5,7 +5,8 @@
  *
  * @module worthKnowing/WorthKnowingTranscript
  */
-import type { OrchestrationV2TurnItem, ThreadId } from "@t3tools/contracts";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 import * as Effect from "effect/Effect";
 
 import { turnItemText } from "../mcp/OrchestratorMcpService.ts";

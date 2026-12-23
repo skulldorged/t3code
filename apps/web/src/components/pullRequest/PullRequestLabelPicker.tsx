@@ -3,7 +3,8 @@ import { useAtomCommand } from "~/state/use-atom-command";
  * Putting labels on, and taking them off, from the row that says which it already wears. Presses
  * only tick the boxes; the changes are sent together when the menu closes.
  */
-import type { EnvironmentId, PullRequestLabelCandidate, PullRequestRef } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { PullRequestLabelCandidate, PullRequestRef } from "@t3tools/contracts/pullRequest";
 import { TagIcon } from "lucide-react";
 import { msg, T, useGT, useMessages, plural, part } from "gt-react";
 import { useState } from "react";

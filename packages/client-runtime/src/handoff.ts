@@ -1,15 +1,14 @@
+import type { RunId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderOptionDescriptor } from "@t3tools/contracts/model";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import {
   isCompactionCommandMessage,
-  type ModelSelection,
   type OrchestrationV2ModelSwitch,
   type OrchestrationV2Run,
   type OrchestrationV2TurnItem,
-  type ProviderInstanceId,
-  type ProviderOptionDescriptor,
-  type RunId,
-  type ServerProvider,
-  type ServerProviderModel,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProvider, ServerProviderModel } from "@t3tools/contracts/server";
 import {
   DEFAULT_VARIANT_CHOICE_ID,
   formatModelSlugName,

@@ -1,6 +1,6 @@
 import type { AnyRouter } from "@tanstack/react-router";
 import { parseScopedThreadKey, scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { dismissContextMenu } from "../contextMenuFallback";
 import { findLayoutTab, selectFocusedTab } from "../layout/layoutModel";
 import { selectIntendedLayout, useLayoutStore } from "../layout/layoutStore";

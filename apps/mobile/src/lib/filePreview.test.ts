@@ -10,7 +10,7 @@ import {
 } from "../features/threads/ThreadMarkdownVideo";
 import { AudioFilePreview } from "../features/files/AudioFilePreview";
 import { MediaVideoPlayer } from "../components/MediaVideoPlayer";
-import { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { resolveMobileSurfaceStyleTokens } from "@t3tools/shared/mobileSurfaceStyle";
 import { DEFAULT_MOBILE_THEME_ID, getMobileThemeVariables } from "@t3tools/shared/mobileTheme";
 import { acquireAudioSession, activateAudioSession, releaseAudioSession } from "./audioSession";

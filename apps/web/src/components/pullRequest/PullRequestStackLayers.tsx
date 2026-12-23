@@ -1,5 +1,5 @@
 import type { ChangeRequestTerminology } from "@t3tools/client-runtime/source-control-clients";
-import type { PullRequestRef, PullRequestStack } from "@t3tools/contracts";
+import type { PullRequestRef, PullRequestStack } from "@t3tools/contracts/pullRequest";
 import { T, Var } from "gt-react";
 import { RefreshCwIcon } from "lucide-react";
 import { RelativeTime } from "~/components/RelativeTime";

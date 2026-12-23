@@ -1,12 +1,12 @@
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type {
-  EnvironmentId,
   PullRequestActor,
   PullRequestCommit,
   PullRequestDetailView,
-  ScopedThreadRef,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/pullRequest";
 import {
   CheckIcon,
   CircleCheckIcon,

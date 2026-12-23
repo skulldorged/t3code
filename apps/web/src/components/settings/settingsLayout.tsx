@@ -1,35 +1,32 @@
 import { SettingsGroup } from "./SettingsGroup";
 import { textDirection } from "../../textDirection";
+import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
+import { isManagedSettingPath } from "@t3tools/contracts/managedPolicy";
+import type { ServerSettings } from "@t3tools/contracts/settings";
+import { usePrimaryEnvironmentId, usePrimaryEnvironment } from "../../state/environments";
+import { useEnvironmentScope, useEnvironmentsWithScope } from "../../state/session";
+import { useServerConfigs } from "../../state/entities";
 import {
   InfoIcon,
+  Undo2Icon,
   LockIcon,
   RotateCcwIcon,
   SearchIcon,
   TriangleAlertIcon,
-  Undo2Icon,
 } from "lucide-react";
-import { AuthSettingsWriteScope } from "@t3tools/contracts";
-import { usePrimaryEnvironmentId, usePrimaryEnvironment } from "../../state/environments";
-import { useEnvironmentScope, useEnvironmentsWithScope } from "../../state/session";
-import { useServerConfigs } from "../../state/entities";
-import { isManagedSettingPath, type ServerSettings } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { useLayoutPageLocation } from "../../layout/pageNavigation";
-import { useLayoutPane, useLayoutPaneFocusedRef } from "../../layout/layoutPaneContext";
-import { flushSync } from "react-dom";
 import {
   createContext,
   type ComponentPropsWithoutRef,
   type ReactNode,
-  type Ref,
   useContext,
   useId,
+  type Ref,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
-
 import {
   PRIMARY_SETTINGS_UNAVAILABLE_MESSAGE,
   usePrimarySettingsAvailable,
@@ -37,8 +34,6 @@ import {
 import { cn } from "../../lib/utils";
 import { WorkspacePageContainer, type WorkspacePageWidth } from "../WorkspacePageContainer";
 import { Button } from "../ui/button";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
-import { Skeleton } from "../ui/skeleton";
 import { Spinner } from "../ui/spinner";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -58,10 +53,15 @@ import {
   isEnvironmentSettingCustomized,
   SettingInheritance,
   type SettingInheritanceState,
-  SettingOverrideCount,
   type SettingOverridingProject,
+  SettingOverrideCount,
   SettingResetPlacementContext,
 } from "./SettingInheritance";
+import { useLayoutPageLocation } from "../../layout/pageNavigation";
+import { useLayoutPane, useLayoutPaneFocusedRef } from "../../layout/layoutPaneContext";
+import { flushSync } from "react-dom";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
+import { Skeleton } from "../ui/skeleton";
 
 const EMPTY_SETTING_KEYS: readonly (keyof ServerSettings)[] = [];
 const EMPTY_MANAGED_PATHS: readonly string[] = [];

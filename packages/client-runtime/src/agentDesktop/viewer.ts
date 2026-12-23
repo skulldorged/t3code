@@ -11,7 +11,10 @@
  * @module agentDesktop/viewer
  */
 import RFB from "@novnc/novnc";
-import type { AgentDesktopStreamCommand, AgentDesktopStreamStatus } from "@t3tools/contracts";
+import type {
+  AgentDesktopStreamCommand,
+  AgentDesktopStreamStatus,
+} from "@t3tools/contracts/agentDesktop";
 
 import type { AgentDesktopControl } from "./control.ts";
 

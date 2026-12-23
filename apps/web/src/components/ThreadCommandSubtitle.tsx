@@ -1,4 +1,4 @@
-import type { ProviderDriverKind } from "@t3tools/contracts";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { useGT } from "gt-react";
 import { ProjectFavicon, type ProjectFaviconProject } from "./ProjectFavicon";
 import { cn } from "~/lib/utils";

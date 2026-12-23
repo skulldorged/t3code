@@ -1,7 +1,7 @@
 // Fork: saves every T3 Code machine on the owner's tailnet and pairs again when
 // a credential stops working, using apps/server/src/tailnet's routes. Drop this
 // once upstream's pingdotgg/t3code#26757 lands.
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { isSharedAddressSpaceHost, isTailnetHost } from "@t3tools/shared/hostClassification";
 import * as Clock from "effect/Clock";
 import * as Duration from "effect/Duration";

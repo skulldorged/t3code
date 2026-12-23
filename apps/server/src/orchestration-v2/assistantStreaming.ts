@@ -1,4 +1,4 @@
-import type { ResponseStreamingMode } from "@t3tools/contracts";
+import type { ResponseStreamingMode } from "@t3tools/contracts/settings";
 import {
   advanceScan,
   EMPTY_SCAN,

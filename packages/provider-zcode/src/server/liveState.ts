@@ -1,8 +1,5 @@
-import type {
-  ProviderOptionDescriptor,
-  ServerProviderSkill,
-  ServerProviderSlashCommand,
-} from "@t3tools/contracts";
+import type { ProviderOptionDescriptor } from "@t3tools/contracts/model";
+import type { ServerProviderSkill, ServerProviderSlashCommand } from "@t3tools/contracts/server";
 import { acpProviderOptionDescriptors } from "@t3tools/provider-acp/server/sessionConfig";
 import type { AcpSessionModeState } from "@t3tools/provider-acp/server/runtimeModel";
 import * as Effect from "effect/Effect";

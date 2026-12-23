@@ -1,27 +1,28 @@
 import { useAtomValue } from "@effect/atom-react";
-import {
-  AuthProvidersManageScope,
-  type EnvironmentId,
-  type ProviderInstanceId,
-  type ServerProvider,
-  type ServerProviderUsageWindow,
-  type UsageLimitSourceSnapshots,
-} from "@t3tools/contracts";
+import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type {
+  ServerProviderUsageWindow,
+  UsageLimitSourceSnapshots,
+} from "@t3tools/contracts/providerUsageLimits";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import {
   type LimitPace,
   type LimitPoolWindow,
-  limitPoolNotice,
   paceOf,
   paceRemainingPercent,
-  projectRunOut,
   remainingPercent,
   usageLimitDisplayPercent,
+  limitPoolNotice,
+  projectRunOut,
 } from "@t3tools/shared/usageLimits";
-import { formatDuration, formatRunsOutIn, limitsNotice } from "@t3tools/shared/usageLimitsCopy";
+import { formatDuration, limitsNotice, formatRunsOutIn } from "@t3tools/shared/usageLimitsCopy";
 import { Link } from "@tanstack/react-router";
-import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
-import { GaugeIcon, Minimize2Icon, TimerIcon, TrendingUpIcon } from "lucide-react";
+import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
+import { msg, part, plural, useGT, useMessages, T, Var } from "gt-react";
+import { TrendingUpIcon, GaugeIcon, Minimize2Icon, TimerIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
@@ -37,25 +38,25 @@ import { formatUpcomingTimestamp } from "../../timestampFormat";
 import { providerClients } from "../settings/providerDriverMeta";
 import { Button } from "../ui/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
-import { Text } from "../ui/text";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { UsageAccessDialog } from "../usage/UsageAccessDialog";
 import { readUsagePagePreferences, saveUsagePagePreferences } from "../usage/usagePagePreferences";
-import { ContextWindowSegments } from "./ContextWindowMeter";
-import { contextWindowSegments } from "./compaction.logic";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import {
-  foldLimitRows,
-  groupLimitRows,
-  isWideLimitLabel,
-  limitTone,
   nextPoolReset,
   poolSources,
   resolveThreadDetailsLimits,
   resolveThreadHttpQuotas,
+  foldLimitRows,
+  groupLimitRows,
+  isWideLimitLabel,
+  limitTone,
 } from "./ThreadDetailsUsage.logic";
+import { Text } from "../ui/text";
+import { ContextWindowSegments } from "./ContextWindowMeter";
+import { contextWindowSegments } from "./compaction.logic";
 
 const PACE_LABEL: Record<LimitPace, string> = {
   ahead: msg("Ahead of pace"),

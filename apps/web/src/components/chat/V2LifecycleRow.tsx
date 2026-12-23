@@ -13,12 +13,12 @@ import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { BACKGROUND_WORK_TOOLTIP } from "./threadDetailsPanelStyles";
 import { SubagentTooltipContent } from "./SubagentTooltipContent";
 import { useAtomValue } from "@effect/atom-react";
+import * as Atom from "effect/reactivity/Atom";
 import {
-  scopedThreadKey,
   scopeThreadRef,
   scopeProjectRef,
+  scopedThreadKey,
 } from "@t3tools/client-runtime/environment";
-import { SubagentPendingApprovals } from "./ChildThreadApprovals";
 import { environmentThreadDetails } from "../../state/threads";
 import { providersIgnoringCheckedAtAtom, serverEnvironment } from "../../state/server";
 import { MiddleTruncate } from "../ui/middle-truncate";
@@ -28,41 +28,34 @@ import * as DateTime from "effect/DateTime";
 import { TimelineRowCtx } from "./timelineRowContext";
 import { WorkLogRow, WorkLogTarget, WorkLogVerb } from "./WorkLog";
 import {
-  switchNoteDetails,
-  type SwitchNote as SwitchNotePresentation,
-} from "@t3tools/client-runtime/handoff";
-import {
   formatSubagentDisplayTitle,
   subagentCardDetail,
 } from "@t3tools/client-runtime/state/subagent-display";
-import {
-  ProviderDriverKind,
-  type OrchestrationV2Notification,
-  type OrchestrationV2LinkedSender,
-  type OrchestrationV2ThreadReference,
-  type OrchestrationV2TurnItem,
-  type OrchestrationV2RemoteTaskChild,
-  type OrchestrationV2Subagent,
-  type ProviderInstanceId,
-  type ServerProvider,
-  type ThreadId,
-  type EnvironmentId,
-  type NodeId,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import type { ThreadId, EnvironmentId, NodeId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type {
+  OrchestrationV2Notification,
+  OrchestrationV2ThreadReference,
+  OrchestrationV2TurnItem,
+  OrchestrationV2RemoteTaskChild,
+  OrchestrationV2Subagent,
+  OrchestrationV2LinkedSender,
+} from "@t3tools/contracts/orchestrationV2";
+import { ProviderDriverKind, type ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 import {
   BotIcon,
   CheckIcon,
-  CircleStopIcon,
   XIcon,
+  CircleStopIcon,
   ArrowRightIcon,
   EraserIcon,
   GitForkIcon,
   MessageSquareIcon,
   MonitorUpIcon,
 } from "lucide-react";
-
+import { Spinner } from "../ui/spinner";
 import { Tooltip, TooltipTrigger } from "../ui/tooltip";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import {
@@ -76,14 +69,19 @@ import { formatShortTimestamp } from "../../timestampFormat";
 import { getTriggerDisplayModelName } from "./providerIconUtils";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { cn } from "~/lib/utils";
-import { formatModelSlugName } from "@t3tools/shared/model";
-import { formatSubagentEffort } from "@t3tools/client-runtime/state/thread-execution";
-import { Spinner } from "../ui/spinner";
 import { ThreadNameLink } from "./ThreadNameLink";
 import { TimelineSystemDivider } from "./TimelineSystemDivider";
 import { subagentResumedSince } from "./V2LifecycleRow.logic";
 import { Button, InlineButton } from "../ui/button";
+import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import { T3Wordmark } from "../T3Wordmark";
+import { SubagentPendingApprovals } from "./ChildThreadApprovals";
+import {
+  switchNoteDetails,
+  type SwitchNote as SwitchNotePresentation,
+} from "@t3tools/client-runtime/handoff";
+import { formatModelSlugName } from "@t3tools/shared/model";
+import { formatSubagentEffort } from "@t3tools/client-runtime/state/thread-execution";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { useEnvironment, useEnvironmentMachines } from "../../state/environments";
 
@@ -908,6 +906,17 @@ function SubagentTimelineTooltip(
 export function FreshSessionRow() {
   const gt = useGT();
   return <TimelineSystemDivider label={gt`New session`} icon={EraserIcon} />;
+}
+
+/** Ends a thread that a fork was merged into, until the next message takes the context along. */
+export function PendingMergeBackRow() {
+  const gt = useGT();
+  return (
+    <TimelineSystemDivider
+      label={gt`Context merged back. Your next message will include it.`}
+      icon={PullRequestGlyph.merged}
+    />
+  );
 }
 
 export function SwitchNote({

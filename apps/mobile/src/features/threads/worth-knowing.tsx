@@ -3,15 +3,13 @@ import {
   worthKnowingContextRecord,
   worthKnowingFindingsForRun,
 } from "@t3tools/client-runtime/state/worth-knowing";
+import type { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { WorthKnowingContextRecord } from "@t3tools/contracts/composerContext";
 import type {
-  EnvironmentId,
-  RunId,
-  ThreadId,
-  WorthKnowingContextRecord,
   WorthKnowingFinding,
   WorthKnowingFindingAction,
   WorthKnowingFindingId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/worthKnowing";
 import { part, plural, useGT } from "gt-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { type ColorValue, Platform, Pressable, ScrollView, View } from "react-native";

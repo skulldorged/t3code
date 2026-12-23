@@ -4,12 +4,9 @@ import {
   PUSH_HOOKS_APPROVAL_LABEL,
   PUSH_HOOKS_APPROVAL_QUESTION,
 } from "@t3tools/client-runtime/state/thread-requests";
-import type {
-  EnvironmentId,
-  OrchestrationV2TurnItem,
-  ProviderApprovalDecision,
-  RuntimeRequestId,
-} from "@t3tools/contracts";
+import type { EnvironmentId, RuntimeRequestId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
+import type { ProviderApprovalDecision } from "@t3tools/contracts/providerPolicy";
 import { msg, T, useGT, useMessages, type Msg } from "gt-react";
 import {
   CheckIcon,

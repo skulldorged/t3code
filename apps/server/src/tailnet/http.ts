@@ -1,6 +1,6 @@
 // Fork: routes the owner's own Tailscale devices use to find this fleet's
 // machines and pair with them without a code. See TailnetFleet.ts.
-import { AuthMcpClientAccess, mcpClientScopes } from "@t3tools/contracts";
+import { AuthMcpClientAccess, mcpClientScopes } from "@t3tools/contracts/auth";
 import { isLocalLoopbackHost, isTailnetHost } from "@t3tools/shared/hostClassification";
 import { isTailscaleIpv4Address } from "@t3tools/tailscale";
 import * as ByteSize from "effect/ByteSize";

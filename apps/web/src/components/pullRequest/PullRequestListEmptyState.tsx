@@ -1,5 +1,11 @@
 import { graphemePrefix } from "@t3tools/shared/graphemes";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
+import { part, plural, T, useGT, Var } from "gt-react";
+import { PlusIcon, SearchIcon, FolderGit2Icon, ServerIcon, SettingsIcon } from "lucide-react";
+import { openCommandPalette } from "../../commandPaletteBus";
+import { Button } from "../ui/button";
+import { PullRequestListGhost } from "./PullRequestGhosts";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "../ui/empty";
 /**
  *
  * A list narrowed to nothing (search, filters) wears the design's small notice: one glyph, a
@@ -9,16 +15,9 @@ import { RefreshIcon } from "~/components/ui/refresh-icon";
  *
  */
 import { Link } from "@tanstack/react-router";
-import { T, useGT, Var } from "gt-react";
-import { FolderGit2Icon, PlusIcon, SearchIcon, ServerIcon, SettingsIcon } from "lucide-react";
 import type { ElementType, ReactNode } from "react";
-
-import { openCommandPalette } from "../../commandPaletteBus";
 import { PageEmptyState, PageEmptyTile, PageEmptyTiles } from "../PageEmptyState";
-import { Button } from "../ui/button";
-import { PullRequestListGhost } from "./PullRequestGhosts";
 import { PullRequestGlyph } from "./pullRequestIcons";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "../ui/empty";
 
 function shortQuery(query: string): string {
   return query.length <= 48 ? query : `${graphemePrefix(query, 48).trimEnd()}…`;
@@ -94,6 +93,7 @@ export function PullRequestListEmptyState({
   filtered,
   filterSummary,
   searching,
+  searchErrors,
   hasProjects,
   signIn,
   canLoadMore,
@@ -110,6 +110,7 @@ export function PullRequestListEmptyState({
   /** The active filters as one sentence, said where the list would be. */
   filterSummary: string | null;
   searching: boolean;
+  searchErrors: ReadonlyArray<{ readonly message: string }>;
   hasProjects: boolean;
   /**
    * Every host the projects live on is signed out or missing its CLI, so the empty list is not
@@ -208,24 +209,44 @@ export function PullRequestListEmptyState({
   }
 
   if (query.length > 0) {
+    const searchError = searchErrors[0];
+    const otherErrorCount = searchErrors.length - 1;
     return (
       <PullRequestListNotice
         icon={SearchIcon}
         title={
-          <T>
-            Nothing matches “<Var>{shownQuery}</Var>”
-          </T>
+          searchError ? (
+            <T>
+              Could not finish searching for “<Var>{shownQuery}</Var>”
+            </T>
+          ) : (
+            <T>
+              Nothing matches “<Var>{shownQuery}</Var>”
+            </T>
+          )
         }
         description={
-          <T>
-            The hosts were searched for it. Try fewer words, or search by number, author or branch.
-          </T>
+          searchError === undefined ? (
+            <T>
+              The hosts were searched for it. Try fewer words, or search by number, author or
+              branch.
+            </T>
+          ) : otherErrorCount === 0 ? (
+            searchError.message
+          ) : (
+            gt`${{ error: searchError.message }} ${plural(
+              { count: otherErrorCount },
+              {
+                one: part`${{ count: otherErrorCount }} more project could not be searched.`,
+                other: part`${{ count: otherErrorCount }} more projects could not be searched.`,
+              },
+            )}`
+          )
         }
       >
         <Button size="sm" variant="secondary" onClick={onClearQuery}>
           <T>Clear search</T>
         </Button>
-        {}
         <CheckAgainButton refreshing={refreshing} onRefresh={onRefresh} />
       </PullRequestListNotice>
     );

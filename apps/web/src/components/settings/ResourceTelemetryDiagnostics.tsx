@@ -1,22 +1,9 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { ProcessSignalActions } from "./ProcessSignalActions";
-import { AuthEnvironmentMaintainScope } from "@t3tools/contracts";
-import { RefreshIcon } from "~/components/ui/refresh-icon";
-import {
-  ActivityIcon,
-  BatteryIcon,
-  CircleSlashIcon,
-  CpuIcon,
-  DatabaseIcon,
-  GaugeIcon,
-  HardDriveIcon,
-  MemoryStickIcon,
-  ChevronDownIcon,
-  ChevronRightIcon,
-} from "lucide-react";
+import { AuthEnvironmentMaintainScope } from "@t3tools/contracts/auth";
+import type { BackgroundBooleanState } from "@t3tools/contracts/background";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
-  BackgroundBooleanState,
-  EnvironmentId,
   ResourceAttributionEntry,
   ResourceTelemetryAggregate,
   ResourceTelemetryHistoryBucket,
@@ -26,8 +13,21 @@ import type {
   ResourceTelemetryProcessSummary,
   ResourceTelemetrySourceHealth,
   ResourceTelemetrySourceStatus,
-  ServerProcessSignal,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/resourceTelemetry";
+import type { ServerProcessSignal } from "@t3tools/contracts/server";
+import { RefreshIcon } from "~/components/ui/refresh-icon";
+import {
+  ActivityIcon,
+  BatteryIcon,
+  CpuIcon,
+  DatabaseIcon,
+  GaugeIcon,
+  HardDriveIcon,
+  MemoryStickIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  CircleSlashIcon,
+} from "lucide-react";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import { RegistryContext } from "@effect/atom-react";
@@ -38,7 +38,6 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { mSource, msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
 import type { MessageResolver } from "../../i18n/messages";
-
 import {
   useResourceTelemetry,
   useResourceTelemetryHistory,
@@ -50,10 +49,8 @@ import { serverEnvironment } from "../../state/server";
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useRelativeTimeState } from "../../hooks/useRelativeTimeState";
-import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { ScrollArea } from "../ui/scroll-area";
-import { StatusDot, type StatusDotTone } from "../ui/status-dot";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import { toastManager } from "../ui/toast";
 import {
@@ -69,9 +66,11 @@ import {
   shouldShowResourceMonitorRetry,
   visibleResourceTelemetryProcesses,
 } from "./ResourceTelemetryDiagnostics.logic";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+import { SettingsSection, SettingsNote } from "./settingsLayout";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { SettingsNote, SettingsSection } from "./settingsLayout";
+import { Badge } from "../ui/badge";
+import { StatusDot, type StatusDotTone } from "../ui/status-dot";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 
 const HISTORY_WINDOWS = [
   { windowMs: 5 * 60_000, bucketMs: 15_000 },

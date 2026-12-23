@@ -1,6 +1,7 @@
 import { createAgentDesktopEnvironmentAtoms } from "@t3tools/client-runtime/state/agent-desktop";
 import { resolveDeviceHubAccess } from "@t3tools/client-runtime/state/deviceHubAccess";
-import { AGENT_DESKTOP_STREAM_BASE_PATH, type EnvironmentId } from "@t3tools/contracts";
+import { AGENT_DESKTOP_STREAM_BASE_PATH } from "@t3tools/contracts/agentDesktop";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import { Atom } from "effect/reactivity";

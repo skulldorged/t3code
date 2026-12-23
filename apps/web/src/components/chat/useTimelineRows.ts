@@ -13,7 +13,7 @@ import {
   applyBackgroundActivityGroups,
 } from "./MessagesTimeline.logic";
 import { visibleSwitchRunId, type HandoffTimelineRun } from "@t3tools/client-runtime/handoff";
-import type { RunId } from "@t3tools/contracts";
+import type { RunId } from "@t3tools/contracts/baseSchemas";
 import type { TimelineEntry } from "../../session-logic";
 import { type SlashCommandCatalog } from "./timelineSlashCommands";
 import { shallow } from "zustand/vanilla/shallow";

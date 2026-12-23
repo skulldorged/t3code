@@ -1,5 +1,6 @@
 import { useIsFocused } from "@react-navigation/native";
-import type { AgentDesktopSummary, EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { AgentDesktopSummary } from "@t3tools/contracts/agentDesktop";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { useEffect, useRef, useState } from "react";
 import { AppState, Pressable, View } from "react-native";
 import Animated, { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";

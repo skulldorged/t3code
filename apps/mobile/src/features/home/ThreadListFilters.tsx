@@ -5,7 +5,7 @@ import { Chip } from "../../components/ui/Chip";
 import { ListFilterMenu } from "../layout/workspace/ListFilterMenu";
 import { THREAD_LIST_SIDEBAR_ROW_STYLE } from "../threads/thread-list-row-appearance";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
   HomeListFilterMenuEnvironment,
   HomeListFilterMenuProject,

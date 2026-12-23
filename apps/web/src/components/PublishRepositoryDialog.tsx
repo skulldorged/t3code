@@ -4,14 +4,14 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type {
-  ScopedThreadRef,
   SourceControlCloneProtocol,
   SourceControlProviderDiscoveryItem,
   SourceControlProviderKind,
   SourceControlPublishRepositoryResult,
   SourceControlRepositoryVisibility,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/sourceControl";
 import { useNavigate } from "@tanstack/react-router";
 import * as Option from "effect/Option";
 import { mSource, msg, T, useGT, useMessages, Var } from "gt-react";

@@ -1,4 +1,4 @@
-import { AgentDesktopToolError } from "@t3tools/contracts";
+import { AgentDesktopToolError } from "@t3tools/contracts/agentDesktop";
 import * as Effect from "effect/Effect";
 
 import * as AgentDesktopService from "../../../agentDesktop/AgentDesktopService.ts";

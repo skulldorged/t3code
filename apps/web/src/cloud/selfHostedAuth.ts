@@ -1,4 +1,4 @@
-import type { SelfHostedConnectSession } from "@t3tools/contracts";
+import type { SelfHostedConnectSession } from "@t3tools/contracts/ipc";
 import { resolveCloudPublicConfig } from "./publicConfig";
 
 export const isSelfHostedConnect = () => resolveCloudPublicConfig().authMode === "self-hosted";

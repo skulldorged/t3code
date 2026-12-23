@@ -1,4 +1,4 @@
-import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { useAtomValue, RegistryContext } from "@effect/atom-react";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import {
   isAtomCommandInterrupted,
@@ -7,7 +7,6 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { voiceMessageDuration } from "@t3tools/shared/speech";
 import { formatMessageTimestamp } from "@t3tools/shared/messageTimestamp";
-import { describeWake, wakeText } from "@t3tools/client-runtime/work-log/wake";
 import { commandNotificationLabel } from "@t3tools/shared/toolActivity";
 import { notificationChildThreadId } from "@t3tools/client-runtime/state/thread-execution";
 import {
@@ -15,11 +14,11 @@ import {
   subagentThreadTarget,
 } from "@t3tools/client-runtime/state/thread-subagents";
 import {
-  IDLE_COMPACTING_LABELS,
   resolveUserMessageFileCards,
   resolveUserMessagePresentation,
   splitUserMessageFileQuotes,
   withoutVoiceReferences,
+  IDLE_COMPACTING_LABELS,
 } from "@t3tools/client-runtime/user-message";
 import {
   isJsonToolText,
@@ -34,9 +33,9 @@ import {
   isContextCompactionActivityGroup,
   type ThreadFeedActivity,
   type ThreadFeedEntry,
-  type ThreadFeedWorkingWarning,
   type WorkRowCopyRequest,
   workEntryRowLabel,
+  type ThreadFeedWorkingWarning,
 } from "@t3tools/client-runtime/work-log/thread-feed";
 import {
   getQuestionAnswerHistory,
@@ -47,20 +46,14 @@ import {
   type ToolGroupSummaryKind,
   toolGroupAction,
 } from "@t3tools/client-runtime/work-log/presentation";
-import {
-  type AssistantCitation,
-  type ChatAttachment,
-  type EnvironmentId,
-  idleCompactionOf,
-  isCompactionCommandMessage,
-  isThreadMoveMessage,
-  MessageId,
-  type OrchestrationV2ProjectedTurnItem,
-  type ReviewCommentContextRecord,
-  type RunId,
-  type ScopedThreadRef,
-  type ThreadGuestMessage,
-} from "@t3tools/contracts";
+import type { AssistantCitation } from "@t3tools/contracts/assistantCitations";
+import { type EnvironmentId, type RunId, MessageId } from "@t3tools/contracts/baseSchemas";
+import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
+import type { ReviewCommentContextRecord } from "@t3tools/contracts/composerContext";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ThreadGuestMessage } from "@t3tools/contracts/guestShare";
+import type { OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts/orchestrationV2";
+import { isThreadMoveMessage } from "@t3tools/contracts/orchestratorMcp";
 import {
   assistantCitationLabel,
   assistantCitationsToPlainText,
@@ -71,24 +64,23 @@ import { blankCodexQuestionFences } from "@t3tools/shared/codexQuestionBlocks";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { proposedPlanTitle, stripDisplayedPlanMarkdown } from "@t3tools/shared/proposedPlanText";
 import { hostedThreadLink } from "@t3tools/shared/threadLinks";
-import { T3UIKit } from "app-t3uikit";
-import { AsyncResult, Atom } from "effect/reactivity";
-import { msg, part, plural } from "gt-i18n";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
+import { msg, plural, part } from "gt-i18n";
 import {
   createContext,
   memo,
-  type ReactNode,
   useContext,
   useEffect,
   useMemo,
   useRef,
   useState,
+  type ReactNode,
 } from "react";
 import { useSecondClock } from "../../lib/useSecondClock.ts";
 import { type StackNavigationProp, useNavigation } from "nitro-ui-navigation";
-import { renderRoot, Text, View, ViewController } from "nitro-ui-renderer";
+import { Text, View, renderRoot, ViewController } from "nitro-ui-renderer";
 import type { View as NativeView } from "nitro-ui-renderer/hybrids";
-
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
 import { openScheduledTask } from "../../navigation/rootNavigation.ts";
 import { copyText, openUrl } from "../../platform/native.ts";
@@ -102,8 +94,6 @@ import { environmentThreadDetails, environmentThreadShells } from "../../state/t
 import { Button } from "../../ui/Button.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
-import { SurfaceFrame } from "../../ui/SurfaceFrame.tsx";
-import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { Shimmer } from "../../ui/Shimmer.tsx";
 import { type Theme, useTheme } from "../../ui/theme.ts";
 import { alert, prompt } from "../../ui/uikit.ts";
@@ -132,9 +122,9 @@ import { TimelineMcpApp } from "./McpApp.tsx";
 import { useMcpSignIn } from "./McpSignInSheet.tsx";
 import { ThreadGuestPendingMessage } from "./ThreadGuestShareBar.tsx";
 import {
+  ThreadMovedDivider,
   ThreadContextDivider,
   UserMessageSwitchNote,
-  ThreadMovedDivider,
 } from "./ThreadHandoffRow.tsx";
 import { ViewedImages } from "./ViewedImages.tsx";
 import {
@@ -149,6 +139,11 @@ import { SubagentProviderMark, useSubagentProvider, SubagentStatusDot } from "./
 import { resolveSubagentRowPresentation } from "./threadAgentsPresentation.ts";
 import { useTimelineEmbedWidth } from "./embedWidth.ts";
 import { type WorktreeSetupCardProps, WorktreeSetupFoldChip } from "./WorktreeSetupCard.tsx";
+import { describeWake, wakeText } from "@t3tools/client-runtime/work-log/wake";
+import { idleCompactionOf, isCompactionCommandMessage } from "@t3tools/contracts/orchestrationV2";
+import { T3UIKit } from "app-t3uikit";
+import { SurfaceFrame } from "../../ui/SurfaceFrame.tsx";
+import { ScrollPage } from "../../ui/ScrollPage.tsx";
 
 /** What a row needs from the screen besides its own entry: toggles, copy and history. */
 export interface TimelineActions {

@@ -5,60 +5,52 @@ import { useDiffTotalFormat } from "./chat/DiffStatLabel";
 import { ThreadDetailsControl } from "./chat/ThreadDetailsControl";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import {
+  AuthOrchestrationOperateScope,
+  AuthSourceControlWriteScope,
+} from "@t3tools/contracts/auth";
+import type { ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { GitStackedAction, VcsStatusResult } from "@t3tools/contracts/git";
+import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-
-import { useDeadlinePassed } from "../hooks/useDeadline";
-import { useNowSecond } from "../hooks/useNowSecond";
-import {
-  AuthOrchestrationOperateScope,
-  AuthSourceControlWriteScope,
-  type GitStackedAction,
-  type ProjectId,
-  type ScopedThreadRef,
-  type ResolvedKeybindingsConfig,
-  type VcsStatusResult,
-  type ThreadId,
-} from "@t3tools/contracts";
 import {
   memo,
-  type MouseEvent,
-  type ReactNode,
   useEffect,
   useEffectEvent,
   useId,
   useState,
+  type MouseEvent,
+  type ReactNode,
 } from "react";
+import { useDeadlinePassed } from "../hooks/useDeadline";
+import { useNowSecond } from "../hooks/useNowSecond";
 import {
-  ArrowDownToLineIcon,
-  ArrowUpFromLineIcon,
-  EllipsisIcon,
-  BookUp2Icon,
   CheckIcon,
   ChevronDownIcon,
   CloudDownloadIcon,
   CloudUploadIcon,
   FileDiffIcon,
   GitBranchPlusIcon,
-  GitCommitHorizontalIcon,
   GitCommitIcon,
   InfoIcon,
+  ArrowDownToLineIcon,
+  ArrowUpFromLineIcon,
+  EllipsisIcon,
+  BookUp2Icon,
+  GitCommitHorizontalIcon,
   RefreshCwIcon,
   UploadIcon,
 } from "lucide-react";
 import { Skeleton } from "~/components/ui/skeleton";
 import { Spinner } from "~/components/ui/spinner";
 import { cn } from "~/lib/utils";
-import { useOpenPrLink } from "~/lib/openPullRequestLink";
-import { usePaneCommands } from "~/layout/paneCommands";
 import {
   buildMenuItems,
-  buildSyncMenuItems,
   formatGitActionElapsed,
   GIT_ACTION_SUCCESS_VISIBLE_MS,
   hasUsableGitMenuContent,
-  gitStackedActionTitle,
   type GitActionProgressPresentation,
   type GitActionMenuItem,
   type GitQuickAction,
@@ -74,12 +66,11 @@ import {
   resolveThreadBranchMetadataPatch,
   resolveQuickAction,
   resolveThreadBranchUpdate,
+  buildSyncMenuItems,
+  gitStackedActionTitle,
 } from "./GitActionsControl.logic";
-import { GitCommitDialog, type GitCommitDialogSubmission } from "./GitCommitDialog";
-import { PublishRepositoryDialog } from "./PublishRepositoryDialog";
 import { toBranchActionErrorMessage } from "./BranchToolbar.logic";
 import { Button } from "~/components/ui/button";
-import { Group, GroupSeparator } from "~/components/ui/group";
 import {
   Dialog,
   DialogDescription,
@@ -90,14 +81,14 @@ import {
 } from "~/components/ui/dialog";
 import {
   Menu,
-  MenuGroup,
-  MenuGroupLabel,
   MenuItem,
   MenuItemLabel,
   MenuPopup,
+  MenuTrigger,
+  MenuGroup,
+  MenuGroupLabel,
   MenuSeparator,
   MenuShortcut,
-  MenuTrigger,
 } from "~/components/ui/menu";
 import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
@@ -126,8 +117,7 @@ import {
   useDiffPanelStore,
 } from "~/diffPanelStore";
 import { useClientSettings } from "~/hooks/useSettings";
-import { primaryServerKeybindingsAtom, serverEnvironment } from "~/state/server";
-import { shortcutLabelForCommand } from "~/keybindings";
+import { serverEnvironment, primaryServerKeybindingsAtom } from "~/state/server";
 import { threadEnvironment } from "~/state/threads";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { vcsActionManager, vcsEnvironment, vcsStatusRevalidation } from "~/state/vcs";
@@ -140,9 +130,16 @@ import {
 } from "./chat/threadDetailsPanelStyles";
 import { getSourceControlPresentation } from "~/sourceControlPresentation";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
-import { PullRequestGlyph } from "./pullRequest/pullRequestIcons";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { ChangeBreakdownGrid } from "./pullRequest/ChangeBreakdownGrid";
+import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
+import { useOpenPrLink } from "~/lib/openPullRequestLink";
+import { usePaneCommands } from "~/layout/paneCommands";
+import { GitCommitDialog, type GitCommitDialogSubmission } from "./GitCommitDialog";
+import { PublishRepositoryDialog } from "./PublishRepositoryDialog";
+import { Group, GroupSeparator } from "~/components/ui/group";
+import { shortcutLabelForCommand } from "~/keybindings";
+import { PullRequestGlyph } from "./pullRequest/pullRequestIcons";
 
 /** The folder a Git actions control acts on: a thread's own folder or a tracked repository. */
 export interface GitActionsTarget {

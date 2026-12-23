@@ -12,18 +12,13 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import type {
-  EnvironmentId,
-  ProjectId,
-  ScopedThreadRef,
-  TaskFolder,
-  ThreadId,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { TaskFolder } from "@t3tools/contracts/workspaceFolders";
 import { useAtomValue } from "@effect/atom-react";
 import { FolderGitIcon, PinOffIcon, PlusIcon } from "lucide-react";
 import { useMessages, msg, T, useGT } from "gt-react";
-import { memo, useRef, useState } from "react";
-
+import { memo, useState, useRef } from "react";
 import { textDirection } from "~/textDirection";
 import { useQuietThreadProjection } from "~/state/entities";
 import { filesystemEnvironment, useFilesystemReadAccess } from "~/state/filesystem";
@@ -31,18 +26,18 @@ import { useEnvironmentQuery } from "~/state/query";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { vcsEnvironment } from "~/state/vcs";
 import { useThreadRepositoryPins, useThreadRepositoryPinsStore } from "~/threadRepositoryPinsStore";
-
 import { GitActionsControl } from "../GitActionsControl";
 import { Menu, MenuItem, MenuItemLabel, MenuPopup, MenuTrigger } from "../ui/menu";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { stackedThreadToast, toastManager } from "../ui/toast";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { useDiffTotalFormat } from "./DiffStatLabel";
 import { ThreadDetailsControl, ThreadDetailsMoreButton } from "./ThreadDetailsControl";
-import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import {
   THREAD_DETAILS_PANEL_ICON_CLASS,
   THREAD_DETAILS_PANEL_LABEL_CLASS,
 } from "./threadDetailsPanelStyles";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 
 interface ThreadRepositorySectionsProps {
   environmentId: EnvironmentId;
@@ -92,6 +87,13 @@ const RepositorySection = memo(function RepositorySection(props: {
   const [menuOpen, setMenuOpen] = useState(false);
   const gt = useGT();
   const formatDiffTotal = useDiffTotalFormat();
+  const detail =
+    summary === null
+      ? (status.error ?? "")
+      : !summary.isRepository
+        ? gt`Not a Git repository`
+        : (summary.branch ?? gt`Detached HEAD`);
+  const detailDir = summary?.isRepository && summary.branch !== null ? "ltr" : "auto";
 
   const subtitle =
     summary === null

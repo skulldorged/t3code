@@ -1,4 +1,4 @@
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { T, useGT, useMessages } from "gt-react";
 import { reviewCommentRangeText } from "~/lib/composerContextRecords";
 import { isMacPlatform } from "~/lib/utils";
@@ -18,7 +18,7 @@ import {
 } from "~/speech/useTextFieldSpeech";
 import { markdownProseDirection } from "~/textDirection";
 import { useNowMinute } from "~/hooks/useNowMinute";
-import { formatElapsedDurationLabel } from "~/timestampFormat";
+import { formatElapsedDurationLabel } from "@t3tools/client-runtime/relative-time";
 
 import { isCommentSubmitShortcut } from "./commentSubmitShortcut";
 

@@ -1,10 +1,9 @@
 import {
   type CustomModelSetting,
   type ModelCapabilities,
-  type ServerProvider,
-  type ServerProviderModel,
   ZCODE_DEFAULT_MODEL,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/model";
+import type { ServerProvider, ServerProviderModel } from "@t3tools/contracts/server";
 import { causeErrorTag } from "@t3tools/shared/observability";
 import type * as ProviderLatestVersions from "@t3tools/provider-core/server/ProviderLatestVersions";
 import * as Cause from "effect/Cause";

@@ -1,24 +1,26 @@
 import type { ProviderMentionSkill } from "@t3tools/client-runtime/providerSkills";
 import type { ToolCallDiffTarget } from "../../diffPanelStore";
 import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
-import type { ChildThreadApproval } from "@t3tools/client-runtime/state/thread-requests";
 import type { ThreadRunSummary } from "@t3tools/client-runtime/state/models";
 import {
-  type ProviderApprovalDecision,
-  type ResponseContextRecord,
   type RuntimeRequestId,
-  type WorktreeSetupSnapshot,
   type EnvironmentId,
   type MessageId,
-  type OrchestrationV2Subagent,
-  type OrchestrationV2TurnItem,
   type RunAttemptId,
-  type ScopedThreadRef,
   type RunId,
-  ThreadId,
   type TurnItemId,
-} from "@t3tools/contracts";
-import type { AsyncResult, Atom } from "effect/reactivity";
+  ThreadId,
+} from "@t3tools/contracts/baseSchemas";
+import type { ResponseContextRecord } from "@t3tools/contracts/composerContext";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type {
+  OrchestrationV2TurnItem,
+  OrchestrationV2Subagent,
+} from "@t3tools/contracts/orchestrationV2";
+import type { ProviderApprovalDecision } from "@t3tools/contracts/providerPolicy";
+import type { WorktreeSetupSnapshot } from "@t3tools/contracts/worktreeSetup";
+import type * as AsyncResult from "effect/reactivity/AsyncResult";
+import type * as Atom from "effect/reactivity/Atom";
 import type { CommandOutputView } from "@t3tools/client-runtime/state/command-output";
 import type { WorkflowOpening } from "@t3tools/client-runtime/state/subagentRuntime";
 import { createContext, type MouseEvent, type ReactNode } from "react";
@@ -35,6 +37,7 @@ import {
 } from "./MessagesTimeline.logic";
 import { type TimestampFormat } from "@t3tools/contracts/settings";
 import type { TurnItemDetailSource } from "../../state/queries";
+import type { ChildThreadApproval } from "@t3tools/client-runtime/state/thread-requests";
 import type { HandoffTimelineRun } from "@t3tools/client-runtime/handoff";
 
 /**

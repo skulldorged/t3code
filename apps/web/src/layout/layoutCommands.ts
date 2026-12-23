@@ -8,7 +8,7 @@ import {
   type KeybindingCommand,
   type LayoutKeybindingCommand,
   type ResolvedKeybindingsConfig,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/keybindings";
 import { useAtomValue } from "@effect/atom-react";
 import { evaluateWhenNode } from "@t3tools/shared/keybindingMatching";
 import { useEffect } from "react";

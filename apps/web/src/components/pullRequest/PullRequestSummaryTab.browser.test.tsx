@@ -1,13 +1,15 @@
-import {
-  DEFAULT_CLIENT_SETTINGS,
-  SourceControlProviderKind,
-  type ClientSettings,
-  type PullRequestReviewThread,
-} from "@t3tools/contracts";
-import { EnvironmentId, ProjectId, type PullRequestDetailView } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type {
+  PullRequestDetailView,
+  PullRequestReviewThread,
+} from "@t3tools/contracts/pullRequest";
+import { DEFAULT_CLIENT_SETTINGS, type ClientSettings } from "@t3tools/contracts/settings";
+import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-
+import "~/index.css";
+import { act, render as renderUi, fakeTimers } from "../../../test/render";
+import { PullRequestSummaryTab } from "./PullRequestSummaryTab";
 const state = vi.hoisted(() => ({
   update: vi.fn(),
   canUpdate: true,
@@ -58,9 +60,6 @@ function setup() {
   state.openLink.mockClear();
 }
 
-import "~/index.css";
-import { act, fakeTimers, render as renderUi } from "../../../test/render";
-import { PullRequestSummaryTab } from "./PullRequestSummaryTab";
 
 const detail: PullRequestDetailView = {
   provider: SourceControlProviderKind.make("github"),

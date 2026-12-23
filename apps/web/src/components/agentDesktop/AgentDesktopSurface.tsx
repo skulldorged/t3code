@@ -6,7 +6,9 @@ import {
   agentDesktopControlLabel,
   createAgentDesktopViewer,
 } from "@t3tools/client-runtime/agent-desktop/viewer";
-import type { AgentDesktopSummary, EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
+import type { AgentDesktopSummary } from "@t3tools/contracts/agentDesktop";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "~/components/ui/button";

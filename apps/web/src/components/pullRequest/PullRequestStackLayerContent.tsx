@@ -1,5 +1,5 @@
 import type { ChangeRequestTerminology } from "@t3tools/client-runtime/source-control-clients";
-import type { PullRequestStack } from "@t3tools/contracts";
+import type { PullRequestStack } from "@t3tools/contracts/pullRequest";
 import { useGT, useMessages, select } from "gt-react";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";

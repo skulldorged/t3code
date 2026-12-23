@@ -1,7 +1,7 @@
 /** Surface stores own resources; this sync owns their tabs. Hiding tabs keeps resources alive, while
  * closing a surface releases it through closeThreadSurface. */
 import { parseScopedThreadKey, scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useEffect } from "react";
 
 import { isThreadPoppedOut, useThreadPopoutStore } from "../threadPopoutStore";

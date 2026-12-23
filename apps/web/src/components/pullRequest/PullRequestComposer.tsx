@@ -1,11 +1,11 @@
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 /** Comment and review drafts stay separate across verdict switches and dock dismissal. */
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
-  EnvironmentId,
   PullRequestDetailView,
   PullRequestRef,
   PullRequestReviewVerdict,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/pullRequest";
 import { MessageSquareTextIcon } from "lucide-react";
 import { T, useGT, plural, part, select } from "gt-react";
 import { useRef, useState } from "react";

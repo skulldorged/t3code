@@ -1,4 +1,4 @@
-import { SURFACE_STYLES, type SurfaceStyle } from "@t3tools/contracts";
+import { SURFACE_STYLES, type SurfaceStyle } from "@t3tools/contracts/settings";
 import { msg, useGT, useMessages, type Msg } from "gt-react";
 
 import { Button, ContentButton } from "../ui/button";

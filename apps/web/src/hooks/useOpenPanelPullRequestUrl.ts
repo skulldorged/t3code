@@ -1,9 +1,9 @@
 import { pullRequestReferenceHostTarget } from "@t3tools/client-runtime/change-request-links";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
-import { EnvironmentId, ProjectId, type ScopedThreadRef } from "@t3tools/contracts";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { AsyncResult, type AtomRegistry } from "effect/reactivity";
-
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import {
   readPullRequestDetailSnapshot,
   resolvePullRequestReferenceHost,
@@ -15,8 +15,9 @@ import { environmentProjects } from "../state/projects";
 import { pullRequestEnvironment } from "../state/pullRequests";
 import { useEnvironmentQuery } from "../state/query";
 import { environmentServerConfigsAtom } from "../state/server";
-import { environmentThreadShells } from "../state/threads";
 import { useSupportsMultiplePullRequests } from "./useSupportsMultiplePullRequests";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import { environmentThreadShells } from "../state/threads";
 
 type PanelPullRequestSurface = Extract<
   NonNullable<ReturnType<typeof selectActiveRightPanelSurface>>,

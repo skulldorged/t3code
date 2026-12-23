@@ -5,15 +5,15 @@ import { parsePullRequestAnchor } from "@t3tools/shared/pullRequestAnchor";
  * and its menu are built by the detail panel, which owns every action; this card only lays out
  * the answer and the rows that explain it.
  */
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type {
-  EnvironmentId,
   PullRequestCheck,
   PullRequestChecksState,
   PullRequestDetailView,
   PullRequestRef,
   PullRequestUpdateMethod,
-  ScopedThreadRef,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/pullRequest";
 import { msg, T, useGT, useMessages, plural, part } from "gt-react";
 import {
   ChevronDownIcon,

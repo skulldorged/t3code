@@ -1,7 +1,7 @@
 // Fork: a connection straight from an untagged node of this server's own
 // Tailscale account is the owner. Drop this directory once upstream's
 // pingdotgg/t3code#26757 lands.
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { isTailnetHost } from "@t3tools/shared/hostClassification";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { isTailscaleIpv4Address } from "@t3tools/tailscale";

@@ -1,10 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { DeviceScreenSize } from "@t3tools/client-runtime/device/stream";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import * as Atom from "effect/reactivity/Atom";
 import { create } from "zustand";
-
 import { rendersServerTabNatively } from "~/browser/previewRuntime";
 import {
   type PreviewMiniPlayerSize,
@@ -14,11 +13,11 @@ import {
   previewMiniPlayerSourceThreadRef,
 } from "~/previewMiniPlayerStore";
 import { useThreadPreviewState } from "~/previewStateStore";
-import { useAgentDesktopState } from "~/state/agentDesktop";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import type { ChatCanvasPreview } from "../chat/chatCanvasLayout";
 import { deviceScreenKey, deviceStreamScreenAtom } from "../device/deviceStreamScreen";
 import { resolveDeviceMiniPlayerSourceSize } from "./previewMiniPlayerLayout";
+import { useAgentDesktopState } from "~/state/agentDesktop";
 
 // Browser streams fit inside the design's 320 x 200 frame; device frames keep their screen ratio.
 const BROWSER_MINI_PLAYER_FRAME_SIZE = { width: 320, height: 200 } as const;

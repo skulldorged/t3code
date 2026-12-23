@@ -4,14 +4,12 @@ import {
   worthKnowingCurrentFinding,
   worthKnowingFindingsForRun,
 } from "@t3tools/client-runtime/state/worth-knowing";
+import type { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type {
-  EnvironmentId,
-  RunId,
-  ScopedThreadRef,
-  ThreadId,
   WorthKnowingFinding,
   WorthKnowingFindingAction,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/worthKnowing";
 import { LightbulbIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { plural, part, T, useGT } from "gt-react";

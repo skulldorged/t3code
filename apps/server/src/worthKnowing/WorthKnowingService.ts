@@ -5,11 +5,9 @@
  *
  * @module worthKnowing/WorthKnowingService
  */
+import type { ProjectId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 import {
-  type OrchestrationV2TurnItem,
-  type ProjectId,
-  type RunId,
-  type ThreadId,
   WorthKnowingError,
   type WorthKnowingFinding,
   WorthKnowingFindingId,
@@ -17,7 +15,7 @@ import {
   type WorthKnowingThreadResult,
   type WorthKnowingUpdateFindingInput,
   type WorthKnowingUpdateFindingResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/worthKnowing";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";

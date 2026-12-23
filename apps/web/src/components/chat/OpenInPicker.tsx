@@ -6,12 +6,9 @@ import {
   THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS,
 } from "./threadDetailsPanelStyles";
 import { useLayoutPane } from "../../layout/layoutPaneContext";
-import {
-  AuthOrchestrationOperateScope,
-  buildRemoteOpenUrl,
-  EditorId,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { buildRemoteOpenUrl, EditorId } from "@t3tools/contracts/editor";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { memo, use } from "react";
 import { BackgroundThreadContext } from "./backgroundThread";

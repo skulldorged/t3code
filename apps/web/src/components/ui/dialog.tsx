@@ -1,4 +1,3 @@
-import { tooltipSafeFinalFocus } from "./focus-return";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { useRender } from "@base-ui/react/use-render";
 import { useGT } from "gt-react";
@@ -9,26 +8,27 @@ import {
   createContext,
   type ReactNode,
   use,
-  useId,
   useRef,
   useState,
+  useId,
 } from "react";
 import { cn } from "~/lib/utils";
 import { useNativeTitlebarHeight } from "~/lib/windowControlsOverlay";
 import { Button, type ButtonSize, type ButtonVariant } from "~/components/ui/button";
 import {
-  DIALOG_APP_POPUP_CLASS,
-  DIALOG_APP_PANEL_POPUP_CLASS,
-  DIALOG_APP_PANEL_BACKDROP_CLASS,
   DIALOG_BACKDROP_CLASS,
   DIALOG_MEDIA_BACKDROP_CLASS,
   DIALOG_MEDIA_POPUP_CLASS,
   DIALOG_MOBILE_SHEET_CLASS,
   DIALOG_POPUP_CLASS,
+  DIALOG_APP_POPUP_CLASS,
+  DIALOG_APP_PANEL_POPUP_CLASS,
+  DIALOG_APP_PANEL_BACKDROP_CLASS,
 } from "~/components/ui/dialog-styles";
 import { ScrollArea } from "~/components/ui/scroll-area";
-import { createPartPresence } from "~/components/ui/part-presence";
 import { usePortalContainer } from "./portal-container";
+import { tooltipSafeFinalFocus } from "./focus-return";
+import { createPartPresence } from "~/components/ui/part-presence";
 
 const { PartPresenceContext, useParts, usePart } = createPartPresence<"header">();
 
@@ -213,8 +213,8 @@ function DialogPopup({
             DIALOG_MOBILE_SHEET_CLASS,
           className,
         )}
-        data-has-header={parts.length > 0 ? "" : undefined}
-        data-slot="dialog-popup"
+            data-has-header={parts.length > 0 ? "" : undefined}
+            data-slot={variant === "media" ? "media-dialog-popup" : "dialog-popup"}
         initialFocus={initialFocus}
         render={renderRetainedPopup}
         {...props}

@@ -1,19 +1,22 @@
-import { ThreadId, type WorktreeSetupSnapshot } from "@t3tools/contracts";
 import {
+  ThreadId,
   CheckpointRef,
   NodeId,
-  ProviderDriverKind,
-  ProviderInstanceId,
-  ProviderThreadId,
   ProviderTurnId,
   RunAttemptId,
   TurnItemId,
   RuntimeRequestId,
+  MessageId,
+  RunId,
+  ProviderThreadId,
   ScheduledTaskId,
-  type OrchestrationV2ProjectedTurnItem,
-  type OrchestrationV2TurnItem,
-} from "@t3tools/contracts";
-import { countLiveSubagentTurnItems } from "@t3tools/client-runtime/state/subagentRuntime";
+} from "@t3tools/contracts/baseSchemas";
+import type {
+  OrchestrationV2ProjectedTurnItem,
+  OrchestrationV2TurnItem,
+} from "@t3tools/contracts/orchestrationV2";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { WorktreeSetupSnapshot } from "@t3tools/contracts/worktreeSetup";
 import * as DateTime from "effect/DateTime";
 import {
   deriveTimelineEntriesFromVisibleTurnItems,
@@ -29,25 +32,25 @@ import {
 } from "../../test-fixtures";
 import type { TurnDiffSummary } from "../../types";
 import { describe, expect, it } from "vite-plus/test";
-import { mSource } from "gt-react";
-import { MessageId, RunId } from "@t3tools/contracts";
 import {
+  computeStableMessagesTimelineRows,
+  deriveMessagesTimelineRows,
+  liveAnswerPreview,
+  deriveMessagesTimelineRowsWithState,
+  type MessagesTimelineRow,
+  workEntryDisplayLabel,
+  workEntryIsVisibleInGroup,
   applyWorkingWindow,
   applyBackgroundActivityGroups,
   wakeUpsRailKey,
   wakeUpsRailRows,
-  computeStableMessagesTimelineRows,
-  deriveMessagesTimelineRows,
-  liveAnswerPreview,
   withRunGroupsOpen,
   withTurnFoldOpen,
-  deriveMessagesTimelineRowsWithState,
   pendingApprovalSlotLabel,
-  type MessagesTimelineRow,
-  workEntryDisplayLabel,
   timelineTurnFoldRunIdsByEntryId,
-  workEntryIsVisibleInGroup,
 } from "./MessagesTimeline.logic";
+import { countLiveSubagentTurnItems } from "@t3tools/client-runtime/state/subagentRuntime";
+import { mSource } from "gt-react";
 import { presentSlashCommand } from "./timelineSlashCommands";
 
 describe("deriveMessagesTimelineRows", () => {

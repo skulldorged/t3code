@@ -20,89 +20,35 @@ import {
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import type { ToolCallDiffTarget } from "../../diffPanelStore";
-import { useLayoutPane, useLayoutPaneFocusedRef } from "../../layout/layoutPaneContext";
-import { subscribeDocumentReturn } from "../../lib/documentActivity";
 import { AudioPreviewUnmountContext } from "../files/AudioPreview";
-import { WORKING_BAR_CLASS_NAME, WorkFoldToggle, WorkingBarChip } from "./TimelineRowParts";
-import { ReadableErrorBody } from "./ReadableErrorBody";
-import { parseReadableError } from "@t3tools/client-runtime/work-log/presentation";
-import {
-  AssistantMetaTimelineRow,
-  AssistantTimelineRow,
-  HomeWidgetTimelineRow,
-  HtmlRenderTimelineRow,
-  McpAppTimelineRow,
-  ProposedPlanTimelineRow,
-  SentMessageTimelineRow,
-} from "./TimelineAssistantRows";
-import {
-  TimelineApprovalCtx,
-  type TimelineApprovalState,
-  type TimelinePendingRequest,
-  type TimelineRow,
-  TimelineRowActivityCtx,
-  type TimelineRowActivityState,
-  TimelineRowCtx,
-  TimelineWakeUpsRailCtx,
-  TimelineWakeUpsRailInteractionCtx,
-  type TimelineRowSharedState,
-  type TimelineUsageLimit,
-  type WorkGroupViewState,
-} from "./timelineRowContext";
-import {
-  BackgroundActivityTimelineRow,
-  LiveWorkEntryTimelineRow,
-  ThinkingTimelineRow,
-  WorkGroupSection,
-  WorkGroupToggleTimelineRow,
-  WorkingTimelineRow,
-} from "./TimelineWorkGroupRows";
-import { ViewedImagesTimelineRow } from "./TimelineWorkEntryRow";
-import {
-  useIncrementalTimelineRows,
-  useStableHandoffRuns,
-  useStableRows,
-  useTimelineSlashCommandCatalog,
-} from "./useTimelineRows";
-import {
-  holdTimelineRowTarget,
-  lastUserMessageRowIndex,
-  resolveTimelineOpeningTarget,
-  startTimelinePositionRestore,
-  type TimelineRowTarget,
-} from "./useTimelinePositionRestore";
-import { UserMessageRow } from "./TimelineUserMessageRow";
-import { useThreadFindPositionReader } from "./useThreadFindPositionReader";
-import { V2EventTimelineRow } from "./TimelineV2EventRow";
-import { TimelineMinimap } from "./TimelineMinimap";
 import { ThreadFindTimelineContext } from "./ThreadFindProvider";
 import { MarkdownFindContext } from "./markdownFindContext";
 import { ChatCanvasTimelineContext, useRegisterChatCanvasTimeline } from "./ChatCanvasContext";
 import { WorkLogBlock } from "./WorkLog";
-import { TimelineChildApprovalCard } from "./ChildThreadApprovals";
 import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
+import type { AssistantCitation } from "@t3tools/contracts/assistantCitations";
 import {
-  type WorktreeSetupSnapshot,
-  type AssistantCitation,
   type EnvironmentId,
   type MessageId,
-  type OrchestrationV2Subagent,
-  type OrchestrationV2TurnItem,
-  type ProviderApprovalDecision,
   type RunAttemptId,
-  type RuntimeRequestId,
   type RunId,
   ThreadId,
-} from "@t3tools/contracts";
-import type { ChildThreadApproval } from "@t3tools/client-runtime/state/thread-requests";
+  type RuntimeRequestId,
+} from "@t3tools/contracts/baseSchemas";
+import type {
+  OrchestrationV2TurnItem,
+  OrchestrationV2Subagent,
+} from "@t3tools/contracts/orchestrationV2";
+import type { WorktreeSetupSnapshot } from "@t3tools/contracts/worktreeSetup";
 import { deriveTimelineMinimapItems } from "./timelineMinimapItems";
 import {
   parseScopedThreadKey,
   scopedThreadKey,
   scopeThreadRef,
 } from "@t3tools/client-runtime/environment";
+import { INITIAL_RUN_FOLDS } from "@t3tools/client-runtime/work-log/run-folds";
 import { resolveWorkGroupScrollAnchor } from "@t3tools/client-runtime/work-log/scroll-anchor";
-import { type WorkflowOpening } from "@t3tools/client-runtime/state/subagentRuntime";
+import type { WorkflowOpening } from "@t3tools/client-runtime/state/subagentRuntime";
 import { flushSync } from "react-dom";
 import { observeResize } from "~/lib/observeResize";
 import { preserveReadingPosition } from "~/lib/preserveReadingPosition";
@@ -112,11 +58,11 @@ import {
   memo,
   use,
   useContext,
+  useLayoutEffect,
   useEffect,
   useEffectEvent,
   useId,
   useImperativeHandle,
-  useLayoutEffect,
   useRef,
   useState,
   type ComponentRef,
@@ -130,40 +76,25 @@ import {
   type MaintainScrollAtEndOptions,
 } from "@legendapp/list/react";
 import { type PendingApproval, type TimelineEntry } from "../../session-logic";
-import { type CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplates";
-
-const EMPTY_PENDING_APPROVALS: ReadonlyArray<PendingApproval> = [];
-const EMPTY_PENDING_APPROVAL_REQUEST_IDS: ReadonlySet<RuntimeRequestId> = new Set();
-const EMPTY_PENDING_APPROVALS_BY_ID: ReadonlyMap<RuntimeRequestId, PendingApproval> = new Map();
-const EMPTY_CHILD_THREAD_APPROVALS: ReadonlyArray<ChildThreadApproval> = [];
-const EMPTY_RESPONDING_REQUEST_IDS: TimelineApprovalState["respondingRequestIds"] = [];
-const EMPTY_RESOLVED_APPROVAL_DECISIONS: ReadonlyMap<RuntimeRequestId, ProviderApprovalDecision> =
-  new Map();
-const EMPTY_CHILD_APPROVALS_BY_THREAD_KEY: ReadonlyMap<
-  string,
-  ReadonlyArray<ChildThreadApproval>
-> = new Map();
-const EMPTY_CHILD_APPROVAL_THREAD_IDS: ReadonlySet<ThreadId> = new Set();
+import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplates";
 import { type ChatFileAttachment, type TurnDiffSummary } from "../../types";
-import { describeWake, wakeText } from "@t3tools/client-runtime/work-log/wake";
-import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import {
-  BellIcon,
   BotIcon,
-  Minimize2Icon,
   CircleAlertIcon,
-  Clock3Icon,
   MessageSquareIcon,
+  Minimize2Icon,
+  BellIcon,
+  Clock3Icon,
 } from "lucide-react";
-import type { HandoffEndpoints, HandoffTimelineRun } from "@t3tools/client-runtime/handoff";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
 import { Skeleton } from "../ui/skeleton";
 import { ExpandedImagePreview } from "./ExpandedImagePreview";
 import {
   CHAT_TIMELINE_ANCHOR_OFFSET,
-  readTimelineTopInset,
   readTimelinePosition,
   type RememberedTimelinePosition,
   rememberTimelinePosition,
+  readTimelineTopInset,
 } from "./timelineScrollAnchoring";
 import { AssistantSelectionToolbar } from "./AssistantSelectionToolbar";
 import type { AssistantCitationSourceAnchor } from "~/lib/assistantTextSelection";
@@ -194,30 +125,101 @@ import {
 import { type ThreadFindMatch } from "./threadFind";
 import { useThreadFindNavigation } from "./useThreadFindNavigation";
 import { TooltipProvider, TooltipScrollDismissArea } from "../ui/tooltip";
-import { WorktreeSetupRows } from "./WorktreeSetupCard";
 import { useOpenPrLink } from "~/lib/openPullRequestLink";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { cn } from "~/lib/utils";
 import { type TimestampFormat } from "@t3tools/contracts/settings";
 import { TimelineSystemDivider } from "./TimelineSystemDivider";
-import { SideChatContextLine } from "./SideChatContextLine";
+import { TimelineMinimap } from "./TimelineMinimap";
+import {
+  type TimelineRowSharedState,
+  type TimelineRowActivityState,
+  TimelineRowCtx,
+  TimelineRowActivityCtx,
+  type WorkGroupViewState,
+  type TimelineRow,
+  TimelineApprovalCtx,
+  type TimelineApprovalState,
+  type TimelinePendingRequest,
+  TimelineWakeUpsRailCtx,
+  TimelineWakeUpsRailInteractionCtx,
+  type TimelineUsageLimit,
+} from "./timelineRowContext";
 import { threadLinkOrigins } from "./MarkdownThreadLink";
 import { McpServerIconsProvider } from "./McpServerIconsContext";
+import {
+  WorkGroupSection,
+  WorkingTimelineRow,
+  ThinkingTimelineRow,
+  LiveWorkEntryTimelineRow,
+  WorkGroupToggleTimelineRow,
+  BackgroundActivityTimelineRow,
+} from "./TimelineWorkGroupRows";
+import { ViewedImagesTimelineRow } from "./TimelineWorkEntryRow";
+import { UserMessageRow } from "./TimelineUserMessageRow";
+import {
+  AssistantTimelineRow,
+  AssistantMetaTimelineRow,
+  ProposedPlanTimelineRow,
+  HtmlRenderTimelineRow,
+  SentMessageTimelineRow,
+  HomeWidgetTimelineRow,
+  McpAppTimelineRow,
+} from "./TimelineAssistantRows";
+import { V2EventTimelineRow } from "./TimelineV2EventRow";
+import {
+  lastUserMessageRowIndex,
+  resolveTimelineOpeningTarget,
+  holdTimelineRowTarget,
+  startTimelinePositionRestore,
+  type TimelineRowTarget,
+} from "./useTimelinePositionRestore";
 import {
   attachTimelineViewport,
   nextListOpening,
   type TimelineListOpening,
   type TimelineViewport,
 } from "./timelineViewport";
+import { useThreadFindPositionReader } from "./useThreadFindPositionReader";
 import { ThreadActivityAnnouncer } from "./ThreadActivityAnnouncer";
-import { formatUpcomingTimestamp } from "../../timestampFormat";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
-import { DiffStatBlocks } from "./DiffStatLabel";
-import { useNowMinute } from "../../hooks/useNowMinute";
-import { useDeadlinePassed } from "../../hooks/useDeadline";
+import {
+  useStableHandoffRuns,
+  useIncrementalTimelineRows,
+  useStableRows,
+  useTimelineSlashCommandCatalog,
+} from "./useTimelineRows";
 import { useClientSettings } from "../../hooks/useSettings";
 import { useAtomValue } from "@effect/atom-react";
 import { serverEnvironment } from "../../state/server";
+import { useLayoutPane, useLayoutPaneFocusedRef } from "../../layout/layoutPaneContext";
+import { subscribeDocumentReturn } from "../../lib/documentActivity";
+import { WORKING_BAR_CLASS_NAME, WorkFoldToggle, WorkingBarChip } from "./TimelineRowParts";
+import { ReadableErrorBody } from "./ReadableErrorBody";
+import { parseReadableError } from "@t3tools/client-runtime/work-log/presentation";
+import { TimelineChildApprovalCard } from "./ChildThreadApprovals";
+import type { ProviderApprovalDecision } from "@t3tools/contracts/providerPolicy";
+import type { ChildThreadApproval } from "@t3tools/client-runtime/state/thread-requests";
+import { describeWake, wakeText } from "@t3tools/client-runtime/work-log/wake";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import type { HandoffEndpoints, HandoffTimelineRun } from "@t3tools/client-runtime/handoff";
+import { WorktreeSetupRows } from "./WorktreeSetupCard";
+import { SideChatContextLine } from "./SideChatContextLine";
+import { formatUpcomingTimestamp } from "../../timestampFormat";
+import { DiffStatBlocks } from "./DiffStatLabel";
+import { useNowMinute } from "../../hooks/useNowMinute";
+import { useDeadlinePassed } from "../../hooks/useDeadline";
+const EMPTY_PENDING_APPROVALS: ReadonlyArray<PendingApproval> = [];
+const EMPTY_PENDING_APPROVAL_REQUEST_IDS: ReadonlySet<RuntimeRequestId> = new Set();
+const EMPTY_PENDING_APPROVALS_BY_ID: ReadonlyMap<RuntimeRequestId, PendingApproval> = new Map();
+const EMPTY_CHILD_THREAD_APPROVALS: ReadonlyArray<ChildThreadApproval> = [];
+const EMPTY_RESPONDING_REQUEST_IDS: TimelineApprovalState["respondingRequestIds"] = [];
+const EMPTY_RESOLVED_APPROVAL_DECISIONS: ReadonlyMap<RuntimeRequestId, ProviderApprovalDecision> =
+  new Map();
+const EMPTY_CHILD_APPROVALS_BY_THREAD_KEY: ReadonlyMap<
+  string,
+  ReadonlyArray<ChildThreadApproval>
+> = new Map();
+const EMPTY_CHILD_APPROVAL_THREAD_IDS: ReadonlySet<ThreadId> = new Set();
 
 const NOOP_USE_ARTIFACT_TEMPLATE = () => {};
 const NOOP_OPEN_ATTACHMENT = (_attachment: ChatFileAttachment) => {};
@@ -597,9 +599,17 @@ const ConversationTimeline = memo(function ConversationTimeline({
     ...timelineListStateFor(listIdentityKey),
     findOpenAtOpening: findOpen,
   }));
-  const [expandedRunIds, setExpandedRunIds] = useState<ReadonlySet<RunId>>(
-    () => listState.rememberedPosition?.disclosures?.runs ?? new Set(),
+  const [runFolds, setRunFolds] = useState(
+    () => listState.rememberedPosition?.disclosures?.runs ?? INITIAL_RUN_FOLDS,
   );
+  const { expandedRunIds } = runFolds;
+  const setExpandedRunIds = (
+    update: ReadonlySet<RunId> | ((existing: ReadonlySet<RunId>) => ReadonlySet<RunId>),
+  ) =>
+    setRunFolds((folds) => {
+      const next = typeof update === "function" ? update(folds.expandedRunIds) : update;
+      return next === folds.expandedRunIds ? folds : { ...folds, expandedRunIds: next };
+    });
   const [openHistoryRunId, setOpenHistoryRunId] = useState<RunId | null>(null);
   const [foldRevealBaseIds, setFoldRevealBaseIds] = useState<ReadonlySet<string> | null>(null);
   const [expandedWorkGroupIds, setExpandedWorkGroupIds] = useState<ReadonlySet<string>>(
@@ -626,6 +636,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     () => new Map(),
   );
   const [fullscreenAppRowId, setFullscreenAppRowId] = useState<string | null>(null);
+  let paintedRunFolds = runFolds;
   let paintedExpandedRunIds = expandedRunIds;
   let paintedExpandedWorkGroupIds = expandedWorkGroupIds;
   let paintedExpandedAttemptIds = expandedAttemptIds;
@@ -648,10 +659,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
     setFullscreenAppRowId(null);
     setOpenHistoryRunId(null);
     setFoldRevealBaseIds(null);
-    paintedExpandedRunIds = rememberedPosition?.disclosures?.runs ?? new Set();
+    paintedRunFolds = rememberedPosition?.disclosures?.runs ?? INITIAL_RUN_FOLDS;
+    paintedExpandedRunIds = paintedRunFolds.expandedRunIds;
     paintedExpandedWorkGroupIds = rememberedPosition?.disclosures?.workGroups ?? new Set();
     paintedExpandedAttemptIds = rememberedPosition?.disclosures?.attempts ?? new Set();
-    setExpandedRunIds(paintedExpandedRunIds);
+    setRunFolds(paintedRunFolds);
     setExpandedWorkGroupIds(paintedExpandedWorkGroupIds);
     setExpandedAttemptIds(paintedExpandedAttemptIds);
   }
@@ -1514,7 +1526,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
           scrollOffset: element.scrollTop,
           atEnd: isAtEnd,
           disclosures: {
-            runs: paintedExpandedRunIds,
+            runs: paintedRunFolds,
             workGroups: paintedExpandedWorkGroupIds,
             attempts: paintedExpandedAttemptIds,
             workGroupState: workGroupViewState,

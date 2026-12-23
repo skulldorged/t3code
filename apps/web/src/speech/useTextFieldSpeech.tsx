@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { resolveTranscriptCommit } from "@t3tools/client-runtime/voice-input";
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { ComposerSpeechButton } from "~/components/chat/ComposerSpeechButton";

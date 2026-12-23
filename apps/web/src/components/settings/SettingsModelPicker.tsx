@@ -1,8 +1,6 @@
-import type {
-  ProviderDriverKind,
-  ProviderOptionSelection,
-  ServerProviderModel,
-} from "@t3tools/contracts";
+import type { ProviderOptionSelection } from "@t3tools/contracts/model";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import type { ServerProviderModel } from "@t3tools/contracts/server";
 import { useGT } from "gt-react";
 import type { ComponentProps } from "react";
 

@@ -1,5 +1,5 @@
 import { useFormattingLocale } from "~/i18n/I18nProvider";
-import type { VcsStatusResult } from "@t3tools/contracts";
+import type { VcsStatusResult } from "@t3tools/contracts/git";
 import { T, useGT, plural, part } from "gt-react";
 import { FileDiffIcon, GitBranchIcon, GitBranchPlusIcon } from "lucide-react";
 import { type SetStateAction, useId, useState } from "react";

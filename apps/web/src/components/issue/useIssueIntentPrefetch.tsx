@@ -1,13 +1,11 @@
 import { useAtomMount } from "@effect/atom-react";
-import type { IssueRef } from "@t3tools/contracts";
-import { useImperativeHandle, useRef, type Ref } from "react";
-import { Atom } from "effect/reactivity";
-
+import type { IssueRef } from "@t3tools/contracts/issue";
+import * as Atom from "effect/reactivity/Atom";
 import { useIntentTarget } from "~/hooks/useIntentTarget";
-import { useStableCallback } from "~/hooks/useStableCallback";
 import { issueEnvironment } from "~/state/issues";
-
 import type { IssueRowTarget } from "./IssueRow";
+import { useImperativeHandle, useRef, type Ref } from "react";
+import { useStableCallback } from "~/hooks/useStableCallback";
 
 const EMPTY_PREFETCH_ATOM = Atom.make(undefined);
 

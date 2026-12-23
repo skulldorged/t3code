@@ -1,6 +1,6 @@
 // Fork: keeps a full-access peer link to every other T3 Code machine on the
 // owner's tailnet. Link sessions last 30 days, so each is renewed a week early.
-import { type EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";

@@ -1,4 +1,5 @@
-import type { EnvironmentId, WorthKnowingContextRecord } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { WorthKnowingContextRecord } from "@t3tools/contracts/composerContext";
 import { useGT } from "gt-react";
 import { LightbulbIcon } from "lucide-react";
 

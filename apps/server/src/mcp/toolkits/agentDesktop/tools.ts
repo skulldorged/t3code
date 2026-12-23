@@ -5,8 +5,8 @@ import {
   AgentDesktopSummary,
   AgentDesktopTargetInput,
   AgentDesktopToolError,
-  OrchestratorMcpFailure,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/agentDesktop";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import * as Schema from "effect/Schema";
 import { McpSchema, Tool, Toolkit } from "effect/ai";
 

@@ -3,10 +3,12 @@
 import {
   EnvironmentId,
   NonNegativeInt,
+  TrimmedNonEmptyString,
+} from "@t3tools/contracts/baseSchemas";
+import {
   OrchestratorMcpEnvironmentTarget,
   OrchestratorMcpFailure,
-  TrimmedNonEmptyString,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestratorMcp";
 import * as Schema from "effect/Schema";
 import { Tool, Toolkit } from "effect/ai";
 import * as CommandFollows from "../../../commands/CommandFollows.ts";

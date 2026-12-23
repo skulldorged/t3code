@@ -7,8 +7,8 @@ import {
 import {
   AGENT_DESKTOP_STREAM_BASE_PATH,
   type AgentDesktopState,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/agentDesktop";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import { AsyncResult, Atom } from "effect/reactivity";

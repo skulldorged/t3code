@@ -6,12 +6,9 @@ import {
   resolveThreadListStatus,
 } from "@t3tools/client-runtime/state/thread-status";
 import { isShownUnderParent } from "@t3tools/client-runtime/state/threads";
-import {
-  isProviderNativeSubagentThread,
-  type DesktopShellThread,
-  type DesktopShellThreads,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { DesktopShellThread, DesktopShellThreads } from "@t3tools/contracts/ipc";
+import { isProviderNativeSubagentThread } from "@t3tools/contracts/orchestrationV2";
 
 import { resolveThreadLastVisitedAt } from "./Sidebar.logic";
 

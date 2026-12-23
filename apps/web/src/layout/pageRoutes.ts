@@ -1,4 +1,4 @@
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { defaultStringifySearch } from "@tanstack/react-router";
 
 import { WORKFLOWS_PAGE_REF } from "../closedViewStore";

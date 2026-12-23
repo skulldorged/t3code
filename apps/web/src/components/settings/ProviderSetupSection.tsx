@@ -8,14 +8,11 @@ import {
   squashAtomCommandFailure,
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
-import {
-  ANTIGRAVITY_AUTH_METHODS,
-  type AntigravityAuthMethod,
-  type EnvironmentId,
-  type ProviderInstallState,
-  type ProviderInstanceId,
-  type ServerProvider,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ProviderInstallState } from "@t3tools/contracts/providerSetup";
+import type { ServerProvider } from "@t3tools/contracts/server";
+import { ANTIGRAVITY_AUTH_METHODS, type AntigravityAuthMethod } from "@t3tools/contracts/settings";
 import { T, useGT, useMessages } from "gt-react";
 import { CheckIcon, Trash2Icon } from "lucide-react";
 import { useRef, useState } from "react";
@@ -32,7 +29,7 @@ import { Spinner } from "../ui/spinner";
 import { Text } from "../ui/text";
 import { WizardFooter, WizardPanel } from "../ui/wizard";
 import { ProviderAuthenticationSection } from "./ProviderAuthenticationSection";
-import { getProviderVersionLabel } from "./providerStatus";
+import { getProviderVersionLabel } from "@t3tools/client-runtime/provider-status";
 import { SettingsRow } from "./settingsLayout";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 

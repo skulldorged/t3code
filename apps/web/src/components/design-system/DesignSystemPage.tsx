@@ -1,5 +1,5 @@
 /* oxlint-disable t3code/no-untranslated-copy -- Dev-only design catalog (loaded behind import.meta.env.DEV); its sample copy stays English. */
-import { SURFACE_STYLES, type SurfaceStyle } from "@t3tools/contracts";
+import { SURFACE_STYLES, type SurfaceStyle } from "@t3tools/contracts/settings";
 import {
   ArchiveIcon,
   ArrowUpIcon,

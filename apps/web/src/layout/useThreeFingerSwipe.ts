@@ -1,4 +1,4 @@
-import type { LayoutKeybindingCommand } from "@t3tools/contracts";
+import type { LayoutKeybindingCommand } from "@t3tools/contracts/keybindings";
 import { useEffect } from "react";
 
 import { getClientSettings } from "../hooks/useSettings";

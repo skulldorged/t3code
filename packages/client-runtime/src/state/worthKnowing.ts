@@ -1,10 +1,10 @@
-import {
-  WS_METHODS,
-  type EnvironmentId,
-  type WorthKnowingContextRecord,
-  type WorthKnowingFinding,
-  type WorthKnowingFindingStatus,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { WorthKnowingContextRecord } from "@t3tools/contracts/composerContext";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
+import type {
+  WorthKnowingFinding,
+  WorthKnowingFindingStatus,
+} from "@t3tools/contracts/worthKnowing";
 import {
   sanitizeComposerContextLabel,
   toKindScopedComposerContextId,

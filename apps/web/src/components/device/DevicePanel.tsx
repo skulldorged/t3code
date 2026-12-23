@@ -4,8 +4,8 @@ import type {
   DevicePlatform,
   DeviceServiceState,
   DeviceSummary,
-  ScopedThreadRef,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/device";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useAtomMount } from "@effect/atom-react";
 import { Schema } from "effect";
 import { msg, T, useGT, useMessages, Var } from "gt-react";

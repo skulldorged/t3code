@@ -5,20 +5,21 @@ import {
   EventId,
   MessageId,
   ThreadId,
-  type ScopedThreadRef,
   NodeId,
-  ProviderDriverKind,
   ProviderSessionId,
-  ProviderTurnId,
   RuntimeRequestId,
   TurnItemId,
-  type OrchestrationV2TurnItem,
-  type OrchestrationV2ThreadProjection,
-} from "@t3tools/contracts";
+  ProviderTurnId,
+} from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type {
+  OrchestrationV2ThreadProjection,
+  OrchestrationV2TurnItem,
+} from "@t3tools/contracts/orchestrationV2";
 import { describe, expect, it, vi } from "vite-plus/test";
-import * as DateTime from "effect/DateTime";
-import { projectTurnItemForWire } from "@t3tools/shared/wireProjection";
-import { Atom, AtomRegistry, AsyncResult } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Cause from "effect/Cause";
 import { togglePendingUserInputOptionSelection } from "./pendingUserInput.ts";
 import {
@@ -46,6 +47,9 @@ import {
   type ThreadRequestsResolved,
   type ThreadPendingApproval,
 } from "./threadRequests.ts";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import * as DateTime from "effect/DateTime";
+import { projectTurnItemForWire } from "@t3tools/shared/wireProjection";
 
 const requestId = RuntimeRequestId.make("async-question");
 const nodeId = NodeId.make("async-question-node");
