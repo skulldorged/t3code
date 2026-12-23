@@ -242,6 +242,7 @@ export function NoProjectsComposer({
           onCompactContext={noop}
           onSend={onStartWithoutProject ? handleStartWithoutProject : noop}
           onSteerNextQueuedMessage={nothingQueued}
+          threadOwesWork={nothingQueued}
           onResume={noop}
           onInterrupt={noop}
           onSelectActivePendingUserInputOption={() => false}
