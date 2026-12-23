@@ -364,7 +364,11 @@ function LinkedComment({
         ) : (
           <>
             {author}
-            <PullRequestReviewOutcomeBadge outcome={outcome} className="shrink-0" />
+            <PullRequestReviewOutcomeBadge
+              outcome={outcome}
+              historical={subject.approvalConfirmed === false}
+              className="shrink-0"
+            />
           </>
         )}
         <span className="shrink-0">

@@ -559,7 +559,9 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
     0,
   );
   // Filter whole conversations before promoting open threads, keeping human replies to bots.
-  const filtered = new Set(filterPullRequestConversationItems(items, commentFilter));
+  const filtered = new Set(
+    filterPullRequestConversationItems(items, commentFilter, detail.provider),
+  );
   const filteredItems = items.filter((item) => filtered.has(item) || itemMatchesLink(item));
   const filteredOutCount =
     commentCount -
@@ -573,7 +575,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
   const openThreadIds = new Set(
     filteredItems.flatMap((item) =>
       item.kind === "thread" &&
-      !isPullRequestCommentFinished(item.root, item.thread) &&
+      !isPullRequestCommentFinished(item.root, item.thread, detail.provider) &&
       !isPullRequestThreadOutdatedBotOnly(item)
         ? [item.id]
         : [],
@@ -586,7 +588,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
     item.kind === "thread" ? !promotedIds.has(item.id) : !pinnedIds.has(item.id),
   );
   const isQuietItem = (item: PullRequestConversationItem) =>
-    isPullRequestConversationItemQuiet(item, openThreadReviewUrls);
+    isPullRequestConversationItemQuiet(item, openThreadReviewUrls, detail.provider);
   const { primary: primaryTalkItems, quiet: quietTalkItems } =
     partitionPullRequestConversationItems(talkItems, isQuietItem);
   const primaryConversationCount =
@@ -899,7 +901,10 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
           <>
             <CommentIdentity comment={comment} detail={detail} threadRef={threadRef} />
             {outcome ? (
-              <PullRequestReviewOutcomeBadge outcome={outcome} />
+              <PullRequestReviewOutcomeBadge
+                outcome={outcome}
+                historical={comment.approvalConfirmed === false}
+              />
             ) : comment.reviewState ? (
               <span>{reviewStateLabel(comment.reviewState, resolve)}</span>
             ) : null}
@@ -1200,7 +1205,8 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
       ) : null;
     if (
       item.kind === "thread" &&
-      (isPullRequestCommentFinished(comment, thread) || isPullRequestThreadOutdatedBotOnly(item))
+      (isPullRequestCommentFinished(comment, thread, detail.provider) ||
+        isPullRequestThreadOutdatedBotOnly(item))
     ) {
       const chat = chatSubject(comment, item.thread);
       return (

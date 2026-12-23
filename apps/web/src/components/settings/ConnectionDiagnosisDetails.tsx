@@ -21,6 +21,7 @@ import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { useDeadlinePassed } from "../../hooks/useDeadline";
 import { useNowSecond } from "../../hooks/useNowSecond";
 import { cn } from "../../lib/utils";
+import { retryClerkLoad } from "../clerk/clerkLoadFailure";
 import { Button, InlineButton } from "../ui/button";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 
@@ -134,11 +135,13 @@ export function ConnectionDiagnosisPanel({
   hostLabel,
   diagnosis,
   onRetry,
+  reloadsToRetry,
   onAddRoute,
 }: {
   readonly hostLabel: string;
   readonly diagnosis: ConnectionDiagnosis;
   readonly onRetry: () => void;
+  readonly reloadsToRetry: boolean;
   readonly onAddRoute: (() => void) | null;
 }) {
   const gt = useGT();
@@ -204,8 +207,13 @@ export function ConnectionDiagnosisPanel({
         ))}
       </dl>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" size="xs" variant="secondary" onClick={onRetry}>
-          <T>Retry now</T>
+        <Button
+          type="button"
+          size="xs"
+          variant="secondary"
+          onClick={reloadsToRetry ? retryClerkLoad : onRetry}
+        >
+          {reloadsToRetry ? <T>Reload</T> : <T>Retry now</T>}
         </Button>
         <Button
           type="button"

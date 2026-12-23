@@ -1,4 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
+import { isProviderCheckPending } from "@t3tools/client-runtime/state/provider-instance-display";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 
 import {
@@ -276,29 +277,32 @@ function ProviderSetupActions({
   const signedIn =
     provider.auth.status === "authenticated" ||
     (provider.auth.status === "unknown" && auth?.phase === "succeeded");
+  const checking = !installed && isProviderCheckPending(provider);
   const queryError = authQuery.error ?? installQuery.error;
   const actionsDisabled = pendingLabel !== null || queryError !== null;
   const installedVersionLabel = getProviderVersionLabel(installation?.installedVersion);
 
   const runtimeDescription = installActive
     ? gt`Installing on ${{ environment: environmentLabel }}…`
-    : installed
-      ? usesCustomBinary
-        ? gt`Uses the custom binary path below. Installation keeps that path.`
-        : installedVersionLabel
-          ? gt`Installed on ${{ environment: environmentLabel }} (${{ version: installedVersionLabel }}).`
-          : gt`Installed on ${{ environment: environmentLabel }}.`
-      : usesCustomBinary
-        ? enabled
-          ? gt`The configured ${{ name }} binary is unavailable.`
-          : gt`The configured ${{ name }} binary has not been checked.`
-        : !provider.setup?.canInstall
-          ? gt`Automatic installation unavailable. Set a binary path or use another environment.`
-          : installation === null
-            ? gt`Checking ${{ name }}.`
-            : installation.totalBytes
-              ? gt`Not installed (${{ size: Math.ceil(installation.totalBytes / 1_000_000) }} MB download).`
-              : gt`Not installed on ${{ environment: environmentLabel }}.`;
+    : checking
+      ? gt`Checking ${{ name }}.`
+      : installed
+        ? usesCustomBinary
+          ? gt`Uses the custom binary path below. Installation keeps that path.`
+          : installedVersionLabel
+            ? gt`Installed on ${{ environment: environmentLabel }} (${{ version: installedVersionLabel }}).`
+            : gt`Installed on ${{ environment: environmentLabel }}.`
+        : usesCustomBinary
+          ? enabled
+            ? gt`The configured ${{ name }} binary is unavailable.`
+            : gt`The configured ${{ name }} binary has not been checked.`
+          : !provider.setup?.canInstall
+            ? gt`Automatic installation unavailable. Set a binary path or use another environment.`
+            : installation === null
+              ? gt`Checking ${{ name }}.`
+              : installation.totalBytes
+                ? gt`Not installed (${{ size: Math.ceil(installation.totalBytes / 1_000_000) }} MB download).`
+                : gt`Not installed on ${{ environment: environmentLabel }}.`;
 
   const installButtonLabel = installation?.installedVersion
     ? installation.version && installation.version !== installation.installedVersion
@@ -524,6 +528,7 @@ function ProviderSetupActions({
               <T>Cancel installation</T>
             </Button>
           ) : !installActive &&
+            !checking &&
             provider.setup?.canInstall &&
             !usesCustomBinary &&
             (managedRuntime ||

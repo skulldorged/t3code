@@ -74,15 +74,17 @@ function ThreadNowLine({
   });
   return (
     <ThreadNowDisclosureContext value={{ open, setOpen, panelId }}>
-      <ComposerBanner.Root
-        role={announce ? "alert" : undefined}
-        className={FADE_IN}
-        data-thread-now-line="true"
-      >
+      <ComposerBanner.Root className={FADE_IN} data-thread-now-line="true">
         <ComposerBanner.Row>
           <ComposerBanner.Icon>{item.icon}</ComposerBanner.Icon>
           <ComposerBanner.Content>
-            <span dir="auto" ref={textRef} className={composerBannerTitleClassName}>
+            {/* Actions stay outside the alert: their timer would be announced every second. */}
+            <span
+              role={announce ? "alert" : undefined}
+              dir="auto"
+              ref={textRef}
+              className={composerBannerTitleClassName}
+            >
               {item.title}
             </span>
             {item.description ? (

@@ -248,7 +248,7 @@ export function PullRequestReadinessCard({
     );
 
   // Reviews: the same entries the reviewer row used to draw, now behind the approvals row.
-  const reviewOutcomes = latestPullRequestReviewOutcomes(detail.comments, detail.commits);
+  const reviewOutcomes = latestPullRequestReviewOutcomes(detail);
   const outcomeByLogin = new Map(
     reviewOutcomes.flatMap((entry) =>
       entry.actor ? [[reviewerKey(entry.actor.login), entry] as const] : [],

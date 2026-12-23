@@ -369,6 +369,7 @@ ${serverVersion ? `${gt`Version ${{ version: serverVersion }}`}\n` : ""}${
               hostLabel={environment.label}
               diagnosis={diagnosis}
               onRetry={() => void retryNow(environmentId)}
+              reloadsToRetry={environment.connection.signInMissing === true}
               onAddRoute={relayOnly ? () => onAddRoute(environment) : null}
             />
           ) : null}

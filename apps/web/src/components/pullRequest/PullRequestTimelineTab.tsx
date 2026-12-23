@@ -9,6 +9,7 @@ import type {
 } from "@t3tools/contracts";
 import {
   CheckIcon,
+  CircleCheckIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   ExternalLinkIcon,
@@ -34,13 +35,15 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collaps
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import {
   buildPullRequestRail,
-  isPullRequestVerdictStale,
-  newestPullRequestCommitAt,
   pullRequestBodyPreview,
   visibleBody,
   type PullRequestChatSubject,
   type PullRequestRailEntry,
 } from "./pullRequestDetail.logic";
+import {
+  newestPullRequestCommitTime,
+  pullRequestReviewFreshness,
+} from "@t3tools/client-runtime/pull-request-reviewers";
 import { PullRequestMarkdown } from "./PullRequestMarkdown";
 import {
   PullRequestActorAvatar,
@@ -221,7 +224,7 @@ function RailEntry({
   detail,
   environmentId,
   threadRef,
-  newestCommitAt,
+  newestCommitTime,
   onOpenCommit,
   onOpenCode,
   onOpenHost,
@@ -234,7 +237,7 @@ function RailEntry({
   detail: PullRequestDetailView;
   environmentId: EnvironmentId;
   threadRef: ScopedThreadRef | null;
-  newestCommitAt: string | null;
+  newestCommitTime: number;
   onOpenCommit: (oid: string) => void;
   onOpenCode?: ((path: string) => void) | undefined;
   onOpenHost: OpenOnHost;
@@ -397,7 +400,9 @@ function RailEntry({
       );
     case "review": {
       const reviewUrl = entry.comment.url;
-      const stale = isPullRequestVerdictStale(entry.at, newestCommitAt);
+      const freshness = pullRequestReviewFreshness(entry.comment, newestCommitTime);
+      const stale = freshness === "outdated";
+      const historical = freshness === "historical";
       const body = visibleBody(entry.comment.body);
       const first = entry.threads[0];
       const unresolved = entry.threads.filter((thread) => !thread.isResolved).length;
@@ -405,9 +410,15 @@ function RailEntry({
       return (
         <li className="relative min-h-6 pb-2.5 pl-8.5 [contain-intrinsic-block-size:48px] [content-visibility:auto]">
           <RailMarker
-            className={stale ? undefined : pullRequestReviewOutcomeToneClassName(entry.outcome)}
+            className={
+              stale || historical ? undefined : pullRequestReviewOutcomeToneClassName(entry.outcome)
+            }
           >
-            <PullRequestReviewOutcomeIcon outcome={entry.outcome} className="size-3.5" />
+            {historical ? (
+              <CircleCheckIcon aria-hidden className="size-3.5" />
+            ) : (
+              <PullRequestReviewOutcomeIcon outcome={entry.outcome} className="size-3.5" />
+            )}
           </RailMarker>
           <div className="flex min-h-6 min-w-0 items-center gap-2 text-body">
             <h2 className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1">
@@ -417,7 +428,7 @@ function RailEntry({
                 render={<span className="text-muted-foreground" />}
                 label={pullRequestReviewOutcomeStaleLabel(entry.outcome, resolve)}
               >
-                {verb}
+                {historical ? gt`Previously approved` : verb}
                 {stale ? <span className="sr-only">{gt`, before the latest commits`}</span> : null}
               </SharedTooltipTrigger>
             </h2>
@@ -618,7 +629,7 @@ export function PullRequestTimelineTab({
       ? choices.rows
       : Object.fromEntries(timelineDisclosureByScopeKey.get(disclosureKey) ?? []);
   const ordered = order === "newest" ? entries : entries.toReversed();
-  const newestCommitAt = newestPullRequestCommitAt(detail.commits);
+  const newestCommitTime = newestPullRequestCommitTime(detail.commits);
   const lastSeen = useTimelineLastSeen(detail.url);
   const isNew = (entry: (typeof ordered)[number]) =>
     lastSeen !== null && Date.parse(entry.at) > lastSeen;
@@ -661,7 +672,7 @@ export function PullRequestTimelineTab({
         detail,
         environmentId,
         threadRef,
-        newestCommitAt,
+        newestCommitTime,
         dividerIndex,
         lastSeen,
         onAddToChat,
@@ -694,7 +705,7 @@ export function PullRequestTimelineTab({
                 detail={detail}
                 environmentId={environmentId}
                 threadRef={threadRef}
-                newestCommitAt={newestCommitAt}
+                newestCommitTime={newestCommitTime}
                 onOpenCommit={onOpenCommit}
                 onOpenCode={onOpenCode}
                 onOpenHost={openOnHost}

@@ -1660,8 +1660,10 @@ export function PullRequestDetailPanel({
       : latestChecksState;
   const checksStale = checksState !== detailChecksState;
   const reviewOutcomes =
-    detail && activity !== null && !detail.commentsTruncated
-      ? latestPullRequestReviewOutcomes(detail.comments, detail.commits)
+    detail &&
+    activity !== null &&
+    (!detail.commentsTruncated || detail.currentApprovers !== undefined)
+      ? latestPullRequestReviewOutcomes(detail)
       : null;
   // Without full verdict history, an existing approval would read as missing or a stale one as current.
   const viewerReview =

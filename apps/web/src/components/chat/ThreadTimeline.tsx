@@ -10,6 +10,8 @@ import {
   resolveThreadSwitchTimeline,
   timelineHasEphemeralPreviewUrls,
 } from "../ChatView.logic";
+import { FileLinkOpenerContext } from "../files/fileLinkOpener";
+import { openFileLinkFromChat } from "../files/FilePreviewDialog";
 import { MessagesTimeline } from "./MessagesTimeline";
 
 /**
@@ -77,17 +79,21 @@ export function ThreadTimeline({
       ? resolveHandoffEndpoints(handoffEntry.projectedItem.item, timelineProps.runs)
       : undefined;
   return (
-    <MessagesTimeline
-      {...timelineProps}
-      syncing={syncing}
-      timelineEntries={
-        handoffEntry ? displayedEntries.filter((entry) => entry !== handoffEntry) : displayedEntries
-      }
-      parentThreadLink={
-        handoff && timelineProps.parentThreadLink
-          ? { ...timelineProps.parentThreadLink, handoff }
-          : (timelineProps.parentThreadLink ?? null)
-      }
-    />
+    <FileLinkOpenerContext value={openFileLinkFromChat}>
+      <MessagesTimeline
+        {...timelineProps}
+        syncing={syncing}
+        timelineEntries={
+          handoffEntry
+            ? displayedEntries.filter((entry) => entry !== handoffEntry)
+            : displayedEntries
+        }
+        parentThreadLink={
+          handoff && timelineProps.parentThreadLink
+            ? { ...timelineProps.parentThreadLink, handoff }
+            : (timelineProps.parentThreadLink ?? null)
+        }
+      />
+    </FileLinkOpenerContext>
   );
 }

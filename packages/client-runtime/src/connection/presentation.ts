@@ -31,6 +31,7 @@ export interface EnvironmentConnectionPresentation {
   readonly awaitingApproval?: true;
   /** Epoch ms of the next automatic attempt while backing off. */
   readonly retryAt?: number | null;
+  readonly signInMissing?: true;
 }
 
 /**
@@ -50,11 +51,12 @@ export interface EnvironmentPresentation {
 
 function failureError(
   failure: SupervisorConnectionState["lastFailure"],
-): Pick<EnvironmentConnectionPresentation, "error" | "i18nError" | "traceId"> {
+): Pick<EnvironmentConnectionPresentation, "error" | "i18nError" | "traceId" | "signInMissing"> {
   return {
     error: failure?.message ?? null,
     ...(failure?.i18nMessage !== undefined ? { i18nError: failure.i18nMessage } : {}),
     traceId: failure?.traceId ?? null,
+    ...(failure?.failureCause === "sign_in_missing" ? { signInMissing: true } : {}),
   };
 }
 

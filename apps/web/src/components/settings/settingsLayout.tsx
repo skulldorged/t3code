@@ -1085,12 +1085,15 @@ export function SettingsLoadingNotice() {
 
 /** Every settings page is one column, 36px from the top, with 28px between sections. */
 export function SettingsPageContainer({
+  banner,
   children,
   className,
   width = "readable",
   searchTargetFallbacks,
   centered = false,
 }: {
+  /** Goes above the scope sentence. */
+  banner?: ReactNode;
   children: ReactNode;
   className?: string;
   width?: WorkspacePageWidth;
@@ -1140,6 +1143,7 @@ export function SettingsPageContainer({
             className,
           )}
         >
+          {banner}
           {children}
         </WorkspacePageContainer>
       </div>

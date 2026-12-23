@@ -21,6 +21,7 @@ import {
   markdownLinksJson,
   markdownCitationRange,
   markdownParts,
+  markdownWithoutFileLinks,
   preparedMarkdown,
 } from "./markdownDocument.ts";
 import { fileLinkColor, markdownStyleJson, type MarkdownStyleVariant } from "./markdownStyle.ts";
@@ -76,8 +77,18 @@ const NativeMarkdown = registerView("T3MarkdownView", () => new T3MarkdownView()
 });
 
 // Only the iOS renderer parses with md4c; Android's links bare URLs itself.
-const preparedForRenderer = (text: string, windowsDrivePaths: boolean | undefined) =>
-  preparedMarkdown(text, Platform.OS === "ios", windowsDrivePaths);
+function preparedForRenderer(
+  text: string,
+  theme: Theme,
+  variant: MarkdownStyleVariant | undefined,
+  windowsDrivePaths: boolean | undefined,
+) {
+  if (variant === "forge") {
+    return { preparedText: markdownWithoutFileLinks(text, Platform.OS === "ios"), fileLinks: "" };
+  }
+  const preparedText = preparedMarkdown(text, Platform.OS === "ios", windowsDrivePaths);
+  return { preparedText, fileLinks: markdownLinksJson(preparedText, fileLinkColor(theme)) };
+}
 
 let prewarmHost: T3MarkdownView | null = null;
 
@@ -87,22 +98,23 @@ export function prewarmMarkdown(
   theme: Theme,
   m: MessageResolver,
   options?: {
+    readonly variant?: MarkdownStyleVariant;
     readonly splitImages?: boolean;
     readonly width?: number;
     readonly windowsDrivePaths?: boolean;
   },
 ): void {
   if (text.trim().length === 0) return;
-  prewarmHost ??= new T3MarkdownView();
+  const host = (prewarmHost ??= new T3MarkdownView());
   const typography = appAtomRegistry.get(appearanceTypographyAtom);
-  const windowsDrivePaths = options?.windowsDrivePaths;
-  const styleJson = markdownStyleJson(theme, m, typography, "plain", undefined, windowsDrivePaths);
+  const { variant, windowsDrivePaths, width = 0, splitImages } = options ?? {};
+  const styleJson = markdownStyleJson(theme, m, typography, "plain", variant, windowsDrivePaths);
   const framedCodeStyleJson = markdownStyleJson(
     theme,
     m,
     typography,
     "framed-code",
-    undefined,
+    variant,
     windowsDrivePaths,
   );
   const framedTableStyleJson = markdownStyleJson(
@@ -110,38 +122,38 @@ export function prewarmMarkdown(
     m,
     typography,
     "framed-table",
-    undefined,
+    variant,
     windowsDrivePaths,
   );
   const fileColor = fileLinkColor(theme);
-  const width = options?.width ?? 0;
+  const segmentLinks = (segmentText: string) =>
+    variant === "forge" ? "" : markdownLinksJson(segmentText, fileColor);
   const prewarmChunk = (chunk: string) => {
-    const prepared = preparedForRenderer(chunk, windowsDrivePaths);
-    const segments = splitMarkdownSurfaceBlocks(prepared);
+    const { preparedText, fileLinks } = preparedForRenderer(
+      chunk,
+      theme,
+      variant,
+      windowsDrivePaths,
+    );
+    const segments = splitMarkdownSurfaceBlocks(preparedText);
     if (!segments.some((segment) => segment.kind !== "markdown")) {
-      prewarmHost!.prewarm(prepared, styleJson, markdownLinksJson(prepared, fileColor), width);
+      host.prewarm(preparedText, styleJson, fileLinks, width);
       return;
     }
     for (const segment of segments) {
       if (segment.kind === "table") {
         if (parseMarkdownTable(segment.text) === null) {
-          prewarmHost!.prewarm(
-            segment.text,
-            framedTableStyleJson,
-            markdownLinksJson(segment.text, fileColor),
-            width,
-          );
+          host.prewarm(segment.text, framedTableStyleJson, segmentLinks(segment.text), width);
         }
         continue;
       }
       const segStyle = segment.kind === "code" ? framedCodeStyleJson : styleJson;
-      const segLinks = segment.kind === "code" ? "" : markdownLinksJson(segment.text, fileColor);
-      prewarmHost!.prewarm(segment.text, segStyle, segLinks, width);
+      const segLinks = segment.kind === "code" ? "" : segmentLinks(segment.text);
+      host.prewarm(segment.text, segStyle, segLinks, width);
     }
   };
-  if (options?.splitImages) {
-    const parts = markdownParts(text);
-    for (const part of parts) {
+  if (splitImages) {
+    for (const part of markdownParts(text)) {
       if (part.kind !== "markdown" || part.text.trim().length === 0) continue;
       prewarmChunk(part.text);
     }
@@ -296,11 +308,15 @@ const MarkdownText = memo(function MarkdownText(props: {
     props.windowsDrivePaths,
   );
   const linkColor = fileLinkColor(theme);
-  const preparedText = preparedForRenderer(props.text, props.windowsDrivePaths);
-  const linksJson = joinLinksJson(
-    props.linksJson ?? "",
-    markdownLinksJson(preparedText, linkColor),
+  const segmentLinks = (segmentText: string) =>
+    props.variant === "forge" ? "" : markdownLinksJson(segmentText, linkColor);
+  const { preparedText, fileLinks } = preparedForRenderer(
+    props.text,
+    theme,
+    props.variant,
+    props.windowsDrivePaths,
   );
+  const linksJson = joinLinksJson(props.linksJson ?? "", fileLinks);
   const {
     citationGroup,
     citationIndex = 0,
@@ -375,17 +391,17 @@ const MarkdownText = memo(function MarkdownText(props: {
           m,
           typography,
           { mode: "table-cell", isHeader, alignment },
-          undefined,
+          props.variant,
           props.windowsDrivePaths,
         )}
-        linksJson={markdownLinksJson(cellMarkdown, linkColor)}
+        linksJson={props.variant === "forge" ? "" : markdownLinksJson(cellMarkdown, linkColor)}
         blockSlotsJson=""
         markdown={cellMarkdown}
         streaming={false}
         ref={bind}
       />
     ),
-    [theme, m, typography, props.windowsDrivePaths, linkColor, bind],
+    [theme, m, typography, props.variant, props.windowsDrivePaths, linkColor, bind],
   );
   const hasBlockSlots = (props.blockSlotsJson ?? "").length > 0;
   const segments =
@@ -416,7 +432,7 @@ const MarkdownText = memo(function MarkdownText(props: {
     m,
     typography,
     "framed-table",
-    undefined,
+    props.variant,
     props.windowsDrivePaths,
   );
   const framedCodeStyleJson = markdownStyleJson(
@@ -424,7 +440,7 @@ const MarkdownText = memo(function MarkdownText(props: {
     m,
     typography,
     "framed-code",
-    undefined,
+    props.variant,
     props.windowsDrivePaths,
   );
   return (
@@ -452,7 +468,7 @@ const MarkdownText = memo(function MarkdownText(props: {
             >
               <NativeMarkdown
                 styleJson={framedTableStyleJson}
-                linksJson={markdownLinksJson(segment.text, linkColor)}
+                linksJson={segmentLinks(segment.text)}
                 blockSlotsJson=""
                 markdown={segment.text}
                 streaming={props.streaming === true && isLast}
@@ -484,7 +500,7 @@ const MarkdownText = memo(function MarkdownText(props: {
           <View key={`md:${segment.line}`}>
             <NativeMarkdown
               styleJson={styleJson}
-              linksJson={markdownLinksJson(segment.text, linkColor)}
+              linksJson={segmentLinks(segment.text)}
               blockSlotsJson=""
               markdown={segment.text}
               streaming={props.streaming === true && isLast}

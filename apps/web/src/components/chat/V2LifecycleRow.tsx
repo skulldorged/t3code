@@ -873,7 +873,8 @@ function SubagentTimelineTooltip(
       : null;
   const child = useThreadShell(childRef)?.source;
   const modelSelection =
-    props.modelSelection ?? (props.origin === "app_owned" ? child?.modelSelection : undefined);
+    props.modelSelection ??
+    (props.origin === "app_owned" && !props.model?.trim() ? child?.modelSelection : undefined);
   const providerInstanceId = modelSelection?.instanceId ?? props.providerInstanceId;
   const parentProject = useProject(
     parent ? scopeProjectRef(environmentId, parent.projectId) : null,
@@ -1008,7 +1009,9 @@ export function ThreadMoveRow(props: {
         kind={machines.get(environment.environmentId) ?? "server"}
         className="size-3 shrink-0"
       />
-      <span dir="auto" className="truncate text-label">{environment.label}</span>
+      <span dir="auto" className="truncate text-label">
+        {environment.label}
+      </span>
     </span>
   );
   const arrives = to !== null && to.environmentId !== from?.environmentId ? to : null;
