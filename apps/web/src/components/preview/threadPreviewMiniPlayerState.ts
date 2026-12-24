@@ -6,6 +6,7 @@ import * as Atom from "effect/reactivity/Atom";
 import { create } from "zustand";
 import { rendersServerTabNatively } from "~/browser/previewRuntime";
 import {
+  type PreviewMiniPlayerSize,
   type PreviewMiniPlayerSource,
   type PreviewMiniPlayerState,
   previewMiniPlayerSourceKey,
