@@ -121,7 +121,7 @@ import { SettingsProviderRouteScreen } from "./features/settings/SettingsProvide
 import { AccountRouteScreen, AccountSheetHost } from "./features/layout/account-presentation";
 import { SettingsAccessClientRouteScreen } from "./features/settings/access/SettingsAccessClientRouteScreen";
 import {
-  SettingsAccessEnvironmentRouteScreen,
+  SettingsAccessPermissionsRouteScreen,
   SettingsAccessRouteScreen,
 } from "./features/settings/access/SettingsAccessRouteScreen";
 import { SettingsPairingLinkRouteScreen } from "./features/settings/access/SettingsPairingLinkRouteScreen";
@@ -144,6 +144,7 @@ import {
   SettingsScheduledTaskNewRouteScreen,
   SettingsScheduledTaskEditRouteScreen,
 } from "./features/settings/SettingsScheduledTasksRouteScreen";
+import { SettingsUsageSourceRouteScreen } from "./features/settings/SettingsUsageSourceRouteScreen";
 import { SettingsToolsServerRouteScreen } from "./features/settings/SettingsToolsServerRouteScreen";
 import { SettingsToolsRouteScreen } from "./features/settings/SettingsToolsRouteScreen";
 import {
@@ -198,7 +199,7 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   SettingsEnvironmentDetail: msg("Environment"),
   SettingsAccess: msg("Sharing & access"),
   SettingsAccessClient: msg("Client"),
-  SettingsAccessEnvironment: msg("Sharing & access"),
+  SettingsAccessPermissions: msg("Your permissions"),
   SettingsPairingLink: msg("New pairing link"),
   SettingsEnvironmentNewThreads: msg("Threads"),
   SettingsEnvironmentSourceControl: msg("Source control & issues"),
@@ -211,6 +212,7 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   SettingsLabs: msg("Labs"),
   SettingsProviderAccounts: msg("Providers"),
   SettingsProviderEnvironments: msg("Account"),
+  SettingsUsageSource: msg("Usage source"),
   SettingsProviderModels: msg("Models"),
   SettingsProvider: msg({ context: "settings page of one coding agent provider" })`Provider`,
   SettingsEnvironmentMaintenance: msg("Maintenance"),
@@ -302,8 +304,8 @@ const SETTINGS_SCREENS = {
     screen: SettingsAccessClientRouteScreen,
     options: settingsPage(),
   }),
-  SettingsAccessEnvironment: createNativeStackScreen({
-    screen: SettingsAccessEnvironmentRouteScreen,
+  SettingsAccessPermissions: createNativeStackScreen({
+    screen: SettingsAccessPermissionsRouteScreen,
     options: settingsPage(),
   }),
   SettingsPairingLink: createNativeStackScreen({
@@ -351,6 +353,10 @@ const SETTINGS_SCREENS = {
   }),
   SettingsProviderEnvironments: createNativeStackScreen({
     screen: SettingsProviderEnvironmentsRouteScreen,
+    options: settingsPage(),
+  }),
+  SettingsUsageSource: createNativeStackScreen({
+    screen: SettingsUsageSourceRouteScreen,
     options: settingsPage(),
   }),
   SettingsProvider: createNativeStackScreen({

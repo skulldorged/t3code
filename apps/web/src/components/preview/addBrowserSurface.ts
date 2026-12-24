@@ -15,6 +15,7 @@ import { holdLayoutSurfacePlacement } from "~/layout/surfaceSync";
 import {
   isBrowserTabSurface,
   selectThreadRightPanelState,
+  startPanelOpen,
   useRightPanelStore,
 } from "~/rightPanelStore";
 
@@ -28,6 +29,7 @@ export async function addBrowserSurface<E>(input: {
 }): Promise<AtomCommandResult<void, E | BrowserSettingsReadError>> {
   const source = input.duplicateFrom;
   const place = holdLayoutSurfacePlacement(input.threadRef);
+  const openPanel = startPanelOpen();
   const result = await openPreviewSession({
     openPreview: input.openPreview,
     threadRef: input.threadRef,
@@ -44,7 +46,9 @@ export async function addBrowserSurface<E>(input: {
         }),
   });
   return mapAtomCommandResult(result, (snapshot) => {
-    place(() => useRightPanelStore.getState().openBrowser(input.threadRef, snapshot.tabId));
+    place(() =>
+      openPanel(() => useRightPanelStore.getState().openBrowser(input.threadRef, snapshot.tabId)),
+    );
     if (source) {
       const panels = useRightPanelStore.getState();
       const { surfaces } = selectThreadRightPanelState(panels.byThreadKey, input.threadRef);

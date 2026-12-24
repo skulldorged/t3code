@@ -29,6 +29,7 @@ import { usePreviewMiniPlayerStore } from "~/previewMiniPlayerStore";
 import {
   rightPanelHostRef,
   selectThreadRightPanelState,
+  startPanelOpen,
   useRightPanelStore,
   type RightPanelSurface,
 } from "~/rightPanelStore";
@@ -197,6 +198,7 @@ export function DevicePanel(props: {
     const device = state.devices.find((candidate) => deviceKey(candidate) === value);
     if (!device) return;
     const settleOperation = startOperation(device);
+    const openPanel = startPanelOpen();
     // The new session's snapshot arrives before `open` resolves; the picker reveals it below.
     const untrack = trackUserDeviceOpen(environmentId, threadId, {
       hostId: device.hostId,
@@ -228,18 +230,22 @@ export function DevicePanel(props: {
     } else {
       // The server opened the device for the starting thread, so its tab opens there.
       if (!pickerClosed) {
-        const target = {
-          hostId: result.value.hostId,
-          deviceId: result.value.deviceId,
-          platform: device.platform,
-          name: device.name,
-        };
-        if (floatOverChat && canFloat) {
-          usePreviewMiniPlayerStore.getState().open(props.threadRef, { kind: "device", ...target });
-          useRightPanelStore.getState().close(props.threadRef);
-        } else {
-          useRightPanelStore.getState().openDevice(props.threadRef, target);
-        }
+        openPanel(() => {
+          const target = {
+            hostId: result.value.hostId,
+            deviceId: result.value.deviceId,
+            platform: device.platform,
+            name: device.name,
+          };
+          if (floatOverChat && canFloat) {
+            usePreviewMiniPlayerStore
+              .getState()
+              .open(props.threadRef, { kind: "device", ...target });
+            useRightPanelStore.getState().close(props.threadRef);
+          } else {
+            useRightPanelStore.getState().openDevice(props.threadRef, target);
+          }
+        });
       }
       settleOperation(null);
     }

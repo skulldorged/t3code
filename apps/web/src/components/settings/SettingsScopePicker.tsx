@@ -1,3 +1,4 @@
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import { fileDisplayName } from "@t3tools/shared/path";
 import { T, useGT, plural, part } from "gt-react";
@@ -15,7 +16,7 @@ import { ProjectFavicon } from "../ProjectFavicon";
 import { Button, ContentButton } from "../ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
-import { useOptionalSettingsScope } from "./SettingsScopeContext";
+import { useOptionalSettingsScope, useSettingsScope } from "./SettingsScopeContext";
 import { RESETTABLE_PROJECT_OVERRIDE_KEYS, summarizeProjectOverrides } from "./scopedSettings";
 import { resolveSettingsScope, type SettingsScopeSearch } from "./settingsScope";
 import {
@@ -37,6 +38,7 @@ import {
   settingsScopeEnvironmentLabels,
   settingsScopeProjectMachines,
 } from "./settingsScopeAxis";
+import { useAccessEnvironment } from "./useAccessEnvironment";
 import { useClearProjectOverridesOn } from "./useScopedSettings";
 
 /**
@@ -54,6 +56,7 @@ export function SettingsScopePicker({
 }) {
   const scope = useOptionalSettingsScope();
   const { environments } = useEnvironments();
+  if (pathname === "/settings/access") return <AccessScopePicker>{children}</AccessScopePicker>;
   if (
     scope === null ||
     SETTINGS_DEVICE_ONLY_PATHS.has(pathname) ||
@@ -68,6 +71,24 @@ export function SettingsScopePicker({
       environments={environments}
       singleEnvironment={scope.singleEnvironment}
       onChange={scope.selectScope}
+    />
+  );
+}
+
+/** Access has no projects, so only the environment it shows is picked, and a picked project is left alone. */
+function AccessScopePicker({ children }: { children: ReactNode }) {
+  const { search, selectScope } = useSettingsScope();
+  const machine = search.machine === undefined ? null : EnvironmentId.make(search.machine);
+  const { candidates } = useAccessEnvironment(machine);
+  if (candidates.length < 2) return children;
+  return (
+    <ScopePopover
+      trigger={children}
+      value={{ machine: search.machine }}
+      groups={[]}
+      environments={candidates}
+      singleEnvironment={false}
+      onChange={(next) => selectScope({ ...search, machine: next.machine })}
     />
   );
 }
