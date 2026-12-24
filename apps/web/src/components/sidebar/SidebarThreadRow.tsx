@@ -1541,6 +1541,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     }
   };
 
+  // A thread dragged on its own can land in another group, so it drops its tint.
+  const groupTint =
+    variant === "outline" && props.dragInGroup == null ? props.groupTint : undefined;
   const rowSurfaceClassName = cn(
     "group/sidebar-row relative w-full cursor-pointer overflow-hidden rounded-md text-left outline-none select-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
     variantAction === "unsettle" &&
@@ -2091,14 +2094,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           // A dragged row sits at the depth the drop gives it.
           (props.dragInGroup ?? outline) && "ps-5",
           outline && "relative",
-          // A thread dragged on its own can land in another group, so it drops its tint.
-          outline &&
-            props.groupTint &&
-            props.dragInGroup == null &&
+          groupTint &&
             cn(
               "isolate before:absolute before:inset-x-0 before:-top-px before:bottom-0 before:-z-10",
               props.lastInGroup && "before:rounded-b-md",
-              projectIconTintClassName(props.groupTint),
+              projectIconTintClassName(groupTint),
             ),
         )}
       >

@@ -33,6 +33,7 @@ interface ScopeChoice {
   secondary?: readonly string[];
   icon: ReactNode;
   search: SettingsScopeSearch;
+  action?: ReactNode;
 }
 
 export function SettingsScopeNotice({
@@ -40,6 +41,7 @@ export function SettingsScopeNotice({
   target,
   targetId,
   eligibleEnvironmentIds,
+  renderProjectAction,
   inline = false,
 }: {
   /** A line above the choices; leave it out when the page already says what to pick. */
@@ -49,6 +51,8 @@ export function SettingsScopeNotice({
   target: "environment" | "all" | "project" | "checkout";
   targetId?: string;
   eligibleEnvironmentIds?: readonly EnvironmentId[];
+  /** A project row's own control, shown on hover, on focus and always on touch. Phones leave it out. */
+  renderProjectAction?: (group: SidebarProjectSnapshot) => ReactNode;
 }) {
   const gt = useGT();
   const { selectScope, search, groups } = useSettingsScope();
@@ -107,6 +111,7 @@ export function SettingsScopeNotice({
             ].filter(Boolean),
             icon: <ProjectFavicon project={group} className="size-4 shrink-0" defer />,
             search: selectProjectAxis(search, group.projectKey),
+            action: renderProjectAction?.(group),
           }))
         : target === "environment"
           ? environments
@@ -136,6 +141,7 @@ export function SettingsScopeNotice({
         key={JSON.stringify(choice.search)}
         className={cn(
           ITEM_ROW_CLASSNAME,
+          "group/choice relative",
           target === "project" &&
             "[content-visibility:auto] [contain-intrinsic-block-size:auto_44px]",
         )}
@@ -179,9 +185,15 @@ export function SettingsScopeNotice({
                 </span>
               ) : null}
             </span>
+            {choice.action ? <span aria-hidden className="hidden w-6 shrink-0 sm:block" /> : null}
             <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
           </span>
         </Button>
+        {choice.action ? (
+          <span className="absolute inset-y-0 end-11 hidden items-center opacity-0 transition-opacity group-focus-within/choice:opacity-100 group-hover/choice:opacity-100 pointer-coarse:opacity-100 sm:flex">
+            {choice.action}
+          </span>
+        ) : null}
       </div>
     ));
   };

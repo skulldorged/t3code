@@ -81,6 +81,8 @@ import {
   View,
 } from "nitro-ui-renderer";
 import { type MessageResolver, m as mNow, useLocale, useMessages } from "../../i18n/messages.ts";
+import { useIsFocused } from "../../lib/screenState.ts";
+import { reviewPrompt } from "../appStore/reviewPrompt.ts";
 import {
   SplitInspector,
   type SplitInspectorConfig,
@@ -522,6 +524,12 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
   useEffect(() => {
     void visitThread(threadRef);
   }, [threadRef]);
+
+  const focused = useIsFocused();
+  const shellRun = shell?.latestRun ?? null;
+  useEffect(() => {
+    if (focused && inspectorPreview === undefined) reviewPrompt.threadShown(shellRun);
+  }, [focused, inspectorPreview, shellRun]);
 
   useEffect(() => {
     if (projectId === null) return;

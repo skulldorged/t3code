@@ -1,3 +1,4 @@
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { Link } from "@tanstack/react-router";
 import { T, useGT, plural, part } from "gt-react";
@@ -10,17 +11,22 @@ import {
   MessageSquareDashedIcon,
   PencilIcon,
   PlayIcon,
+  Trash2Icon,
 } from "lucide-react";
 
 import { openCommandPalette } from "../../commandPaletteBus";
+import { useRemoveProjectMembers } from "../../hooks/useRemoveProjectMembers";
 import { useScratchProject } from "../../hooks/useScratchProject";
 import { usePrimaryEnvironmentId } from "../../state/environments";
+import { useEnvironmentsWithScope } from "../../state/session";
 
 import { ProjectFavicon } from "../ProjectFavicon";
 import { Button } from "../ui/button";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { ProjectActionsSettings } from "./ProjectActionsSettings";
 import { ProjectSettingsPanel } from "./ProjectSettingsPanel";
+import { scopeProjectSettingsGroup } from "./ProjectSettingsPanel.logic";
 import { useSettingsScope } from "./SettingsScopeContext";
 import {
   SettingsEmptyState,
@@ -137,6 +143,11 @@ function ProjectChooser() {
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const { scratchEnvironmentId, startScratchThread } = useScratchProject();
   const scratchTarget = scratchEnvironmentId(primaryEnvironmentId);
+  const removeProjectMembers = useRemoveProjectMembers();
+  const editableIds = useEnvironmentsWithScope(
+    groups.flatMap((group) => group.memberProjects),
+    AuthOrchestrationOperateScope,
+  );
   if (groups.length === 0) {
     return (
       <SettingsPageContainer centered className="max-w-[648px] gap-4">
@@ -210,8 +221,13 @@ function ProjectChooser() {
                       other: part`${{ count: group.memberProjects.length }} checkouts`,
                     },
                   )}`;
+            const members = group.memberProjects.filter(
+              (member) => search.machine === undefined || member.environmentId === search.machine,
+            );
+            const canRemove = members.every((member) => editableIds.has(member.environmentId));
+            const scopedGroup = scopeProjectSettingsGroup(group, members);
             return (
-              <div key={group.projectKey} className="p-1">
+              <div key={group.projectKey} className="group/choice relative p-1">
                 <Tooltip>
                   <TooltipTrigger
                     render={
@@ -228,6 +244,9 @@ function ProjectChooser() {
                     <span className="min-w-0 flex-1 truncate text-left text-meta text-dim-foreground">
                       {location}
                     </span>
+                    {canRemove ? (
+                      <span aria-hidden className="hidden w-6 shrink-0 sm:block" />
+                    ) : null}
                     <ChevronRightIcon
                       aria-hidden
                       className="size-3.5 shrink-0 text-dim-foreground"
@@ -240,6 +259,29 @@ function ProjectChooser() {
                     </span>
                   </TooltipPopup>
                 </Tooltip>
+                {canRemove ? (
+                  <span className="absolute inset-y-1 end-9 hidden items-center opacity-0 transition-opacity group-focus-within/choice:opacity-100 group-hover/choice:opacity-100 pointer-coarse:opacity-100 sm:flex">
+                    <SharedTooltipTrigger
+                      render={
+                        <Button
+                          size="icon-xs"
+                          variant="ghost-destructive"
+                          aria-label={gt`Remove ${{ name: scopedGroup.displayName }}`}
+                          onClick={() =>
+                            void removeProjectMembers(members, scopedGroup, group.memberProjects)
+                          }
+                        />
+                      }
+                      label={
+                        members.length < group.memberProjects.length
+                          ? gt`Remove checkout`
+                          : gt`Remove project`
+                      }
+                    >
+                      <Trash2Icon />
+                    </SharedTooltipTrigger>
+                  </span>
+                ) : null}
               </div>
             );
           })}

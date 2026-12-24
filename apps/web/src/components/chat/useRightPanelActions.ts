@@ -215,13 +215,15 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     useRightPanelStore.getState().open(activeThreadRef, "device");
   };
   const closePreviewPanel = () => {
-    if (activeThreadRef) {
-      closeRightPanel(
-        activeThreadRef,
-        activeRightPanelSurface ??
-          selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, activeThreadRef),
-      );
-    }
+    if (!activeThreadRef) return;
+    const surface =
+      activeRightPanelSurface ??
+      selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, activeThreadRef);
+    // A desktop page stays mounted and focused after the panel closes, so no focus loss is seen.
+    const focusedTabId = view.document.activeElement?.getAttribute("data-preview-server-tab");
+    if (focusedTabId && surface?.kind === "preview" && surface.resourceId === focusedTabId)
+      requestWorkspaceContentFocus(view.document);
+    closeRightPanel(activeThreadRef, surface);
   };
   const togglePreviewPanel = () => {
     if (!activeThreadRef || !browserAvailable) return;

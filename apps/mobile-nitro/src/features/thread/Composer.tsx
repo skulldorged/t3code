@@ -274,6 +274,7 @@ function ComposerSendPill(props: { readonly large?: boolean; readonly children: 
 function ComposerSendPillSlot(props: {
   readonly kind: "mic" | "action" | "stop";
   readonly icon?: string;
+  readonly title: string;
   readonly onPress: () => void;
   readonly large?: boolean;
   readonly enabled?: boolean;
@@ -293,6 +294,8 @@ function ComposerSendPillSlot(props: {
       onPress={() => {
         if (enabled) props.onPress();
       }}
+      // The menu over the button brings its own title.
+      accessibilityTitle={props.menu ? undefined : props.title}
       layout={{
         width: slotWidth,
         height: pillHeight,
@@ -341,6 +344,7 @@ function SendButton(props: {
     <ComposerSendPillSlot
       kind="action"
       icon={presentation.icon}
+      title={presentation.label}
       onPress={() => props.onSend()}
       large={props.large}
       enabled={props.enabled}
@@ -466,6 +470,7 @@ function ComposerNotice(props: {
   readonly onDismiss?: () => void;
 }) {
   const theme = useTheme();
+  const m = useMessages();
   const color = props.tone === "danger" ? theme.danger : theme.secondary;
   return (
     <SurfaceFrame
@@ -495,6 +500,7 @@ function ComposerNotice(props: {
       {props.onDismiss ? (
         <Pressable
           onPress={props.onDismiss}
+          accessibilityTitle={m(msg("Dismiss message"))}
           layout={{ width: 32, height: 32, justifyContent: "center", alignItems: "center" }}
         >
           <Icon name="xmark" size={11} color={theme.secondary} />
@@ -508,9 +514,11 @@ function ComposerNotice(props: {
 function ModelChip(props: { readonly threadRef: ScopedThreadRef; readonly compact: boolean }) {
   const theme = useTheme();
   const summary = useModelSummary(props.threadRef);
+  const title = summary.effortLabel ? `${summary.label} · ${summary.effortLabel}` : summary.label;
   return (
     <Pressable
       onPress={() => openModelPicker(props.threadRef)}
+      accessibilityTitle={props.compact ? title : undefined}
       layout={{
         flexDirection: "row",
         alignItems: "center",
@@ -536,7 +544,7 @@ function ModelChip(props: { readonly threadRef: ScopedThreadRef; readonly compac
           ellipsizeMode="tail"
           layout={{ flexShrink: 1 }}
         >
-          {summary.effortLabel ? `${summary.label} · ${summary.effortLabel}` : summary.label}
+          {title}
         </Text>
       )}
     </Pressable>
@@ -1798,6 +1806,13 @@ export const Composer = memo(function Composer(props: {
           <ComposerSendPillSlot
             kind="mic"
             icon={recording ? "stop.fill" : "mic"}
+            title={
+              dictationBusy
+                ? m(msg("Preparing voice input"))
+                : recording
+                  ? m(msg("Stop voice input"))
+                  : m(msg("Start dictation"))
+            }
             enabled={!dictation.sendQueued && (recording || editable)}
             busy={dictationBusy}
             onPress={
@@ -1821,6 +1836,7 @@ export const Composer = memo(function Composer(props: {
         ) : showStop ? (
           <ComposerSendPillSlot
             kind="stop"
+            title={m(msg("Stop agent"))}
             onPress={onStop}
             enabled={canOperate}
             large={usesLargeControls}
@@ -1830,6 +1846,7 @@ export const Composer = memo(function Composer(props: {
           <ComposerSendPillSlot
             kind="action"
             icon="play"
+            title={m(msg("Resume thread"))}
             onPress={() => void resume()}
             large={usesLargeControls}
             enabled={!resuming}
@@ -2087,7 +2104,7 @@ export const Composer = memo(function Composer(props: {
                 if (text !== draftRef.current) replaceDraft(text);
               }}
               onPreview={(id) => {
-                if (editable) previewDraftAttachments(attachments, id);
+                if (editable) void previewDraftAttachments(attachments, id);
               }}
               onPreviewQueued={(attachment) => {
                 if (editable) openAttachment(navigation, props.threadRef, attachment);
@@ -2216,7 +2233,7 @@ export const Composer = memo(function Composer(props: {
                         }
                       : {})}
                     onPreview={(id) => {
-                      if (editable) previewDraftAttachments(attachments, id);
+                      if (editable) void previewDraftAttachments(attachments, id);
                     }}
                   />
                 ) : null}

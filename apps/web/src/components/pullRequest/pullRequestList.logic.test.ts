@@ -5,6 +5,7 @@ import {
   mergePullRequestLists,
   type EnvironmentPullRequestEntry,
 } from "@t3tools/client-runtime/pull-request-list-merge";
+import { matchesPullRequestQuery } from "@t3tools/shared/pullRequestComposerTrigger";
 import { describe, expect, it } from "vite-plus/test";
 import {
   pullRequestHostActions,
@@ -12,7 +13,6 @@ import {
   filterPullRequestsByInvolvement,
   findProjectForRepository,
   matchesPullRequestFilters,
-  matchesPullRequestQuery,
   samePullRequestListCursors,
   pullRequestEntryKey,
   groupPullRequestsByInvolvement,

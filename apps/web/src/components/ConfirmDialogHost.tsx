@@ -16,6 +16,7 @@ import {
   AlertDialogTitle,
 } from "./ui/alert-dialog";
 import { Button } from "./ui/button";
+import { ScrollArea } from "./ui/scroll-area";
 import type { MessageResolver } from "../i18n/messages";
 import { useDialogActionInitialFocus } from "./ui/dialog";
 
@@ -92,6 +93,7 @@ function ConfirmDialogContent({
     (state.status === "idle" ? undefined : state.confirmLabel) ?? m(msg("Confirm"));
   const showDeleteIcon =
     state.status !== "idle" && confirmVariant === "destructive" && state.deleteIcon === true;
+  const details = state.status === "idle" ? null : state.details;
   const onCancel = () => queue.respond(state, false);
   const onConfirm = () => queue.respond(state, true);
 
@@ -125,7 +127,7 @@ function ConfirmDialogContent({
           );
         }}
       >
-        <AlertDialogHeader>
+        <AlertDialogHeader className={details ? "shrink-0" : undefined}>
           <AlertDialogTitle>{copy.title}</AlertDialogTitle>
           {copy.description ? (
             <AlertDialogDescription className="whitespace-pre-line">
@@ -133,6 +135,11 @@ function ConfirmDialogContent({
             </AlertDialogDescription>
           ) : null}
         </AlertDialogHeader>
+        {details ? (
+          <ScrollArea scrollFade>
+            <div className="px-6 pb-4">{details}</div>
+          </ScrollArea>
+        ) : null}
         <AlertDialogFooter variant="bare">
           <AlertDialogClose render={<Button size="standard" variant="secondary" />}>
             <T>Cancel</T>

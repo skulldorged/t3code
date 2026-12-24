@@ -23,6 +23,7 @@ import { FolderOpen, SearchIcon, ChevronsDownUpIcon, ChevronsUpDownIcon } from "
 
 import { type Ref, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 
+import { dismissChatOverlaysIn } from "~/components/chat/dismissChatOverlaysIn";
 import { Button } from "~/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "~/components/ui/input-group";
 import { toastManager } from "~/components/ui/toast";
@@ -234,6 +235,7 @@ export default function FileBrowserPanel({
   const messages = useMessages();
   const { resolvedTheme } = useTheme();
   const composerRef = useComposerHandleContext();
+  const view = useOwnerWindow();
   const fileContextMenu = useFileContextMenu(environmentId);
   const downloadFile = useFileDownload(environmentId);
   const copyFile = useFileCopy(environmentId);
@@ -376,6 +378,7 @@ export default function FileBrowserPanel({
         }
         if (clicked === "add-to-chat") {
           addFileMentionToChat(composerRef, panelPath(relativePath), messages);
+          if (composerRef?.current) dismissChatOverlaysIn(view);
         }
       }).then((result) => {
         if (!AsyncResult.isSuccess(result)) throw Cause.squash(result.cause);
@@ -466,7 +469,6 @@ export default function FileBrowserPanel({
     searchInputRef.current?.focus();
     searchInputRef.current?.select();
   };
-  const view = useOwnerWindow();
   const onPanelAction = useEffectEvent((action: PreviewAction) => {
     // Hidden panel tabs stay mounted; only the visible Files tab answers.
     if (action === "find" && searchInputRef.current?.getClientRects().length) focusSearch();

@@ -200,6 +200,11 @@ export function ThreadDetailsPanel({ ref, ...props }: ThreadDetailsPanelProps) {
     !isScratchProject(project, scratchWorkspaceRoot);
   // The branch picker owns PR state and portals its rows into the git group.
   const [prRowsContainer, setPrRowsContainer] = useState<HTMLDivElement | null>(null);
+  // Until its new worktree exists, `gitCwd` is the project's checkout, whose changes it won't get.
+  const awaitsNewWorktree =
+    props.offersWorkspaceModes &&
+    (props.forceNewWorktree || (props.envMode === "worktree" && props.worktreePath === null));
+  const showChanges = visible.changes && !awaitsNewWorktree;
   const branchToolbarProps = {
     showGitControls: folderIsRepo,
     environmentId: props.environmentId,
@@ -241,7 +246,7 @@ export function ThreadDetailsPanel({ ref, ...props }: ThreadDetailsPanelProps) {
       offersGit &&
       props.activeProjectName !== undefined &&
       (folderIsRepo || (!tracksFolders && taskFolder === null)) &&
-      (visible.gitActions || (visible.changes && folderIsRepo)),
+      (visible.gitActions || (showChanges && folderIsRepo)),
     // Also for a project that tracks nothing: a thread can change a submodule.
     repositories: offersGit && visible.repositories,
   };
@@ -272,7 +277,7 @@ export function ThreadDetailsPanel({ ref, ...props }: ThreadDetailsPanelProps) {
         displayMode="panel"
         ownRow={!gitBesideBranch}
         showActions={visible.gitActions}
-        showChanges={visible.changes}
+        showChanges={showChanges}
         gitCwd={props.gitCwd}
         name={props.activeProjectName ?? ""}
         workspaceMutationId={props.workspaceMutationId}

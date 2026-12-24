@@ -1,6 +1,12 @@
 import type { ConfirmDialogOptions, ConfirmDialogVariant } from "@t3tools/contracts/ipc";
+import type { ReactNode } from "react";
 
 import { useThreadPopoutStore } from "./threadPopoutStore";
+
+type ConfirmDialogRequestOptions = ConfirmDialogOptions & {
+  /** Scrolls between the question and the buttons. */
+  readonly details?: ReactNode;
+};
 
 /** What the host shows: the message, plus the caller's explicit title and action label. */
 type ConfirmDialogRequest = {
@@ -10,6 +16,7 @@ type ConfirmDialogRequest = {
   readonly confirmLabel?: string | undefined;
   readonly initialFocus: ConfirmDialogOptions["initialFocus"];
   readonly deleteIcon?: true | undefined;
+  readonly details: ReactNode;
 };
 
 export type ConfirmDialogState =
@@ -29,6 +36,7 @@ function requestOf(confirmation: ConfirmDialogRequest): ConfirmDialogRequest {
     confirmLabel: confirmation.confirmLabel,
     initialFocus: confirmation.initialFocus,
     deleteIcon: confirmation.deleteIcon,
+    details: confirmation.details,
   };
 }
 
@@ -73,7 +81,7 @@ function createConfirmDialogQueue() {
         if (listeners.delete(listener) && listeners.size === 0) reset();
       };
     },
-    request(message: string, options?: ConfirmDialogOptions) {
+    request(message: string, options?: ConfirmDialogRequestOptions) {
       if (listeners.size === 0) return undefined;
       return new Promise<boolean>((resolve) => {
         pending.push({
@@ -83,6 +91,7 @@ function createConfirmDialogQueue() {
           title: options?.title,
           confirmLabel: options?.confirmLabel,
           deleteIcon: options && deleteConfirmOptions.has(options) ? true : undefined,
+          details: options?.details,
           resolve,
         });
         if (state.status === "idle") showNext();
@@ -123,7 +132,7 @@ function workingWindow() {
 /** Undefined means no themed host is available. */
 export function requestConfirmDialog(
   message: string,
-  options?: ConfirmDialogOptions,
+  options?: ConfirmDialogRequestOptions,
   view = workingWindow(),
 ): Promise<boolean> | undefined {
   if (view?.closed) return undefined;

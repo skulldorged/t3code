@@ -549,7 +549,7 @@ function AutomationMessageRow({
         </div>
       ) : null}
       {expanded ? (
-        <div className="flex items-center justify-end whitespace-nowrap text-meta tabular-nums opacity-0 transition-opacity duration-200 pointer-coarse:static pointer-coarse:opacity-100 focus-within:opacity-100 group-hover/user-row:opacity-100 has-[button]:-me-1.5">
+        <div className="flex items-center justify-end whitespace-nowrap text-meta tabular-nums opacity-0 transition-opacity duration-200 pointer-coarse:static pointer-coarse:opacity-100 focus-within:opacity-100 group-hover/user-row:opacity-100 has-[[aria-describedby]]:opacity-100 has-[button]:-me-1.5">
           <div className="flex shrink-0 items-center gap-2">
             {scheduledTaskId ? (
               <InlineButton
@@ -630,7 +630,9 @@ function FoldedMessageHeader(props: {
       data-scroll-anchor-ignore
       onClick={props.onToggle}
       // Beside a link, it still takes clicks anywhere else on the row.
-      className={props.onOpenLabel ? "w-auto flex-1 ps-0 before:absolute before:inset-0" : undefined}
+      className={
+        props.onOpenLabel ? "w-auto flex-1 ps-0 before:absolute before:inset-0" : undefined
+      }
     >
       {props.onOpenLabel ? null : (
         <>
@@ -1480,8 +1482,9 @@ function UserTimelineRow({
   );
 }
 
+// An open tooltip sets aria-describedby on its trigger; hovering its portaled popup ends group-hover.
 const ACTIONS_REVEAL_CLASS_NAME =
-  "items-center text-meta tabular-nums opacity-0 transition-opacity duration-200 pointer-coarse:opacity-100 group-focus-within/user-row:opacity-100 group-hover/user-row:opacity-100";
+  "items-center text-meta tabular-nums opacity-0 transition-opacity duration-200 pointer-coarse:opacity-100 group-focus-within/user-row:opacity-100 group-hover/user-row:opacity-100 has-[[aria-describedby]]:opacity-100";
 
 function RevertUserMessageButton({
   turnCount,

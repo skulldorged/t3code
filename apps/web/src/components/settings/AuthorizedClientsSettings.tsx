@@ -98,7 +98,6 @@ import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { StatusDot } from "../ui/status-dot";
 
-
 /** The server stamps expiry and connection times, so they are read against its clock. */
 function useServerNowSecond(environmentId: EnvironmentId | null): number {
   const nowMs = useNowSecond();
@@ -543,15 +542,13 @@ const DEVICE_TYPE_LABELS: Record<
 type ConnectedClientListRowProps = {
   environmentId: EnvironmentId | null;
   clientSession: AccessClientSession;
-  revokingClientSessionId: string | null;
-  onRevokeSession: (sessionId: AccessClientSession["sessionId"]) => void;
+  onRevokeSession: (session: AccessClientSession) => void;
   canRevoke: boolean;
 };
 
 const ConnectedClientListRow = memo(function ConnectedClientListRow({
   environmentId,
   clientSession,
-  revokingClientSessionId,
   onRevokeSession,
   canRevoke,
 }: ConnectedClientListRowProps) {
@@ -644,10 +641,10 @@ const ConnectedClientListRow = memo(function ConnectedClientListRow({
             <Button
               size="xs"
               variant="destructive-outline"
-              disabled={!canRevoke || revokingClientSessionId === clientSession.sessionId}
-              onClick={() => void onRevokeSession(clientSession.sessionId)}
+              disabled={!canRevoke}
+              onClick={() => void onRevokeSession(clientSession)}
             >
-              {revokingClientSessionId === clientSession.sessionId ? gt`Revoking…` : gt`Revoke`}
+              {gt`Revoke`}
             </Button>
           ) : null}
         </div>
@@ -662,7 +659,6 @@ type AuthorizedClientsHeaderActionProps = {
   part: "create" | "revoke";
   onPairingLinkCreated: (result: AuthPairingCredentialResult) => void;
   canRevokeOthers: boolean;
-  isRevokingOtherClients: boolean;
   onRevokeOtherClients: () => void;
   delegatableScopes: ReadonlyArray<AuthEnvironmentScope>;
 };
@@ -672,7 +668,6 @@ export const AuthorizedClientsHeaderAction = memo(function AuthorizedClientsHead
   part,
   onPairingLinkCreated,
   canRevokeOthers,
-  isRevokingOtherClients,
   onRevokeOtherClients,
   delegatableScopes,
 }: AuthorizedClientsHeaderActionProps) {
@@ -775,10 +770,10 @@ export const AuthorizedClientsHeaderAction = memo(function AuthorizedClientsHead
         size="sm-multiline"
         className="max-w-full"
         variant="destructive-outline"
-        disabled={isRevokingOtherClients || !canRevokeOthers}
+        disabled={!canRevokeOthers}
         onClick={() => void onRevokeOtherClients()}
       >
-        {isRevokingOtherClients ? gt`Revoking…` : gt`Revoke others`}
+        {gt`Revoke others`}
       </Button>
     );
   }
@@ -989,9 +984,8 @@ type PairingClientsListProps = {
   sharedPairingLinkId: string | null;
   clientSessions: ReadonlyArray<AccessClientSession>;
   revokingPairingLinkId: string | null;
-  revokingClientSessionId: string | null;
   onRevokePairingLink: (id: string) => void;
-  onRevokeClientSession: (sessionId: AccessClientSession["sessionId"]) => void;
+  onRevokeClientSession: (session: AccessClientSession) => void;
   canRevoke: boolean;
 };
 
@@ -1008,7 +1002,6 @@ export const PairingClientsList = memo(function PairingClientsList({
   sharedPairingLinkId,
   clientSessions,
   revokingPairingLinkId,
-  revokingClientSessionId,
   onRevokePairingLink,
   onRevokeClientSession,
   canRevoke,
@@ -1042,7 +1035,6 @@ export const PairingClientsList = memo(function PairingClientsList({
             key={clientSession.sessionId}
             environmentId={environmentId}
             clientSession={clientSession}
-            revokingClientSessionId={revokingClientSessionId}
             onRevokeSession={onRevokeClientSession}
             canRevoke={canRevokeRow}
           />

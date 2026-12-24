@@ -47,6 +47,7 @@ export type McpSignInTarget =
 export function McpSignInSheet(props: {
   readonly environmentId: EnvironmentId;
   readonly target: McpSignInTarget;
+  readonly onShown?: () => void;
   readonly onClose: () => void;
 }) {
   const gt = useGT();
@@ -98,9 +99,10 @@ export function McpSignInSheet(props: {
   const [error, setError] = useState<string | null>(null);
   // A result that lands after the sheet closed must not open a browser or report anything.
   const closed = useRef(false);
+  const [open, setOpen] = useState(true);
   const close = () => {
     closed.current = true;
-    props.onClose();
+    setOpen(false);
   };
 
   const failed = (result: AtomCommandResult<unknown, unknown> & { readonly _tag: "Failure" }) => {
@@ -163,7 +165,15 @@ export function McpSignInSheet(props: {
   };
 
   return (
-    <Sheet title={gt`Sign in to ${{ server: displayServer }}`} onClose={close}>
+    <Sheet
+      title={gt`Sign in to ${{ server: displayServer }}`}
+      open={open}
+      onShown={props.onShown}
+      onClose={() => {
+        closed.current = true;
+        props.onClose();
+      }}
+    >
       <ScrollView
         className="flex-1 bg-sheet-solid"
         contentInsetAdjustmentBehavior="automatic"

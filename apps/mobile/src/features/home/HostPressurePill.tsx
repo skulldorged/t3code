@@ -24,7 +24,7 @@ import {
 import { formatBytes } from "@t3tools/shared/formatBytes";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useGT, useMessages, msg, part, plural } from "gt-react-native";
-import { createContext, use, useState } from "react";
+import { createContext, type ReactNode, use, useState } from "react";
 import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { AppText } from "../../components/ui/AppText";
 import * as Dialog from "../../components/ui/Dialog";
@@ -62,6 +62,8 @@ const CollapseWarning = createContext<() => void>(() => {});
 export function HostPressurePill(props: {
   readonly onOpenThread: OpenThread;
   readonly onCollapsedHeightChange: (height: number) => void;
+  /** Shown while no machine is strained. */
+  readonly fallback: ReactNode;
 }) {
   const m = useMessages();
   const configs = useServerConfigs();
@@ -96,7 +98,7 @@ export function HostPressurePill(props: {
               ]
             : [];
         });
-  if (strained.length === 0) return null;
+  if (strained.length === 0) return props.fallback;
   const only = strained.length === 1 ? strained[0]! : null;
   const compactLabel = m(
     only === null ? compactMachinesLabel(strained) : compactKindLabel(only.kinds[0]!),
