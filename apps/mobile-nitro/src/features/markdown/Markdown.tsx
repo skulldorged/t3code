@@ -16,6 +16,7 @@ import { appearanceTypographyAtom, useAppearanceTypography } from "../../ui/font
 import { SurfaceFrame } from "../../ui/SurfaceFrame.tsx";
 import { type Theme, useTheme } from "../../ui/theme.ts";
 import {
+  androidMathJson,
   joinLinksJson,
   type MarkdownImage,
   markdownLinksJson,
@@ -35,6 +36,8 @@ interface NativeMarkdownProps extends SharedViewProps {
   hugsContent?: boolean;
   preserveSoftBreaks?: boolean;
   literalMath?: boolean;
+  mathJson?: string;
+  mathScrollKey?: string;
   blockSlotsJson?: string;
   streaming?: boolean;
 }
@@ -59,6 +62,12 @@ const NativeMarkdown = registerView("T3MarkdownView", () => new T3MarkdownView()
   hugsContent: (view, hugsContent) => {
     view.hugsContent = hugsContent ?? false;
   },
+  mathScrollKey: (view, key) => {
+    view.mathScrollKey = key ?? "";
+  },
+  mathJson: (view, mathJson) => {
+    view.mathJson = mathJson ?? "";
+  },
   literalMath: (view, literalMath) => {
     view.literalMath = literalMath ?? false;
   },
@@ -76,6 +85,11 @@ const NativeMarkdown = registerView("T3MarkdownView", () => new T3MarkdownView()
   },
 });
 
+// Android draws formulas itself, from the ranges found in the source.
+function markdownMathJson(markdown: string, variant: MarkdownStyleVariant | undefined): string {
+  return Platform.OS === "android" && variant !== "userBubble" ? androidMathJson(markdown) : "";
+}
+
 // Only the iOS renderer parses with md4c; Android's links bare URLs itself.
 function preparedForRenderer(
   text: string,
@@ -83,11 +97,15 @@ function preparedForRenderer(
   variant: MarkdownStyleVariant | undefined,
   windowsDrivePaths: boolean | undefined,
 ) {
-  if (variant === "forge") {
-    return { preparedText: markdownWithoutFileLinks(text, Platform.OS === "ios"), fileLinks: "" };
-  }
-  const preparedText = preparedMarkdown(text, Platform.OS === "ios", windowsDrivePaths);
-  return { preparedText, fileLinks: markdownLinksJson(preparedText, fileLinkColor(theme)) };
+  const preparedText =
+    variant === "forge"
+      ? markdownWithoutFileLinks(text, Platform.OS === "ios")
+      : preparedMarkdown(text, Platform.OS === "ios", windowsDrivePaths);
+  return {
+    preparedText,
+    fileLinks: variant === "forge" ? "" : markdownLinksJson(preparedText, fileLinkColor(theme)),
+    mathJson: markdownMathJson(preparedText, variant),
+  };
 }
 
 let prewarmHost: T3MarkdownView | null = null;
@@ -129,7 +147,7 @@ export function prewarmMarkdown(
   const segmentLinks = (segmentText: string) =>
     variant === "forge" ? "" : markdownLinksJson(segmentText, fileColor);
   const prewarmChunk = (chunk: string) => {
-    const { preparedText, fileLinks } = preparedForRenderer(
+    const { preparedText, fileLinks, mathJson } = preparedForRenderer(
       chunk,
       theme,
       variant,
@@ -137,19 +155,20 @@ export function prewarmMarkdown(
     );
     const segments = splitMarkdownSurfaceBlocks(preparedText);
     if (!segments.some((segment) => segment.kind !== "markdown")) {
-      host.prewarm(preparedText, styleJson, fileLinks, width);
+      host.prewarm(preparedText, styleJson, fileLinks, width, mathJson);
       return;
     }
     for (const segment of segments) {
       if (segment.kind === "table") {
         if (parseMarkdownTable(segment.text) === null) {
-          host.prewarm(segment.text, framedTableStyleJson, segmentLinks(segment.text), width);
+          host.prewarm(segment.text, framedTableStyleJson, segmentLinks(segment.text), width, "");
         }
         continue;
       }
       const segStyle = segment.kind === "code" ? framedCodeStyleJson : styleJson;
       const segLinks = segment.kind === "code" ? "" : segmentLinks(segment.text);
-      host.prewarm(segment.text, segStyle, segLinks, width);
+      const segMath = segment.kind === "code" ? "" : markdownMathJson(segment.text, variant);
+      host.prewarm(segment.text, segStyle, segLinks, width, segMath);
     }
   };
   if (splitImages) {
@@ -166,6 +185,7 @@ export type { MarkdownImage };
 
 export interface MarkdownProps {
   readonly text: string;
+  readonly mathScrollKey?: string | undefined;
   readonly streaming?: boolean;
   /** A link tapped, or opened from the default menu; without it, web links open in Safari. */
   readonly onLinkPress?: (url: string) => void;
@@ -225,6 +245,7 @@ export const Markdown = memo(function Markdown(props: MarkdownProps) {
     ) : (
       <MarkdownText
         text={props.text}
+        mathScrollKey={props.mathScrollKey}
         streaming={props.streaming}
         onLinkPress={props.onLinkPress}
         linkMenusJson={props.linkMenusJson}
@@ -253,11 +274,12 @@ export const Markdown = memo(function Markdown(props: MarkdownProps) {
           <MarkdownText
             key={`md:${part.line}`}
             text={part.text}
+            mathScrollKey={props.mathScrollKey}
             streaming={props.streaming === true && index === parts.length - 1}
             onLinkPress={props.onLinkPress}
             linkMenusJson={props.linkMenusJson}
             citationGroup={citationGroup}
-            citationIndex={index}
+            partIndex={index}
             onLinkMenuAction={props.onLinkMenuAction}
             linksJson={props.linksJson}
             variant={props.variant}
@@ -278,12 +300,13 @@ const CODE_FRAME_LAYOUT = { marginTop: 4, marginBottom: 12 } as const;
 
 const MarkdownText = memo(function MarkdownText(props: {
   readonly text: string;
+  readonly mathScrollKey?: string | undefined;
   readonly streaming?: boolean | undefined;
   readonly onLinkPress?: ((url: string) => void) | undefined;
   readonly linkMenusJson?: string | undefined;
   /** Set on the text parts of a split message, which cite across their siblings. */
   readonly citationGroup?: CitationGroup | undefined;
-  readonly citationIndex?: number | undefined;
+  readonly partIndex?: number | undefined;
   readonly onCite?: MarkdownProps["onCite"];
   readonly onLinkMenuAction?: ((url: string, id: string) => void) | undefined;
   readonly linksJson?: string | undefined;
@@ -310,7 +333,7 @@ const MarkdownText = memo(function MarkdownText(props: {
   const linkColor = fileLinkColor(theme);
   const segmentLinks = (segmentText: string) =>
     props.variant === "forge" ? "" : markdownLinksJson(segmentText, linkColor);
-  const { preparedText, fileLinks } = preparedForRenderer(
+  const { preparedText, fileLinks, mathJson } = preparedForRenderer(
     props.text,
     theme,
     props.variant,
@@ -319,7 +342,7 @@ const MarkdownText = memo(function MarkdownText(props: {
   const linksJson = joinLinksJson(props.linksJson ?? "", fileLinks);
   const {
     citationGroup,
-    citationIndex = 0,
+    partIndex = 0,
     onCite,
     onLinkPress,
     onLinkMenuAction,
@@ -331,14 +354,13 @@ const MarkdownText = memo(function MarkdownText(props: {
   const bind = useCallback(
     (view: T3MarkdownView | null) => {
       if (view === null) return;
-      citationGroup?.views.set(citationIndex, view);
+      citationGroup?.views.set(partIndex, view);
       const cite = citationGroup
         ? (text: string, start: number, end: number) => {
             const range = markdownCitationRange(
               citationGroup.parts,
-              citationIndex,
-              (i) =>
-                i === citationIndex ? text : (citationGroup.views.get(i)?.citationText() ?? ""),
+              partIndex,
+              (i) => (i === partIndex ? text : (citationGroup.views.get(i)?.citationText() ?? "")),
               start,
               end,
             );
@@ -362,7 +384,7 @@ const MarkdownText = memo(function MarkdownText(props: {
         view.setOnBlockSlotsLayout(onBlockSlotsLayout);
       }
       return () => {
-        citationGroup?.views.delete(citationIndex);
+        citationGroup?.views.delete(partIndex);
         if (cite) view.setOnCite("", undefined);
         view.setOnLinkPress(undefined);
         view.setOnLinkMenuAction(undefined);
@@ -373,7 +395,7 @@ const MarkdownText = memo(function MarkdownText(props: {
     },
     [
       citationGroup,
-      citationIndex,
+      partIndex,
       m,
       onCite,
       onLinkPress,
@@ -419,6 +441,8 @@ const MarkdownText = memo(function MarkdownText(props: {
         hugsContent={props.variant === "userBubble"}
         // apps/mobile's `preserveSoftBreaks`: a line break the user typed stays a line break.
         preserveSoftBreaks={props.variant === "userBubble"}
+        mathJson={mathJson}
+        mathScrollKey={mathJson && props.mathScrollKey ? `${props.mathScrollKey}:${partIndex}` : ""}
         literalMath={props.variant === "userBubble"}
         blockSlotsJson={props.blockSlotsJson ?? ""}
         markdown={preparedText}
@@ -496,11 +520,18 @@ const MarkdownText = memo(function MarkdownText(props: {
             </SurfaceFrame>
           );
         }
+        const segmentMath = markdownMathJson(segment.text, props.variant);
         return (
           <View key={`md:${segment.line}`}>
             <NativeMarkdown
               styleJson={styleJson}
               linksJson={segmentLinks(segment.text)}
+              mathJson={segmentMath}
+              mathScrollKey={
+                segmentMath && props.mathScrollKey
+                  ? `${props.mathScrollKey}:${partIndex}:${segment.line}`
+                  : ""
+              }
               blockSlotsJson=""
               markdown={segment.text}
               streaming={props.streaming === true && isLast}
