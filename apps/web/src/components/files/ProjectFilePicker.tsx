@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { FileSearchIcon } from "lucide-react";
+import { projectPanelPath } from "@t3tools/client-runtime/project-entry-path";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { useState, type ReactNode } from "react";
 
@@ -164,7 +165,7 @@ function OpenProjectFilePicker(props: ProjectFilePickerProps & { target: ActiveP
       />
     ),
     run: async () => {
-      useRightPanelStore.getState().openFile(target.threadRef, match.path);
+      useRightPanelStore.getState().openFile(target.threadRef, projectPanelPath(match.path));
     },
   }));
 

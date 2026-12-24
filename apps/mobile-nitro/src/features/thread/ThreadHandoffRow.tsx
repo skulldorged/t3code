@@ -1,3 +1,4 @@
+import { MACHINE_SYMBOLS } from "@t3tools/client-runtime/machine-symbols";
 import { useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
@@ -17,7 +18,6 @@ import { Shimmer } from "../../ui/Shimmer.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { alert } from "../../ui/uikit.ts";
 import { ProviderInstanceIcon } from "../modelPicker/ProviderIcon.tsx";
-import { MACHINE_SYMBOLS } from "../settings/EnvironmentRows.tsx";
 import {
   resolveThreadSwitchNote,
   switchNoteDetails,

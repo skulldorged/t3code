@@ -269,7 +269,7 @@ export function PullRequestsScreen(
     knownFacets.environmentId === environmentId ? knownFacets.labelColors : facets.labelColors;
   const filters = usePullRequestListFilters({
     environments: environments.map((item) => ({
-      id: String(item.environmentId),
+      id: item.environmentId,
       label: item.environmentLabel,
     })),
     environmentId,
