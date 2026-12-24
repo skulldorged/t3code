@@ -127,7 +127,6 @@ import { threadFamilies } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { WorktreeBaseBranchPicker } from "../WorktreeBaseBranchPicker";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
-import { PageEmptyState, PageEmptyTile, PageEmptyTiles } from "../PageEmptyState";
 import { resolvePastedPath } from "@t3tools/shared/path";
 import { markdownProseDirection, textDirection } from "~/textDirection";
 import { useManagedPolicy } from "~/state/managedPolicy";
@@ -1766,6 +1765,7 @@ function ScheduledTaskEditorForm({
     providers,
     shownInstanceId,
     shownModel,
+    { keepHiddenSelection: true },
   );
 
   const reportFailure = (title: string, error: unknown) => {

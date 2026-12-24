@@ -8,6 +8,7 @@ import {
   squashAtomCommandFailure,
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
+import { vendorInstallerNote } from "@t3tools/client-runtime/provider-install";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { ProviderInstallState } from "@t3tools/contracts/providerSetup";
@@ -31,6 +32,7 @@ import { WizardFooter, WizardPanel } from "../ui/wizard";
 import { ProviderAuthenticationSection } from "./ProviderAuthenticationSection";
 import { getProviderVersionLabel } from "@t3tools/client-runtime/provider-status";
 import { SettingsRow } from "./settingsLayout";
+import { textDirection } from "~/textDirection";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 
 interface ProviderSetupSectionProps {
@@ -316,6 +318,21 @@ function ProviderSetupActions({
     Boolean(installation?.version) &&
     installation?.version !== installation?.installedVersion;
 
+  // The line said before an installer runs that may change the shell profile.
+  const offersInstall =
+    presentation === "wizard"
+      ? !installActive && provider.setup?.canInstall && (!installed || hasUpdateAvailable)
+      : !installActive &&
+        !checking &&
+        provider.setup?.canInstall &&
+        !usesCustomBinary &&
+        (managedRuntime ||
+          !installed ||
+          (installation?.installedVersion &&
+            provider.driver !== "claudeAgent" &&
+            provider.driver !== "codex"));
+  const installerNote = offersInstall ? vendorInstallerNote(provider, installation) : null;
+
   async function runCommand<A, E>(
     label: string,
     request: () => Promise<AtomCommandResult<A, E>>,
@@ -397,6 +414,14 @@ function ProviderSetupActions({
                     <p role="status" className="text-meta text-muted-foreground">
                       {runtimeDescription}
                     </p>
+                    {installerNote === null ? null : (
+                      <p
+                        dir={textDirection(m(installerNote))}
+                        className="text-meta text-muted-foreground"
+                      >
+                        {m(installerNote)}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
@@ -568,6 +593,11 @@ function ProviderSetupActions({
           ) : undefined
         }
       >
+        {installerNote === null ? null : (
+          <p dir={textDirection(m(installerNote))} className="pt-2 text-meta text-muted-foreground">
+            {m(installerNote)}
+          </p>
+        )}
         {installActive && installation ? (
           <div className="pt-2.5 pb-2.5">
             <AntigravityInstallProgressPanel installation={installation} name={name} />

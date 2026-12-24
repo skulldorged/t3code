@@ -49,6 +49,7 @@ export type ThreadToastData = {
   onClose?: (() => void) | undefined;
   dismissAfterVisibleMs?: number;
   hideCopyButton?: boolean;
+  copyText?: string;
   additionalActions?: ReadonlyArray<{
     id: string;
     props: ComponentPropsWithoutRef<"button">;
@@ -372,8 +373,8 @@ function deriveToastBodyDescriptor(toast: {
   const secondaryActionVariant: NonNullable<ThreadToastData["secondaryActionVariant"]> =
     toast.data?.secondaryActionVariant ?? "secondary";
   const copyErrorText =
-    toast.type === "error" && typeof toast.description === "string" && !toast.data?.hideCopyButton
-      ? toast.description
+    toast.type === "error" && !toast.data?.hideCopyButton
+      ? (toast.data?.copyText ?? (typeof toast.description === "string" ? toast.description : null))
       : null;
   return { Icon, actionVariant, secondaryActionVariant, copyErrorText };
 }

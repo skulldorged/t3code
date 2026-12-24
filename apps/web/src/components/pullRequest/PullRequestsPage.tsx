@@ -870,38 +870,33 @@ export function PullRequestsPage() {
     scrollRef.current = element;
     setScrollElement(element);
   };
-  const {
-    entries,
-    listedPullRequestTabStatuses,
-    groups,
-    entriesByStatsKey,
-    heldPullRequestsBySurface,
-  } = pullRequestGroups({
-    known: shownEntries,
-    // The baseline was read without typed qualifiers, and rows cannot be checked for `checks:`.
-    baseline:
-      typedParsed.filters.checks === undefined && baselineQuery.data !== null
-        ? shownBaseline
-        : undefined,
-    providers: baselineQuery.data?.providers ?? listData?.providers ?? [],
-    viewers,
-    involvement: search.involvement,
-    localFilters,
-    hasLocalFilters,
-    text: typedParsed.text,
-    answeredLocally: querySettled && !showingCarried,
-    baselineEmpty,
-    held:
-      heldPartitions === undefined
-        ? undefined
-        : {
-            authored: shownHeldAuthored,
-            reviewing: shownHeldReviewing,
-          },
-    authored: partitionsWanted && authoredQuery.data !== null ? shownAuthored : undefined,
-    reviewing: partitionsWanted && reviewingQuery.data !== null ? shownReviewing : undefined,
-    partitionsWanted,
-  });
+  const { listedPullRequestTabStatuses, groups, entriesByStatsKey, heldPullRequestsBySurface } =
+    pullRequestGroups({
+      known: shownEntries,
+      // The baseline was read without typed qualifiers, and rows cannot be checked for `checks:`.
+      baseline:
+        typedParsed.filters.checks === undefined && baselineQuery.data !== null
+          ? shownBaseline
+          : undefined,
+      providers: baselineQuery.data?.providers ?? listData?.providers ?? [],
+      viewers,
+      involvement: search.involvement,
+      localFilters,
+      hasLocalFilters,
+      text: typedParsed.text,
+      answeredLocally: querySettled && !showingCarried,
+      baselineEmpty,
+      held:
+        heldPartitions === undefined
+          ? undefined
+          : {
+              authored: shownHeldAuthored,
+              reviewing: shownHeldReviewing,
+            },
+      authored: partitionsWanted && authoredQuery.data !== null ? shownAuthored : undefined,
+      reviewing: partitionsWanted && reviewingQuery.data !== null ? shownReviewing : undefined,
+      partitionsWanted,
+    });
 
   const visibleStatsKeys = useRef({ key: filterKey, values: new Set<string>() });
   const sortStatsKey = JSON.stringify([
@@ -1608,7 +1603,7 @@ export function PullRequestsPage() {
           onShowAll={() => updateListScope({ state: "all" })}
           searching={typedQuery.length > 0 && (!querySettled || showingCarried)}
           searchErrors={answered?.errors ?? []}
-          canLoadMore={listData?.truncated === true && (canContinue || pageSize < MAX_PAGE_SIZE)}
+          canLoadMore={answered?.truncated === true && (canContinue || pageSize < MAX_PAGE_SIZE)}
           loadingMore={loadingMore}
           onClearQuery={() => updateListScope({ q: undefined })}
           onLoadMore={loadMore}
@@ -1654,7 +1649,7 @@ export function PullRequestsPage() {
           </div>
         </div>
       ) : null}
-      {listData?.truncated && entries.length > 0 ? (
+      {listData?.truncated && shownCount > 0 ? (
         <div className="flex justify-center py-3 text-xs text-muted-foreground">
           {loadingMore ? (
             <span className="flex items-center gap-2">

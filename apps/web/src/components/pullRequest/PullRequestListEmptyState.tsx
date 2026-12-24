@@ -227,10 +227,17 @@ export function PullRequestListEmptyState({
         }
         description={
           searchError === undefined ? (
-            <T>
-              The hosts were searched for it. Try fewer words, or search by number, author or
-              branch.
-            </T>
+            canLoadMore ? (
+              <T>
+                Nothing loaded so far matches it. Load more pull requests to search older ones, or
+                try fewer words.
+              </T>
+            ) : (
+              <T>
+                The hosts were searched for it. Try fewer words, or search by number, author or
+                branch.
+              </T>
+            )
           ) : otherErrorCount === 0 ? (
             searchError.message
           ) : (
@@ -244,6 +251,11 @@ export function PullRequestListEmptyState({
           )
         }
       >
+        {canLoadMore ? (
+          <Button size="sm" variant="secondary" disabled={loadingMore} onClick={onLoadMore}>
+            {loadingMore ? gt`Loading...` : gt`Load more pull requests`}
+          </Button>
+        ) : null}
         <Button size="sm" variant="secondary" onClick={onClearQuery}>
           <T>Clear search</T>
         </Button>

@@ -6,6 +6,7 @@ import {
   globalIdleCompaction,
   IdleCompactionMode,
   type ServerSettings,
+  type ServerSettingsPatch,
 } from "@t3tools/contracts/settings";
 import {
   PROJECT_FILE_BACKED_SETTINGS,
@@ -35,6 +36,7 @@ import {
   pickSettingField,
 } from "./scopedSettings";
 import { settingsScopeEnvironmentLabels } from "./settingsScopeAxis";
+import { useUpdateScopedSettings } from "./useScopedSettings";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { textDirection } from "../../textDirection";
 
@@ -266,6 +268,27 @@ export interface SettingOverridingProject extends ProjectOverrideEntry {
   readonly open: () => void;
 }
 
+function ApplyToAll({
+  settingKey,
+  field,
+  source,
+}: {
+  settingKey: keyof ServerSettings;
+  field: SettingField | undefined;
+  source: ScopedSettingsTarget;
+}) {
+  const updateSettings = useUpdateScopedSettings();
+  const value = settingValueForLayer(source.settings, settingKey);
+  const patch: ServerSettingsPatch = {
+    [settingKey]: pickSettingField(value, typeof field === "string" ? [field] : field),
+  };
+  return (
+    <Button size="xs" variant="secondary" onClick={() => updateSettings(patch, { source })}>
+      <T>Apply to all</T>
+    </Button>
+  );
+}
+
 /** Popover footers render reset buttons as labeled actions instead of inline arrows. */
 export const SettingResetPlacementContext = createContext<"inline" | "popover">("inline");
 
@@ -300,6 +323,7 @@ export function SettingInheritance({
   keys,
   projectLabel,
   field,
+  canApplyToAll,
   overridingProjects = [],
   onClearOverrides,
   footer,
@@ -315,6 +339,7 @@ export function SettingInheritance({
   /** The selected project's name, shown for its own layer at a project scope. */
   projectLabel?: string;
   field?: SettingField | undefined;
+  canApplyToAll: boolean;
   overridingProjects?: readonly SettingOverridingProject[];
   onClearOverrides?: (entries: readonly ProjectOverrideEntry[]) => void;
   footer?: ReactNode;
@@ -371,7 +396,9 @@ export function SettingInheritance({
         resolution: {
           winner: winningLayer?.key,
           layers: layers.map(({ key, value }) => [key, value]),
-          settings: keys.map((settingKey) => settingValueForLayer(target.settings, settingKey)),
+          settings: keys.map((settingKey) =>
+            pickSettingField(settingValueForLayer(target.settings, settingKey), field),
+          ),
         },
       },
     ];
@@ -599,6 +626,13 @@ export function SettingInheritance({
                     ) : null}
                   </>
                 )}
+                {canApplyToAll &&
+                chains.some((other) => !Equal.equals(other.resolution, first.resolution)) &&
+                winningLayer?.key === (target.projectId === null ? "environment" : "project") ? (
+                  <div className="px-2.5 pt-1.5">
+                    <ApplyToAll settingKey={key} field={field} source={target} />
+                  </div>
+                ) : null}
               </section>
             );
           })}

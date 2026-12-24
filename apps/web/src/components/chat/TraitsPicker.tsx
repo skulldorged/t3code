@@ -38,7 +38,7 @@ import { cn } from "~/lib/utils";
 import { Badge } from "../ui/badge";
 import { ComposerControl, ComposerControlIcon, type ComposerControlSize } from "./ComposerControl";
 import { useComposerMenuState } from "./useComposerMenuState";
-import { DESCRIPTOR_PRESETS_BY_KIND } from "../settings/customModelEditor.logic";
+import { optionPresets } from "@t3tools/client-runtime/custom-model-editor";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 type ProviderOptions = ReadonlyArray<ProviderOptionSelection>;
@@ -81,7 +81,7 @@ function buildUnavailableModelOptionDescriptors(
   provider: ProviderDriverKind | undefined,
   resolve: MessageResolver,
 ): ReadonlyArray<ProviderOptionDescriptor> {
-  const presets = provider ? DESCRIPTOR_PRESETS_BY_KIND[provider] : undefined;
+  const presets = provider ? optionPresets(provider, resolve) : undefined;
   return (selections ?? []).map((selection) => {
     if (typeof selection.value === "boolean") {
       return {
@@ -99,7 +99,7 @@ function buildUnavailableModelOptionDescriptors(
       type: "select" as const,
       options:
         choices?.some((choice) => choice.id === value) === true
-          ? choices.map(({ id, label }) => ({ id, label: resolve(label) }))
+          ? choices.map(({ id, label }) => ({ id, label }))
           : [{ id: value, label: value }],
       currentValue: value,
     };

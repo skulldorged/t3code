@@ -12,8 +12,6 @@ import { OwnerWindowContext } from "~/lib/ownerWindow";
 import { isMacPlatform } from "~/lib/utils";
 import { createWorkspaceFocusController, workspaceAreaProps } from "~/lib/workspaceFocus";
 import { __resetClientSettingsPersistenceForTests } from "~/hooks/useSettings";
-import { useComposerDraftStore } from "~/composerDraftStore";
-import { buildFileReviewComment } from "~/reviewCommentContext";
 import { shouldTypeToFocusComposer } from "~/components/chat/composerFocusRedirect";
 import FilePreviewPanel from "./FilePreviewPanel";
 import { PanelTabSlotsContext } from "../PanelTabBreadcrumb";
@@ -207,7 +205,6 @@ vi.mock(import("./projectFilesQueryState"), async (original) => ({
   },
   confirmProjectFileQueryData: () => true,
 }));
-
 
 const environmentId = EnvironmentId.make("markdown-preview-test");
 const threadRef = { environmentId, threadId: ThreadId.make("thread") };

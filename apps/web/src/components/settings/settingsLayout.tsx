@@ -634,6 +634,8 @@ export function SettingsRow({
           ? { projectLabel: context.scope.group.displayName }
           : {})}
         field={settingField}
+        // Actions save together with their shortcuts, on their own page.
+        canApplyToAll={writable && !settingKeys.includes("defaultProjectScripts")}
         overridingProjects={overridingProjects}
         {...(canWriteSettings
           ? {
