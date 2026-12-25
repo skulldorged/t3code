@@ -1716,6 +1716,7 @@ export function PullRequestDetailPanel({
     !queue &&
     canMergeSinglePullRequest &&
     (primaryAction === "enable-auto-merge" || primaryAction === "auto-merge-armed") &&
+    !detail?.unresolvedThreadsBlockMerge &&
     can("merge");
   const showsMergeMethods = !queue && can("merge") && allowedMergeMethods.length > 1;
   const statePresentation = detail
@@ -1819,7 +1820,12 @@ export function PullRequestDetailPanel({
   const primaryControl = hasPrimaryControl ? (
     <PullRequestPrimaryAction
       primaryAction={primaryAction}
-      mergeBlockedReason={mergeBlockedReason}
+      mergeBlockedReason={
+        mergeBlockedReason ??
+        (primaryAction === "merge" && detail?.unresolvedThreadsBlockMerge
+          ? gt`Resolve all threads before merging`
+          : null)
+      }
       handoff={handoff}
       unavailable={attachTarget === null && (checkoutRoot === null || !canPrepareWorktree)}
       onResolve={startResolveConflicts}

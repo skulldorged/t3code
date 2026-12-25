@@ -47,6 +47,7 @@ import {
   type MouseEvent,
 } from "react";
 import { flushSync } from "react-dom";
+import { textDirection } from "~/textDirection";
 
 import { serverEnvironment } from "../../state/server";
 import { useEnvironmentScope } from "../../state/session";
@@ -81,7 +82,7 @@ export function SecretRequestCard(props: {
         wrapLabel
         label={
           <>
-            {item.label} {display.label.toLowerCase()}
+            <bdi dir={textDirection(item.label)}>{item.label}</bdi> {display.label.toLowerCase()}
           </>
         }
       />
@@ -274,6 +275,7 @@ function PendingSecretRequestForm(props: {
     ownerDocument.getElementById(inputId(Math.max(empty, 0)))?.focus();
   };
   const reason = secretRequestReasonParts(item);
+  const labelDirection = textDirection(item.label);
   const privacyNote = secretRequestPrivacyNote(item, messages);
   const prefix = !multiple && VARIABLE_NAME.test(item.label) ? item.label : null;
   const field = (input: SecretRequestInput, index: number) => (
@@ -304,12 +306,15 @@ function PendingSecretRequestForm(props: {
       <div className="flex min-h-9 min-w-0 items-center gap-2 px-2.5 pb-1">
         <KeyRoundIcon aria-hidden className="size-4 shrink-0 text-warning-foreground" />
         {multiple ? (
-          <p dir="auto" className="min-w-0 flex-1 text-label wrap-anywhere text-foreground">
+          <p
+            dir={labelDirection}
+            className="min-w-0 flex-1 text-label wrap-anywhere text-foreground"
+          >
             {item.label}
           </p>
         ) : (
           <label
-            dir="auto"
+            dir={labelDirection}
             htmlFor={inputId(0)}
             className="min-w-0 flex-1 text-label wrap-anywhere text-foreground"
           >
@@ -340,7 +345,10 @@ function PendingSecretRequestForm(props: {
       {/* Flat paints wells and secondary buttons with the composer fill, so this box takes the tray fill. */}
       <div className="flex min-w-0 flex-col gap-2.5 rounded-lg surface-composer px-2.5 pt-2 pb-2.5 in-data-[surface-style=flat]:[--composer-fill:var(--tray-fill)]">
         {reason.before !== "" || reason.link !== null ? (
-          <p className="min-w-0 px-1 text-body wrap-anywhere whitespace-pre-line text-muted-foreground">
+          <p
+            dir={textDirection(item.reason)}
+            className="min-w-0 px-1 text-body wrap-anywhere whitespace-pre-line text-muted-foreground"
+          >
             {reason.before}
             {reason.link !== null ? (
               <HostLink href={reason.link.href} host={reason.link.host} />
@@ -502,7 +510,11 @@ function SecretRequestField(props: {
   if (props.label === undefined) return control;
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <label htmlFor={props.id} className="px-1 text-meta wrap-anywhere text-muted-foreground">
+      <label
+        dir={input.labelDirection}
+        htmlFor={props.id}
+        className="px-1 text-meta wrap-anywhere text-muted-foreground"
+      >
         {props.label}
       </label>
       {control}

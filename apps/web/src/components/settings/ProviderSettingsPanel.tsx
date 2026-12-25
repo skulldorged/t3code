@@ -16,36 +16,49 @@ import {
   type ProviderInstanceId,
 } from "@t3tools/contracts/providerInstance";
 import { type ServerProvider, resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
-import { resolveProviderInstanceEnabled, type UnifiedSettings } from "@t3tools/contracts/settings";
+import {
+  resolveProviderInstanceEnabled,
+  type ServerSettings,
+  type ServerSettingsPatch,
+  type UnifiedSettings,
+} from "@t3tools/contracts/settings";
+import {
+  type ModelPreferenceWrite,
+  outstandingModelWrites,
+  settleModelWrite,
+} from "@t3tools/client-runtime/provider-models";
+import {
+  finishProviderInstanceSave,
+  observeProviderInstance,
+  rebaseProviderInstance,
+  startProviderInstanceSave,
+  trackProviderInstance,
+} from "@t3tools/client-runtime/provider-instance-saves";
+import { applyServerSettingsPatch } from "@t3tools/shared/serverSettings";
+import { providerAccountStatus } from "@t3tools/client-runtime/provider-sign-in";
 import { useEnvironmentScope, readEnvironmentScope } from "../../state/session";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import { connectionStatusTitle } from "@t3tools/client-runtime/connection";
-import {
-  errorDisplayMessage,
-  safeErrorLogAttributes,
-  thrownErrorMessage,
-} from "@t3tools/client-runtime/errors";
+import { errorDisplayMessage, thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import {
   buildProviderInstanceOverridePatch,
   canManageProviderAccount,
   canWriteProviderOverride,
   classifyProviderEnvironmentAccess,
   deriveProviderInstanceRows,
-  isProviderSettingsEnvironmentAvailable,
   planProviderInstanceUpdate,
   type ProviderEnvironmentAccess,
   providerEnvironmentUnavailableText,
   providerInstanceFailureText,
+  providerInstanceName,
+  type ProviderInstanceSave,
   type ProviderInstanceRow as ProviderInstanceRowModel,
   providerInstanceRemovalPrompt,
-  type ProviderOperateAccess,
   readCodexSetupMode,
   removedInstanceManagedAgent,
   resolveProviderInstanceEnablement,
   resolveRemoteOperateAccess,
   settleProviderInstanceSave,
   withCodexSetupMode,
-  withProviderEnabled,
 } from "@t3tools/client-runtime/provider-instance-settings";
 import {
   isAtomCommandInterrupted,
@@ -59,27 +72,22 @@ import {
 import * as Arr from "effect/Array";
 import * as Duration from "effect/Duration";
 import * as Result from "effect/Result";
-import { PlusIcon, BotIcon, DownloadIcon } from "lucide-react";
-import { useContext, useRef, useState, type ReactNode } from "react";
-import { getMessages, msg, plural, T, useGT, useMessages, Var } from "gt-react";
-import { type MessageResolver } from "../../i18n/messages";
-import { isDesktopLocalConnectionTarget } from "../../connection/desktopLocal";
+import { Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { DownloadIcon, InfoIcon, PlusIcon } from "lucide-react";
+import { type ComponentProps, useContext, useRef, useState, type ReactNode } from "react";
+import { getMessages, plural, T, useGT, useMessages, Var } from "gt-react";
+
 import {
   useEnvironmentSettings,
   usePersistEnvironmentProviderInstanceMutation,
   useUpdateEnvironmentSettings,
   useUpdateEnvironmentModelPreferences,
-  useToggleEnvironmentModelFavorite,
 } from "../../hooks/useSettings";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { ensureLocalApi } from "../../localApi";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { cn } from "../../lib/utils";
-import {
-  useEnvironments,
-  usePrimaryEnvironmentId,
-  type EnvironmentPresentation,
-} from "../../state/environments";
+import { useEnvironments, type EnvironmentPresentation } from "../../state/environments";
 import {
   EMPTY_SERVER_PROVIDERS,
   latestProviderCheckedAt,
@@ -93,7 +101,9 @@ import { useProjects } from "../../state/entities";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useRelativeTimeState } from "../../hooks/useRelativeTimeState";
 import { ProviderUpdatesAction } from "../ProviderUpdatesAction";
+import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 import { Button } from "../ui/button";
+import { ScrollArea } from "../ui/scroll-area";
 import {
   Empty,
   EmptyContent,
@@ -108,11 +118,12 @@ import { AddProviderInstanceDialog } from "./AddProviderInstanceDialog";
 import { useManagedPolicy } from "~/state/managedPolicy";
 import { ExpandableText } from "./ExpandableText";
 import { IntervalSecondsField } from "./IntervalSecondsField";
-import { ProviderInstanceCard } from "./ProviderInstanceCard";
+import { ProviderInstanceDetail } from "./ProviderInstanceDetail";
+import { ProviderInstanceRow } from "./ProviderInstanceRow";
 import { useSecretSources } from "./SecretSourceInput";
 import { TextGeneratorsSettings } from "./TextGeneratorsSettings";
 import { UsageProviderSettings } from "./UsageProviderSettings";
-import { ProviderSetupSection, readAntigravityAuthMethod } from "./ProviderSetupSection";
+import { ProviderSetupSection, useProviderProgramActions } from "./ProviderSetupSection";
 import { ProviderAuthenticationSection } from "./ProviderAuthenticationSection";
 import { CodexSetupSection, CodexManagedRuntimeFields } from "./CodexSetupSection";
 import { providerClients } from "./providerDriverMeta";
@@ -125,20 +136,8 @@ import {
   SettingsPageContainer,
   SettingsRow,
   SettingsSection,
-  useSettingsSearchTargetId,
-  SettingsEmptyState,
-  SettingsToolbar,
 } from "./settingsLayout";
-import {
-  buildProviderEnvironmentOptions,
-  compareProviderEnvironmentBaseOrder,
-  resolveSelectedProviderEnvironmentId,
-} from "./ProviderSettingsPanel.logic";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { Link } from "@tanstack/react-router";
-import { connectionPhasePings, connectionPhaseTone } from "../connectionPhaseTone";
-import { StatusDot } from "../ui/status-dot";
-import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 
 async function confirmProviderInstanceRemoval(row: ProviderInstanceRowModel): Promise<boolean> {
@@ -163,29 +162,27 @@ function configuredBinaryPath(config: unknown): string {
 }
 
 // Subscribe only in the label so checkedAt updates and manual refreshes do not rerender the panel.
-function ProviderLastChecked({ environmentId }: { environmentId: EnvironmentId }) {
+function ProviderLastChecked({
+  environmentId,
+  isRefreshing,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly isRefreshing: boolean;
+}) {
   const lastCheckedAt = useAtomValue(providerLastCheckedAtAtom(environmentId));
   const lastCheckedRelative = useRelativeTimeState(lastCheckedAt);
   const gt = useGT();
 
-  if (lastCheckedRelative.status === "missing") {
-    return null;
-  }
-
-  if (lastCheckedRelative.status === "invalid") {
-    return (
-      <span>
-        <T>Checked unavailable</T>
-      </span>
-    );
-  }
+  if (!isRefreshing && lastCheckedRelative.status !== "relative") return null;
 
   return (
-    <span>
-      {lastCheckedRelative.suffix ? (
+    <span aria-live="polite" className="hidden truncate text-meta text-muted-foreground sm:inline">
+      {isRefreshing || lastCheckedRelative.status !== "relative" ? (
+        <T>Checking…</T>
+      ) : lastCheckedRelative.suffix ? (
         <T context="the time is an elapsed time such as 5m">
           Checked{" "}
-          <span className="font-mono tabular-nums">
+          <span className="tabular-nums">
             <Var>{lastCheckedRelative.value}</Var>
           </span>{" "}
           ago
@@ -197,73 +194,46 @@ function ProviderLastChecked({ environmentId }: { environmentId: EnvironmentId }
   );
 }
 
-const T3_CONNECT_NAME = "T3 Connect";
-
-function providerEnvironmentDetail(
-  environment: EnvironmentPresentation,
-  resolve: MessageResolver,
-): string {
-  if (environment.entry.target._tag === "PrimaryConnectionTarget")
-    return resolve(msg("Primary device"));
-  if (environment.relayManaged) return T3_CONNECT_NAME;
-  if (environment.entry.target._tag === "SshConnectionTarget") return "SSH";
-  if (isDesktopLocalConnectionTarget(environment.entry.target)) return resolve(msg("Local device"));
-  return environment.displayUrl ?? resolve(msg("Remote device"));
-}
-
-/**
- * Same chrome as the providers list (device picker toolbar, section heading)
- * for states that cannot render provider settings yet.
- */
 function ProviderSettingsPlaceholder({
-  deviceTabs,
   icon,
   title,
   description,
   children,
 }: {
-  readonly deviceTabs?: ReactNode;
   readonly icon: ReactNode;
   readonly title: string;
   readonly description: string;
   readonly children?: ReactNode;
 }) {
   const searchableSetting = useSearchableSetting();
-  const gt = useGT();
   return (
-    <>
-      {deviceTabs ? <SettingsToolbar>{deviceTabs}</SettingsToolbar> : null}
-      <SettingsSection {...searchableSetting("providers")} title={gt`Agents`} variant="plain">
-        <SettingsGroup divided={false} className="flex min-h-80 overflow-x-hidden overflow-y-auto">
-          <Empty size="compact">
-            <EmptyMedia variant="icon">{icon}</EmptyMedia>
-            <EmptyHeader>
-              <EmptyTitle>{title}</EmptyTitle>
-              <EmptyDescription>{description}</EmptyDescription>
-            </EmptyHeader>
-            {children ? <EmptyContent className="max-w-xl">{children}</EmptyContent> : null}
-          </Empty>
-        </SettingsGroup>
-      </SettingsSection>
-    </>
+    <SettingsSection {...searchableSetting("providers")} variant="plain">
+      <SettingsGroup divided={false} className="flex min-h-80">
+        <Empty>
+          <EmptyMedia variant="icon">{icon}</EmptyMedia>
+          <EmptyHeader>
+            <EmptyTitle>{title}</EmptyTitle>
+            <EmptyDescription>{description}</EmptyDescription>
+          </EmptyHeader>
+          {children ? <EmptyContent className="max-w-xl">{children}</EmptyContent> : null}
+        </Empty>
+      </SettingsGroup>
+    </SettingsSection>
   );
 }
 
 function EnvironmentUnavailablePlaceholder({
   environment,
   access,
-  deviceTabs,
 }: {
   readonly environment: EnvironmentPresentation;
   readonly access: Exclude<ProviderEnvironmentAccess, { kind: "editable" | "read-only" }>;
-  readonly deviceTabs?: ReactNode;
 }) {
   const m = useMessages();
   const { title, description, error } = providerEnvironmentUnavailableText(access, environment, m);
   // Wedged devices can remain here indefinitely; a spinner would continuously repaint.
   return (
     <ProviderSettingsPlaceholder
-      deviceTabs={deviceTabs}
       icon={
         <EnvironmentMachineIcon kind={resolveEnvironmentMachineKind(environment.serverConfig)} />
       }
@@ -281,272 +251,99 @@ function EnvironmentUnavailablePlaceholder({
   );
 }
 
-interface ProviderSettingsTarget {
+export function ProviderSettingsPanel({
+  environmentId,
+  instanceId,
+  projectIds,
+  resumeEnvironmentId,
+}: {
+  readonly environmentId: EnvironmentId;
+  /** The open provider, or undefined for the first one. */
+  readonly instanceId: ProviderInstanceId | undefined;
+  readonly projectIds: readonly ProjectId[];
+  /** Set when setup sent the user here: offers a way back to it. */
   readonly resumeEnvironmentId?: EnvironmentId;
-  readonly environmentId?: EnvironmentId;
-  readonly instanceId?: ProviderInstanceId;
-  readonly scoped?: boolean;
-  readonly environmentIds?: readonly EnvironmentId[];
-  readonly projectIds?: readonly ProjectId[];
-}
-
-export function ProviderSettingsPanel(target: ProviderSettingsTarget) {
+}) {
+  const gt = useGT();
+  const navigate = useNavigate({ from: "/settings/providers" });
+  const { environments, isReady } = useEnvironments();
+  const environment = environments.find((entry) => entry.environmentId === environmentId);
+  const router = useRouter();
+  const openInstance = (next: ProviderInstanceId | null) => {
+    // A save can finish after the user left for another page.
+    if (router.state.location.pathname !== "/settings/providers") return;
+    void navigate({
+      search: (previous) => ({ ...previous, instanceId: next ?? undefined }),
+      replace: true,
+      resetScroll: false,
+    });
+  };
   return (
-    <SettingsPageContainer className="@container/providers max-w-[808px]">
-      {target.resumeEnvironmentId ? (
+    <SettingsPageContainer key={environmentId} className="@container/providers">
+      {resumeEnvironmentId ? (
         <div>
           <Button
             variant="secondary"
             size="sm"
-            render={<Link to="/welcome" hash={`agents:${target.resumeEnvironmentId}`} />}
+            render={<Link to="/welcome" hash={`agents:${resumeEnvironmentId}`} />}
           >
             <T>Back to setup</T>
           </Button>
         </div>
       ) : null}
-      <ProviderSettingsPanelContent
-        key={`${target.environmentId ?? ""}:${target.instanceId ?? ""}`}
-        {...target}
-      />
-    </SettingsPageContainer>
-  );
-}
-
-function ProviderSettingsPanelContent(target: ProviderSettingsTarget) {
-  const searchableSetting = useSearchableSetting();
-  const gt = useGT();
-  const m = useMessages();
-  const { environments, isReady } = useEnvironments();
-  const primaryEnvironmentId = usePrimaryEnvironmentId();
-  const searchTargetId = useSettingsSearchTargetId();
-  const options = buildProviderEnvironmentOptions(
-    environments,
-    primaryEnvironmentId,
-    target.environmentIds,
-  );
-  const [selectedEnvironmentId, setSelectedEnvironmentId] = useState<EnvironmentId | null>(
-    target.environmentId ?? primaryEnvironmentId,
-  );
-  const targetEnvironmentMissing =
-    target.environmentId !== undefined &&
-    selectedEnvironmentId === target.environmentId &&
-    !options.some((environment) => environment.environmentId === target.environmentId);
-  const effectiveEnvironmentId =
-    target.scoped || targetEnvironmentMissing
-      ? target.environmentId
-      : resolveSelectedProviderEnvironmentId(options, selectedEnvironmentId, primaryEnvironmentId);
-  const selectedEnvironment =
-    options.find((environment) => environment.environmentId === effectiveEnvironmentId) ?? null;
-  const selectedEnvironmentCanRenderSettings =
-    selectedEnvironment !== null &&
-    isProviderSettingsEnvironmentAvailable({
-      connectionPhase: selectedEnvironment.connection.phase,
-      hasServerConfig: selectedEnvironment.serverConfig !== null,
-    });
-  const searchableEnvironmentId = options
-    .filter((environment) =>
-      isProviderSettingsEnvironmentAvailable({
-        connectionPhase: environment.connection.phase,
-        hasServerConfig: environment.serverConfig !== null,
-      }),
-    )
-    .toSorted((left, right) =>
-      compareProviderEnvironmentBaseOrder(left, right, primaryEnvironmentId),
-    )[0]?.environmentId;
-  let searchRedirectEnvironmentId: EnvironmentId | undefined;
-  {
-    if (
-      !target.scoped &&
-      (searchTargetId === searchableSetting("provider-health-check-interval").id ||
-        searchTargetId === searchableSetting("provider-auto-update").id ||
-        searchTargetId === searchableSetting("usage-providers").id) &&
-      !selectedEnvironmentCanRenderSettings &&
-      searchableEnvironmentId !== undefined
-    ) {
-      searchRedirectEnvironmentId = searchableEnvironmentId;
-    }
-  }
-  if (
-    searchRedirectEnvironmentId !== undefined &&
-    searchRedirectEnvironmentId !== selectedEnvironmentId
-  ) {
-    setSelectedEnvironmentId(searchRedirectEnvironmentId);
-  }
-  const onlyPrimaryDevice =
-    options.length === 1 && options[0]?.entry.target._tag === "PrimaryConnectionTarget";
-  const selectedOption = options.find(
-    (environment) => environment.environmentId === effectiveEnvironmentId,
-  );
-  const deviceTabs =
-    !target.scoped && !onlyPrimaryDevice && options.length > 0 ? (
-      <Select
-        value={effectiveEnvironmentId ?? null}
-        onValueChange={(next) => {
-          const environment = options.find((option) => option.environmentId === next);
-          if (environment) setSelectedEnvironmentId(environment.environmentId);
-        }}
-      >
-        <SelectTrigger
-          size="sm"
-          aria-label={gt`Device`}
-          className="w-auto min-w-0 max-w-72"
-          leadingIcon={
-            <EnvironmentMachineIcon
-              kind={resolveEnvironmentMachineKind(selectedOption?.serverConfig ?? null)}
-            />
-          }
-        >
-          <SelectValue>
-            {() =>
-              selectedOption ? (
-                <Tooltip>
-                  <TooltipTrigger render={<span className="min-w-0 truncate" />}>
-                    {selectedOption.label}
-                  </TooltipTrigger>
-                  <TooltipPopup>{providerEnvironmentDetail(selectedOption, m)}</TooltipPopup>
-                </Tooltip>
-              ) : (
-                gt`Select a device`
-              )
-            }
-          </SelectValue>
-        </SelectTrigger>
-        <SelectPopup align="start" alignItemWithTrigger={false}>
-          {options.map((environment) => {
-            const machine = resolveEnvironmentMachineKind(environment.serverConfig);
-            const detail = providerEnvironmentDetail(environment, m);
-            const statusText = connectionStatusTitle(environment.connection, m);
-            return (
-              <SelectItem key={environment.environmentId} value={environment.environmentId}>
-                <span className="flex min-w-0 items-center gap-2">
-                  <EnvironmentMachineIcon
-                    kind={machine}
-                    className="size-3.5 shrink-0"
-                    aria-hidden
-                  />
-                  <span dir="auto" className="truncate">
-                    {environment.label}
-                  </span>
-                  <span className="truncate text-dim-foreground">{detail}</span>
-                  {environment.connection.phase !== "connected" ? (
-                    <StatusDot
-                      size="md"
-                      tone={connectionPhaseTone(environment.connection.phase)}
-                      ping={connectionPhasePings(environment.connection.phase)}
-                      framed
-                    />
-                  ) : null}
-                  <span className="sr-only">{statusText}</span>
-                </span>
-              </SelectItem>
-            );
-          })}
-        </SelectPopup>
-      </Select>
-    ) : null;
-
-  return (
-    <>
-      {targetEnvironmentMissing ? (
-        <ProviderSettingsPlaceholder
-          deviceTabs={deviceTabs}
-          icon={<EnvironmentMachineIcon kind={resolveEnvironmentMachineKind(null)} />}
-          title={gt`Device unavailable`}
-          description={gt`Reconnect this device to set up its provider, or select another device.`}
+      {environment ? (
+        <AccessGatedProviderSettings
+          environment={environment}
+          openInstanceId={instanceId}
+          onOpenInstance={openInstance}
+          projectIds={projectIds}
         />
-      ) : null}
-      {options.length === 0 && !targetEnvironmentMissing ? (
+      ) : (
         <ProviderSettingsPlaceholder
           icon={<EnvironmentMachineIcon kind={resolveEnvironmentMachineKind(null)} />}
-          title={isReady ? gt`No connected devices` : gt`Loading devices`}
+          title={isReady ? gt`Device unavailable` : gt`Loading devices`}
           description={
             isReady
-              ? gt`Connect an execution environment before configuring providers.`
+              ? gt`Reconnect this device to set up its provider, or select another device.`
               : gt`Reading connected execution environments.`
           }
         />
-      ) : null}
-
-      {selectedEnvironment ? (
-        <RemoteSessionGatedProviderSettings
-          key={selectedEnvironment.environmentId}
-          environment={selectedEnvironment}
-          deviceTabs={deviceTabs}
-          targetInstanceId={
-            target.environmentId === undefined ||
-            selectedEnvironment.environmentId === target.environmentId
-              ? target.instanceId
-              : undefined
-          }
-          projectIds={target.projectIds ?? []}
-        />
-      ) : null}
-    </>
-  );
-}
-
-function RemoteSessionGatedProviderSettings({
-  environment,
-  deviceTabs,
-  targetInstanceId,
-  projectIds,
-}: {
-  readonly environment: EnvironmentPresentation;
-  readonly deviceTabs?: ReactNode;
-  readonly targetInstanceId?: ProviderInstanceId | undefined;
-  readonly projectIds: readonly ProjectId[];
-}) {
-  const sessionState = useEnvironmentSessionState(environment.environmentId);
-  const operateAccess = resolveRemoteOperateAccess({
-    session: sessionState.data,
-    isPending: sessionState.isPending,
-    hasError: sessionState.hasError,
-  });
-  return (
-    <AccessGatedProviderSettings
-      environment={environment}
-      operateAccess={operateAccess}
-      deviceTabs={deviceTabs}
-      targetInstanceId={targetInstanceId}
-      projectIds={projectIds}
-    />
+      )}
+    </SettingsPageContainer>
   );
 }
 
 function AccessGatedProviderSettings({
   environment,
-  operateAccess,
-  deviceTabs,
-  targetInstanceId,
+  openInstanceId,
+  onOpenInstance,
   projectIds,
 }: {
   readonly environment: EnvironmentPresentation;
-  readonly operateAccess: ProviderOperateAccess;
-  readonly deviceTabs?: ReactNode;
-  readonly targetInstanceId?: ProviderInstanceId | undefined;
+  readonly openInstanceId: ProviderInstanceId | undefined;
+  readonly onOpenInstance: (instanceId: ProviderInstanceId | null) => void;
   readonly projectIds: readonly ProjectId[];
 }) {
+  const sessionState = useEnvironmentSessionState(environment.environmentId);
   const access = classifyProviderEnvironmentAccess({
     connectionPhase: environment.connection.phase,
     hasServerConfig: environment.serverConfig !== null,
-    operateAccess,
+    operateAccess: resolveRemoteOperateAccess({
+      session: sessionState.data,
+      isPending: sessionState.isPending,
+      hasError: sessionState.hasError,
+    }),
   });
   if (access.kind !== "editable" && access.kind !== "read-only") {
-    return (
-      <EnvironmentUnavailablePlaceholder
-        environment={environment}
-        access={access}
-        deviceTabs={deviceTabs}
-      />
-    );
+    return <EnvironmentUnavailablePlaceholder environment={environment} access={access} />;
   }
   return (
     <EnvironmentProviderSettings
       environmentId={environment.environmentId}
       environmentLabel={environment.label}
       readOnly={access.kind === "read-only"}
-      deviceTabs={deviceTabs}
-      targetInstanceId={targetInstanceId}
+      openInstanceId={openInstanceId}
+      onOpenInstance={onOpenInstance}
       projectIds={projectIds}
     />
   );
@@ -559,14 +356,15 @@ export function EnvironmentProviderSettings({
   environmentId,
   environmentLabel,
   readOnly = false,
-  deviceTabs,
-  targetInstanceId,
+  openInstanceId,
+  onOpenInstance,
   projectIds = NO_PROJECT_IDS,
 }: {
   readonly environmentId: EnvironmentId;
   readonly environmentLabel: string;
-  readonly deviceTabs?: ReactNode;
-  readonly targetInstanceId?: ProviderInstanceId | undefined;
+  /** The open provider, or undefined for the first one. */
+  readonly openInstanceId?: ProviderInstanceId | undefined;
+  readonly onOpenInstance: (instanceId: ProviderInstanceId | null) => void;
   readonly projectIds?: readonly ProjectId[];
   readonly readOnly?: boolean;
 }) {
@@ -584,8 +382,16 @@ export function EnvironmentProviderSettings({
   const canManageProviders = useEnvironmentScope(environmentId, AuthProvidersManageScope);
   const canRefreshProviders = useEnvironmentScope(environmentId, AuthOrchestrationReadScope);
   const updateSettings = useUpdateEnvironmentSettings(environmentId);
-  const updateModelPreferences = useUpdateEnvironmentModelPreferences(environmentId);
-  const toggleModelFavorite = useToggleEnvironmentModelFavorite(environmentId);
+  const saveModelPreferences = useUpdateEnvironmentModelPreferences(environmentId);
+  const [storedModelWrites, setModelWrites] = useState<ReadonlyArray<ModelPreferenceWrite>>([]);
+  const modelWrites = outstandingModelWrites(storedModelWrites, settings);
+  if (modelWrites !== storedModelWrites) setModelWrites(modelWrites);
+  // Shows a change at once and takes it back if it fails, so quick changes build on each other.
+  const modelSettings: Pick<ServerSettings, "favorites" | "providerModelPreferences"> =
+    modelWrites.reduce<ServerSettings>(
+      (applied, { patch }) => applyServerSettingsPatch(applied, patch),
+      settings,
+    );
   const persistProviderInstance = usePersistEnvironmentProviderInstanceMutation(environmentId);
   const serverProviders = useAtomValue(providersIgnoringCheckedAtAtom(environmentId));
   // Hide overrides on older servers that silently ignore providerInstances patches.
@@ -608,12 +414,11 @@ export function EnvironmentProviderSettings({
   });
   const [isRefreshingProviders, setIsRefreshingProviders] = useState(false);
   const [isAddInstanceDialogOpen, setIsAddInstanceDialogOpen] = useState(false);
-  const [selectedInstanceId, setSelectedInstanceId] = useState<ProviderInstanceId | null>(
-    targetInstanceId ?? null,
-  );
   const [updatingProviderInstanceIds, setUpdatingProviderInstanceIds] = useState<
     ReadonlySet<ProviderInstanceId>
   >(() => new Set());
+  const createdInstanceId = useRef<ProviderInstanceId | null>(null);
+  const readOpenInstance = useStableCallback(() => openInstanceId);
   const refreshingRef = useRef(false);
   const updatingInstanceIdsRef = useRef<Set<ProviderInstanceId>>(new Set());
 
@@ -678,10 +483,14 @@ export function EnvironmentProviderSettings({
           serverCheckedAt,
         });
       } else if (!isAtomCommandInterrupted(result)) {
-        console.warn("Failed to refresh providers", {
-          operation: "refresh-providers",
-          environmentId: refreshedEnvironmentId,
-          ...safeErrorLogAttributes(squashAtomCommandFailure(result)),
+        const error = squashAtomCommandFailure(result);
+        toastManager.add({
+          type: "error",
+          title: gt`Could not refresh providers`,
+          description:
+            error instanceof Error
+              ? (errorDisplayMessage(error, resolveNow) ?? error.message)
+              : gt`The environment did not answer.`,
         });
       }
     })();
@@ -730,16 +539,11 @@ export function EnvironmentProviderSettings({
     },
   );
 
-  const rows = deriveProviderInstanceRows(settings, serverProviders, targetInstanceId);
-
-  const targetInstanceMissing =
-    targetInstanceId !== undefined &&
-    selectedInstanceId === targetInstanceId &&
-    !rows.some((row) => row.instanceId === targetInstanceId);
-  // The detail shows the explicit pick (a row, a deep link, or a new instance), else the first row.
-  const selectedRow =
-    rows.find((row) => row.instanceId === selectedInstanceId) ??
-    (targetInstanceMissing ? null : (rows[0] ?? null));
+  const rows = deriveProviderInstanceRows(settings, serverProviders, openInstanceId);
+  // A provider that was asked for but is gone is not swapped for another account.
+  const openRow = rows.find(
+    (row) => openInstanceId === undefined || row.instanceId === openInstanceId,
+  );
 
   const updateInstance = useStableCallback(
     async (
@@ -760,15 +564,14 @@ export function EnvironmentProviderSettings({
         providerInstanceMutation,
         resolveNow,
       );
-      if (save.saved) return true;
-      if (save.error !== null) {
+      if (!save.saved && save.error !== null) {
         toastManager.add({
           type: "error",
-          title: gt`Could not update provider instance`,
+          title: gt`Could not save provider settings`,
           description: save.error,
         });
       }
-      return false;
+      return save;
     },
   );
 
@@ -781,13 +584,20 @@ export function EnvironmentProviderSettings({
       if (error === null) return;
       toastManager.add({
         type: "error",
-        title: row.isDefault
-          ? gt`Could not reset provider instance`
-          : gt`Could not delete provider instance`,
+        title: row.isDefault ? gt`Could not reset provider` : gt`Could not remove provider`,
         description: error,
       });
       return;
     }
+    const name = providerInstanceName(row.explicitInstance ?? { driver: row.driver });
+    toastManager.add({
+      type: "success",
+      title: row.isDefault
+        ? gt`${{ provider: name }} reset to its defaults`
+        : gt`Removed ${{ provider: name }}`,
+    });
+    // The confirm and the save may outlast the page they were started from.
+    if (!row.isDefault && readOpenInstance() === instanceId) onOpenInstance(null);
     const agentId =
       row.isDefault || row.explicitInstance === undefined
         ? null
@@ -803,7 +613,7 @@ export function EnvironmentProviderSettings({
       const error = squashAtomCommandFailure(uninstallResult);
       toastManager.add({
         type: "warning",
-        title: gt`Provider deleted, but managed files remain`,
+        title: gt`Provider removed, but its installed files remain`,
         description:
           error instanceof Error
             ? (thrownErrorMessage(error, resolveNow) ?? error.message)
@@ -825,30 +635,61 @@ export function EnvironmentProviderSettings({
     },
   );
 
-  const stableUpdateModelPreferences = useStableCallback(updateModelPreferences);
-  const stableToggleModelFavorite = useStableCallback(toggleModelFavorite);
+  const openAddDialog = () => {
+    createdInstanceId.current = null;
+    setIsAddInstanceDialogOpen(true);
+  };
+  const readSettings = useStableCallback(() => settings);
+  const updateModelPreferences = useStableCallback(async (patch: ServerSettingsPatch) => {
+    setModelWrites((current) => [...current, { patch, saved: null }]);
+    const result = await saveModelPreferences(patch);
+    const saved = result?._tag === "Success";
+    const latest = readSettings();
+    setModelWrites((current) => settleModelWrite(current, patch, saved ? latest : null));
+    return saved;
+  });
   const actions: ProviderInstanceRowActions = {
     acceptUrlAuthentication,
     runProviderUpdate,
     updateInstance,
     removeInstance,
     writeProjectOverride,
-    updateModelPreferences: stableUpdateModelPreferences,
-    toggleModelFavorite: stableToggleModelFavorite,
-    selectInstance: setSelectedInstanceId,
+    updateModelPreferences,
   };
   // resolveModelPreferences falls back to a fresh `[]`; keep it stable for the rows.
-  const favorites = settings.favorites.length > 0 ? settings.favorites : NO_FAVORITES;
+  const favorites = modelSettings.favorites?.length ? modelSettings.favorites : NO_FAVORITES;
 
-  const renderProviderInstance = (row: ProviderInstanceRowModel, mode: "list" | "editor") => {
-    const enablement = resolveProviderInstanceEnablement(
+  const enablementOf = (row: ProviderInstanceRowModel) =>
+    resolveProviderInstanceEnablement(
       settings,
       row,
       projectIds.length > 0 ? projectIds : null,
       supportsProjectProviderOverrides,
     );
+
+  const renderRow = (row: ProviderInstanceRowModel) => {
+    const enablement = enablementOf(row);
     return (
       <ProviderInstanceRow
+        key={row.instanceId}
+        instance={row.explicitInstance ?? { driver: row.driver }}
+        provider={serverProviders.find((candidate) => candidate.instanceId === row.instanceId)}
+        projectOverride={
+          enablement.projectScoped
+            ? { effectiveEnabled: enablement.enabled, mixed: enablement.mixed }
+            : undefined
+        }
+        isUpdateDispatching={updatingProviderInstanceIds.has(row.instanceId)}
+        selected={row.instanceId === openRow?.instanceId}
+        onSelect={() => onOpenInstance(row.instanceId)}
+      />
+    );
+  };
+
+  const renderOpenProvider = (row: ProviderInstanceRowModel) => {
+    const enablement = enablementOf(row);
+    return (
+      <ProviderInstanceEntry
         key={row.instanceId}
         environmentId={environmentId}
         environmentLabel={environmentLabel}
@@ -856,8 +697,6 @@ export function EnvironmentProviderSettings({
         driver={row.driver}
         explicitInstance={row.explicitInstance}
         isDefault={row.isDefault}
-        mode={mode}
-        selected={mode === "list" && selectedRow?.instanceId === row.instanceId}
         readOnly={readOnly}
         canWriteSettings={canWriteSettings}
         liveProvider={serverProviders.find((candidate) => candidate.instanceId === row.instanceId)}
@@ -876,113 +715,99 @@ export function EnvironmentProviderSettings({
             row.instanceId,
           )
         }
-        modelPreferences={settings.providerModelPreferences?.[row.instanceId]}
+        modelPreferences={modelSettings.providerModelPreferences?.[row.instanceId]}
         favorites={favorites}
         actions={actions}
       />
     );
   };
 
+  const readOnlyNotice = readOnly ? (
+    <Alert variant="info" role="note">
+      <InfoIcon />
+      <AlertTitle>
+        <T>Limited permissions</T>
+      </AlertTitle>
+      <AlertDescription>
+        {gt`This session can view ${{ environment: environmentLabel }}'s providers but can't change their settings.`}
+      </AlertDescription>
+    </Alert>
+  ) : null;
+
   return (
     <>
+      {readOnlyNotice}
       <SettingsSection
         {...searchableSetting("providers")}
         variant="plain"
-        title={gt`Providers`}
         headerAction={
           <div className="flex min-w-0 items-center gap-2">
+            <ProviderLastChecked
+              environmentId={environmentId}
+              isRefreshing={isRefreshingProviders}
+            />
             <SharedTooltipTrigger
               render={
                 <Button
-                  size="xs"
-                  variant="secondary"
+                  size="icon-xs"
+                  variant="ghost-muted"
                   disabled={isRefreshingProviders || !canRefreshProviders}
                   aria-busy={isRefreshingProviders}
+                  onClick={refreshProviders}
                   aria-label={gt`Refresh provider status`}
-                  onClick={() => void refreshProviders()}
                 >
                   <RefreshIcon refreshing={isRefreshingProviders} />
-
-                  <span className="hidden min-w-0 truncate sm:inline">
-                    {isRefreshingProviders ? (
-                      gt`Refreshing providers`
-                    ) : (
-                      <ProviderLastChecked environmentId={environmentId} />
-                    )}
-                  </span>
                 </Button>
               }
-              label={
-                <>
-                  <T>Refresh provider status</T>
-                </>
-              }
+              label={gt`Refresh provider status`}
             />
+            <ProviderUpdatesAction />
             {canAddProvider ? (
-              <Button
-                size="xs"
-                variant="secondary"
-                onClick={() => setIsAddInstanceDialogOpen(true)}
-              >
-                <PlusIcon className="size-3" aria-hidden />
+              <Button size="xs" variant="secondary" onClick={openAddDialog}>
+                <PlusIcon />
                 <T>Add provider</T>
               </Button>
             ) : null}
           </div>
         }
       >
-        {deviceTabs ? (
-          <div className="flex min-w-0 items-center gap-2 pb-1">{deviceTabs}</div>
-        ) : null}
-        {readOnly ? (
-          <SettingsGroup divided={false} className="mb-3 overflow-hidden">
-            <SettingsRow
-              title={gt`Limited permissions`}
-              description={gt`This session can view ${{ environment: environmentLabel }}'s providers but can't change their settings.`}
-            />
-          </SettingsGroup>
-        ) : null}
-        {targetInstanceMissing ? (
-          <SettingsGroup divided={false} className="mb-3">
-            <SettingsRow
-              title={gt`Provider unavailable`}
-              description={gt`This provider instance is no longer available on this device.`}
-            />
-          </SettingsGroup>
-        ) : null}
-        {rows.length === 0 ? (
-          <SettingsGroup divided={false} className="py-8">
-            <SettingsEmptyState
-              icon={<BotIcon />}
-              title={gt`No providers yet`}
-              description={gt`Add an agent to start threads on ${{ environment: environmentLabel }}.`}
-            >
-              {!canAddProvider ? null : (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setIsAddInstanceDialogOpen(true)}
+        <SettingsGroup
+          divided={false}
+          className="overflow-hidden @min-[48rem]/providers:grid @min-[48rem]/providers:h-[min(48rem,calc(100dvh-16.5rem))] @min-[48rem]/providers:min-h-[28rem] @min-[48rem]/providers:grid-cols-[15rem_minmax(0,1fr)]"
+        >
+          {rows.length > 0 ? (
+            <div className="min-h-0 border-b border-border/60 @min-[48rem]/providers:border-r @min-[48rem]/providers:border-b-0">
+              <ScrollArea scrollFade chainVerticalScroll hideScrollbars radius="none">
+                <nav
+                  aria-label={gt`Providers`}
+                  className="flex w-max gap-0.5 p-1.5 @min-[48rem]/providers:w-full @min-[48rem]/providers:flex-col"
                 >
-                  <PlusIcon />
-                  <T>Add provider</T>
-                </Button>
-              )}
-            </SettingsEmptyState>
-          </SettingsGroup>
-        ) : (
-          <div className="grid min-w-0 items-start gap-4 @min-[44rem]/providers:grid-cols-[15rem_minmax(0,1fr)]">
-            <SettingsGroup divided={false} className="p-1.5">
-              <nav aria-label={gt`Provider instances`} className="flex min-w-0 flex-col gap-0.5">
-                {rows.map((row) => renderProviderInstance(row, "list"))}
-              </nav>
-            </SettingsGroup>
-            {selectedRow ? (
-              <div key={selectedRow.instanceId} className="min-w-0 space-y-5">
-                {renderProviderInstance(selectedRow, "editor")}
-              </div>
-            ) : null}
+                  {rows.map(renderRow)}
+                </nav>
+              </ScrollArea>
+            </div>
+          ) : null}
+          <div data-provider-detail className="min-w-0 @min-[48rem]/providers:min-h-0">
+            {openRow ? (
+              <ScrollArea
+                key={openRow.instanceId}
+                scrollFade
+                chainVerticalScroll
+                className="@min-[48rem]/providers:h-full"
+              >
+                <div className="space-y-6 py-4">{renderOpenProvider(openRow)}</div>
+              </ScrollArea>
+            ) : (
+              <p className="px-3 py-6 text-body text-muted-foreground sm:px-4">
+                {rows.length > 0 ? (
+                  gt`This provider is no longer available on this device.`
+                ) : (
+                  <T>No providers yet. Add one to start working with an agent.</T>
+                )}
+              </p>
+            )}
           </div>
-        )}
+        </SettingsGroup>
       </SettingsSection>
 
       <UsageProviderSettings
@@ -1007,26 +832,23 @@ export function EnvironmentProviderSettings({
       <SettingsSection
         title={gt`Advanced`}
         headerAction={
-          <div className="flex items-center gap-2">
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    size="icon-xs"
-                    variant="ghost-muted"
-                    aria-label={gt`Import conversations`}
-                    render={<Link to="/welcome" hash={`agents:${environmentId}`} />}
-                  >
-                    <DownloadIcon />
-                  </Button>
-                }
-              />
-              <TooltipPopup>
-                <T>Import conversations</T>
-              </TooltipPopup>
-            </Tooltip>
-            <ProviderUpdatesAction />
-          </div>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  size="icon-xs"
+                  variant="ghost-muted"
+                  aria-label={gt`Import conversations`}
+                  render={<Link to="/welcome" hash={`agents:${environmentId}`} />}
+                >
+                  <DownloadIcon />
+                </Button>
+              }
+            />
+            <TooltipPopup>
+              <T>Import conversations</T>
+            </TooltipPopup>
+          </Tooltip>
         }
       >
         <SettingsRow
@@ -1054,7 +876,7 @@ export function EnvironmentProviderSettings({
               </PolicyTooltip>
             </span>
           }
-          description={gt`Background refresh of status, versions and models. 0 turns it off.`}
+          description={gt`Refresh provider status, versions, and models in the background. Set to 0 to disable.`}
           resetAction={
             providerHealthRefreshIntervalSeconds !== defaultProviderHealthRefreshIntervalSeconds ? (
               <span
@@ -1122,8 +944,15 @@ export function EnvironmentProviderSettings({
           open
           environmentId={environmentId}
           environmentLabel={environmentLabel}
-          onOpenChange={setIsAddInstanceDialogOpen}
-          onCreated={setSelectedInstanceId}
+          onOpenChange={(open) => {
+            setIsAddInstanceDialogOpen(open);
+            if (!open && createdInstanceId.current) onOpenInstance(createdInstanceId.current);
+          }}
+          // Opened once the dialog closes, since it may still be signing the new account in.
+          onCreated={(instanceId) => {
+            createdInstanceId.current = instanceId;
+          }}
+          signInAfterAdding={false}
         />
       ) : null}
     </>
@@ -1143,29 +972,25 @@ interface ProviderInstanceRowActions {
     instanceId: ProviderInstanceId,
     previous: ProviderInstanceConfig,
     next: ProviderInstanceConfig,
-  ) => Promise<boolean>;
+  ) => Promise<ProviderInstanceSave>;
   readonly removeInstance: (row: ProviderInstanceRowModel) => Promise<void>;
   readonly writeProjectOverride: (
     instanceId: ProviderInstanceId,
     next: boolean | undefined,
   ) => void;
-  readonly updateModelPreferences: ReturnType<typeof useUpdateEnvironmentModelPreferences>;
-  readonly toggleModelFavorite: ReturnType<typeof useToggleEnvironmentModelFavorite>;
-  readonly selectInstance: (instanceId: ProviderInstanceId) => void;
+  readonly updateModelPreferences: (patch: ServerSettingsPatch) => Promise<boolean>;
 }
 
 const NO_MODELS: ReadonlyArray<string> = [];
 
 /** Stable props let this boundary return cached cards even when settings rebuild parent row elements. */
-function ProviderInstanceRow({
+function ProviderInstanceEntry({
   environmentId,
   environmentLabel,
   instanceId,
   driver,
   explicitInstance,
   isDefault,
-  mode,
-  selected,
   readOnly,
   canWriteSettings,
   liveProvider,
@@ -1186,8 +1011,6 @@ function ProviderInstanceRow({
   readonly driver: ProviderDriverKind;
   readonly explicitInstance: ProviderInstanceConfig | undefined;
   readonly isDefault: boolean;
-  readonly mode: "list" | "editor";
-  readonly selected: boolean;
   readonly readOnly: boolean;
   readonly canWriteSettings: boolean;
   readonly liveProvider: ServerProvider | undefined;
@@ -1205,21 +1028,23 @@ function ProviderInstanceRow({
   readonly actions: ProviderInstanceRowActions;
 }) {
   const gt = useGT();
+  const m = useMessages();
   const allProjects = useProjects();
   const secretSources = useSecretSources(environmentId);
   const acpProjects =
-    mode === "editor" && liveProvider?.driver === "acpRegistry"
+    liveProvider?.driver === "acpRegistry"
       ? allProjects.filter((project) => project.environmentId === environmentId)
       : undefined;
-  const instance = explicitInstance ?? { driver };
-  const row = { instanceId, driver, explicitInstance, isDefault };
+  const [storedSaves, setSaves] = useState(() => trackProviderInstance(explicitInstance));
+  const saves = observeProviderInstance(storedSaves, explicitInstance);
+  if (saves !== storedSaves) setSaves(saves);
+  const instance = (saves.reply ? saves.reply.instance : explicitInstance) ?? { driver };
   const driverOption = providerClients.get(driver);
   const hiddenModels = modelPreferences?.hiddenModels ?? NO_MODELS;
   const modelOrder = modelPreferences?.modelOrder ?? NO_MODELS;
   const favoriteModels = Arr.filterMap(favorites, (favorite) =>
     favorite.provider === instanceId ? Result.succeed(favorite.model) : Result.failVoid,
   );
-  const resetLabel = driverOption?.label ?? String(driver);
   const projectOverride = showProjectOverride
     ? {
         overridden: projectOverridden,
@@ -1233,115 +1058,158 @@ function ProviderInstanceRow({
         onReset: () => actions.writeProjectOverride(instanceId, undefined),
       }
     : undefined;
+  const readInstance = useStableCallback(() => instance);
+  const lastSave = useRef<Promise<ProviderInstanceConfig | undefined> | null>(null);
+  // One save at a time, each on top of the one before: a save replaces the whole instance.
+  const onUpdate = async (next: ProviderInstanceConfig) => {
+    const previousSave = lastSave.current;
+    let saved = false;
+    const save = (async () => {
+      const latest = (await previousSave) ?? readInstance();
+      setSaves(startProviderInstanceSave);
+      const result = await actions.updateInstance(
+        instanceId,
+        latest,
+        rebaseProviderInstance(instance, next, latest),
+      );
+      saved = result.saved;
+      const reply = result.saved ? result.instance : undefined;
+      setSaves((current) =>
+        finishProviderInstanceSave(current, reply ? { instance: reply } : null),
+      );
+      return reply;
+    })();
+    lastSave.current = save;
+    await save;
+    if (lastSave.current === save) lastSave.current = null;
+    return saved;
+  };
+  const onRunUpdate =
+    readOnly || liveProvider === undefined
+      ? undefined
+      : (targetVersion: string | undefined) => {
+          if (!isUpdateDispatching && !isProviderUpdateActive(liveProvider)) {
+            void actions.runProviderUpdate(liveProvider, targetVersion);
+          }
+        };
+
+  const enabled = resolveProviderInstanceEnabled(instance);
   const codexSetupMode = driver === "codex" ? readCodexSetupMode(instance.config) : null;
+  const setupProps = {
+    environmentId,
+    environmentLabel,
+    instanceId,
+    provider: liveProvider,
+    enabled,
+    readOnly,
+    displayName: driverOption?.label ?? liveProvider?.displayName ?? String(driver),
+    ...(driver === "antigravity"
+      ? { binaryPath: configuredBinaryPath(instance.config), managedRuntime: true }
+      : {}),
+  };
+  // Managed Codex installs with its sign-in, and the others only where the server offers it.
+  const programActions = useProviderProgramActions({
+    ...setupProps,
+    readOnly:
+      readOnly ||
+      codexSetupMode === "managed" ||
+      (driver !== "antigravity" && liveProvider?.setup?.canInstall !== true),
+  });
+  const account: ComponentProps<typeof ProviderInstanceDetail>["account"] = ({
+    signInKey,
+    keyRow,
+  }) =>
+    driver === "antigravity" ? (
+      <ProviderSetupSection {...setupProps} />
+    ) : codexSetupMode === "managed" ? (
+      <CodexSetupSection
+        environmentId={environmentId}
+        instanceId={instanceId}
+        provider={liveProvider}
+        mode={codexSetupMode}
+        enabled={enabled}
+        readOnly={readOnly}
+        onModeChange={(setupMode) => onUpdate(withCodexSetupMode(instance, setupMode))}
+      />
+    ) : readOnly ? (
+      keyRow
+    ) : liveProvider?.setup?.canInstall ? (
+      // The server offers install only for the default command, so no binary path is custom here.
+      <ProviderSetupSection {...setupProps} signInKey={signInKey} keyRow={keyRow} />
+    ) : keyRow ? (
+      keyRow
+    ) : liveProvider && canManageProviderAccount(liveProvider) ? (
+      <ProviderAuthenticationSection
+        key={`${environmentId}:${instanceId}`}
+        environmentId={environmentId}
+        environmentLabel={environmentLabel}
+        instanceId={instanceId}
+        provider={liveProvider}
+        readOnly={readOnly}
+        signInKey={signInKey}
+      />
+    ) : signInKey ? (
+      <SettingsRow
+        title={gt`Account`}
+        description={
+          driver === "cursor" && liveProvider?.setup?.canAuthenticate === false
+            ? gt`Uses the CURSOR_API_KEY set on ${{ environment: environmentLabel }}.`
+            : liveProvider && !liveProvider.enabled
+              ? providerAccountStatus(liveProvider, null, { discovering: false }, m)
+              : undefined
+        }
+        control={
+          <Button size="sm" variant="secondary" onClick={signInKey.onUse}>
+            {signInKey.action}
+          </Button>
+        }
+      />
+    ) : null;
+
   return (
-    <ProviderInstanceCard
+    <ProviderInstanceDetail
       environmentId={environmentId}
-      secretSources={secretSources}
-      acpProjects={acpProjects}
-      projectOverride={projectOverride}
-      onAcceptUrlAuth={
-        readOnly ? undefined : (action) => actions.acceptUrlAuthentication(instanceId, action)
-      }
       instanceId={instanceId}
       instance={instance}
       driverOption={driverOption}
-      liveProvider={liveProvider}
-      mode={mode}
-      selected={selected}
-      onConfigure={mode === "list" ? () => actions.selectInstance(instanceId) : undefined}
+      provider={liveProvider}
       readOnly={readOnly}
-      runtime={
-        mode === "editor" && codexSetupMode === "managed" ? (
+      canWriteSettings={canWriteSettings}
+      projectOverride={projectOverride}
+      secretSources={secretSources}
+      account={account}
+      managedRuntime={
+        codexSetupMode === "managed" ? (
           <CodexManagedRuntimeFields
             environmentId={environmentId}
             instanceId={instanceId}
             provider={liveProvider}
           />
-        ) : undefined
-      }
-      canWriteSettings={canWriteSettings}
-      setup={
-        mode === "editor" && driver === "antigravity" ? (
-          <ProviderSetupSection
-            environmentId={environmentId}
-            environmentLabel={environmentLabel}
-            instanceId={instanceId}
-            provider={liveProvider}
-            binaryPath={configuredBinaryPath(instance.config)}
-            authMethod={readAntigravityAuthMethod(instance.config)}
-            enabled={resolveProviderInstanceEnabled(instance)}
-            readOnly={readOnly}
-            onEnable={() =>
-              actions.updateInstance(instanceId, instance, withProviderEnabled(instance, true))
-            }
-            displayName={driverOption?.label ?? "Antigravity"}
-            managedRuntime
-          />
-        ) : mode === "editor" && codexSetupMode === "managed" ? (
-          <CodexSetupSection
-            environmentId={environmentId}
-            instanceId={instanceId}
-            provider={liveProvider}
-            mode={codexSetupMode}
-            enabled={resolveProviderInstanceEnabled(instance)}
-            readOnly={readOnly}
-            onModeChange={(setupMode) =>
-              actions.updateInstance(instanceId, instance, withCodexSetupMode(instance, setupMode))
-            }
-          />
-        ) : mode === "editor" && !readOnly && liveProvider?.setup?.canInstall ? (
-          // The server offers install only for the default command, so no binary path is custom here.
-          <ProviderSetupSection
-            environmentId={environmentId}
-            environmentLabel={environmentLabel}
-            instanceId={instanceId}
-            provider={liveProvider}
-            enabled={resolveProviderInstanceEnabled(instance)}
-            readOnly={readOnly}
-            onEnable={() =>
-              actions.updateInstance(instanceId, instance, withProviderEnabled(instance, true))
-            }
-            displayName={driverOption?.label ?? liveProvider.displayName ?? String(driver)}
-          />
-        ) : mode === "editor" &&
-          !readOnly &&
-          liveProvider &&
-          canManageProviderAccount(liveProvider) ? (
-          <ProviderAuthenticationSection
-            key={`${environmentId}:${instanceId}`}
-            environmentId={environmentId}
-            environmentLabel={environmentLabel}
-            instanceId={instanceId}
-            provider={liveProvider}
-            readOnly={readOnly}
-          />
-        ) : mode === "editor" &&
-          !readOnly &&
-          driver === "cursor" &&
-          liveProvider?.setup?.canAuthenticate === false ? (
-          <SettingsRow
-            title={gt`Grok Build account`}
-            description={gt`Using CURSOR_API_KEY. Remove it from this provider's environment to use browser sign-in.`}
-          />
         ) : null
       }
-      onUpdate={(next) => actions.updateInstance(instanceId, instance, next)}
-      onDelete={mode === "editor" && !isDefault ? () => actions.removeInstance(row) : undefined}
-      headerAction={
-        mode === "editor" && isDefault && explicitInstance !== undefined ? (
-          <SettingResetButton
-            ariaLabel={gt`Reset ${{ provider: resetLabel }} provider settings to default`}
-            onClick={() => actions.removeInstance(row)}
-          />
-        ) : null
-      }
+      acpProjects={acpProjects}
       hiddenModels={hiddenModels}
       favoriteModels={favoriteModels}
       modelOrder={modelOrder}
+      isUpdateDispatching={isUpdateDispatching}
+      onUpdate={onUpdate}
+      onRemove={
+        isDefault && explicitInstance === undefined
+          ? undefined
+          : {
+              kind: isDefault ? "reset" : "remove",
+              run: () =>
+                void actions.removeInstance({ instanceId, driver, explicitInstance, isDefault }),
+            }
+      }
+      programActions={programActions}
+      onRunUpdate={onRunUpdate}
+      onAcceptUrlAuth={
+        readOnly ? undefined : (action) => actions.acceptUrlAuthentication(instanceId, action)
+      }
       onHiddenModelsChange={(next, affectedModels) => {
         const hidden = new Set(next);
-        void actions.updateModelPreferences({
+        return actions.updateModelPreferences({
           setModelsHidden: affectedModels.map((model) => ({
             provider: instanceId,
             model,
@@ -1350,7 +1218,11 @@ function ProviderInstanceRow({
         });
       }}
       onToggleFavorite={(model) => {
-        void actions.toggleModelFavorite(instanceId, model);
+        void actions.updateModelPreferences({
+          setModelFavorites: [
+            { provider: instanceId, model, favorite: !favoriteModels.includes(model) },
+          ],
+        });
       }}
       onFavoriteModelsChange={(next) => {
         void actions.updateModelPreferences({
@@ -1366,16 +1238,6 @@ function ProviderInstanceRow({
           setProviderModelOrder: { provider: instanceId, modelOrder: nextOrder },
         });
       }}
-      onRunUpdate={
-        readOnly || liveProvider === undefined
-          ? undefined
-          : (targetVersion) => {
-              if (!isUpdateDispatching && !isProviderUpdateActive(liveProvider)) {
-                void actions.runProviderUpdate(liveProvider, targetVersion);
-              }
-            }
-      }
-      isUpdateDispatching={isUpdateDispatching}
     />
   );
 }

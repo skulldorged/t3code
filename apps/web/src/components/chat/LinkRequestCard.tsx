@@ -25,6 +25,7 @@ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts/orchestrationV2";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
+import { textDirection } from "~/textDirection";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { CheckIcon, LinkIcon, MinusIcon, XIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
@@ -144,7 +145,9 @@ function PendingLinkRequest(props: {
             : gt`Link ${{ target }} to this environment`}
         </p>
         {item.reason.trim() ? (
-          <p className="text-body text-muted-foreground">{item.reason}</p>
+          <p dir={textDirection(item.reason)} className="text-body text-muted-foreground">
+            {item.reason}
+          </p>
         ) : null}
       </div>
       <div className="flex min-w-0 flex-col gap-2 rounded-lg bg-card p-2.5">

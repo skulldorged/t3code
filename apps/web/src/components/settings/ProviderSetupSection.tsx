@@ -1,5 +1,3 @@
-import { useAtomValue } from "@effect/atom-react";
-import { isProviderCheckPending } from "@t3tools/client-runtime/state/provider-instance-display";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 
 import {
@@ -8,30 +6,34 @@ import {
   squashAtomCommandFailure,
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
-import { vendorInstallerNote } from "@t3tools/client-runtime/provider-install";
+import {
+  isProviderInstallActive,
+  providerRuntimeState,
+  vendorInstallerNote,
+} from "@t3tools/client-runtime/provider-install";
+import { isProviderSignInActive } from "@t3tools/client-runtime/provider-sign-in";
+import { isProviderCheckPending } from "@t3tools/client-runtime/state/provider-instance-display";
+import { providerVersionState } from "@t3tools/client-runtime/provider-update";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ProviderInstallState } from "@t3tools/contracts/providerSetup";
 import type { ServerProvider } from "@t3tools/contracts/server";
-import { ANTIGRAVITY_AUTH_METHODS, type AntigravityAuthMethod } from "@t3tools/contracts/settings";
 import { T, useGT, useMessages } from "gt-react";
-import { CheckIcon, Trash2Icon } from "lucide-react";
-import { useRef, useState } from "react";
+import { Fragment, type ReactNode, useRef, useState } from "react";
 
+import { useFinishedToast } from "../../hooks/useFinishedToast";
 import { ensureLocalApi } from "../../localApi";
 import { useEnvironmentQuery } from "../../state/query";
-import { EMPTY_SERVER_PROVIDERS, serverEnvironment } from "../../state/server";
+import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { Alert, AlertAction, AlertDescription } from "../ui/alert";
 import { Button } from "../ui/button";
-import { Meter } from "../ui/meter";
-import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Spinner } from "../ui/spinner";
-import { Text } from "../ui/text";
-import { WizardFooter, WizardPanel } from "../ui/wizard";
-import { ProviderAuthenticationSection } from "./ProviderAuthenticationSection";
-import { getProviderVersionLabel } from "@t3tools/client-runtime/provider-status";
+import { toastManager } from "../ui/toast";
 import { SettingsRow } from "./settingsLayout";
+import {
+  type SignInKeyChoice,
+  ProviderAuthenticationSection,
+  SignInStatus,
+} from "./ProviderAuthenticationSection";
 import { textDirection } from "~/textDirection";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 
@@ -41,309 +43,281 @@ interface ProviderSetupSectionProps {
   readonly instanceId: ProviderInstanceId;
   readonly provider: ServerProvider | undefined;
   readonly binaryPath?: string | undefined;
-  readonly authMethod?: AntigravityAuthMethod | undefined;
   readonly enabled: boolean;
   readonly readOnly: boolean;
-  readonly onEnable: () => void;
   // The name the user sees, such as "Antigravity" or "Claude Code".
   readonly displayName: string;
   // Antigravity can also download a runtime T3 Code manages, next to a CLI on PATH.
   readonly managedRuntime?: boolean;
 }
 
-export function readAntigravityAuthMethod(config: unknown): AntigravityAuthMethod {
-  const value =
-    config !== null && typeof config === "object" && "authMethod" in config
-      ? config.authMethod
-      : undefined;
-  return (
-    ANTIGRAVITY_AUTH_METHODS.find((method) => method.value === value)?.value ?? "oauth-personal"
-  );
-}
-
-function AntigravityInstallProgressPanel({
-  installation,
-  name,
-}: {
-  readonly installation: ProviderInstallState;
-  readonly name: string;
-}) {
-  const gt = useGT();
-  const megabytes = new Intl.NumberFormat(useFormattingLocale(), {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
-  const formatMegabytes = (bytes: number) => megabytes.format(bytes / 1_000_000);
-  const isDownloading = installation.phase === "downloading";
-  const hasKnownTotal =
-    isDownloading && installation.totalBytes !== null && installation.totalBytes > 0;
-  const percent = hasKnownTotal
-    ? Math.min(100, Math.round((installation.downloadedBytes / installation.totalBytes!) * 100))
-    : null;
-  const phaseTitle = isDownloading
-    ? gt`Downloading ${{ name }}`
-    : installation.phase === "extracting"
-      ? gt`Extracting ${{ name }}`
-      : gt`Verifying runtime`;
-  const sizeMetric = isDownloading
-    ? hasKnownTotal
-      ? gt`${{ downloaded: formatMegabytes(installation.downloadedBytes) }} / ${{ total: formatMegabytes(installation.totalBytes!) }} MB`
-      : gt`${{ downloaded: formatMegabytes(installation.downloadedBytes) }} MB`
-    : installation.phase === "extracting"
-      ? gt`Step 2 of 3`
-      : gt`Step 3 of 3`;
-  const meterValue = isDownloading ? (hasKnownTotal ? installation.downloadedBytes : 0) : 100;
-  const meterMax = isDownloading ? (hasKnownTotal ? installation.totalBytes! : 100) : 100;
-
-  return (
-    <div className="space-y-2 rounded-control border border-divider surface-card-fill p-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <span role="status" className="flex min-w-0 items-center gap-2 text-label text-foreground">
-          <Spinner size="xs" tone="muted" />
-          <span className="truncate">{phaseTitle}</span>
-        </span>
-        <div className="flex shrink-0 items-baseline gap-2 font-mono text-meta tabular-nums">
-          <span className="text-muted-foreground">{sizeMetric}</span>
-          {percent !== null ? <span className="text-foreground">{`${percent}%`}</span> : null}
-        </div>
-      </div>
-      <Meter
-        role="progressbar"
-        size="sm"
-        aria-label={gt`${{ name }} download`}
-        value={meterValue}
-        max={meterMax}
-      />
-    </div>
-  );
-}
-
-/** Install and sign-in for a provider that reports it can install itself, as Antigravity does. */
-export function ProviderSetupSection(props: ProviderSetupSectionProps) {
+/**
+ * Install and sign-in for a provider that reports it can install itself, as Antigravity does. Rows
+ * for a `SettingsSection`.
+ */
+export function ProviderSetupSection(
+  props: ProviderSetupSectionProps & {
+    readonly signInKey?: SignInKeyChoice | undefined;
+    /** Shown in place of the account while a key is used instead. */
+    readonly keyRow?: ReactNode;
+  },
+) {
   const gt = useGT();
   const name = props.displayName;
+  const canSetUp = !props.readOnly && props.provider?.setup !== undefined;
+  const installPhase = useEnvironmentQuery(
+    canSetUp
+      ? serverEnvironment.providerInstallState({
+          environmentId: props.environmentId,
+          input: { instanceId: props.instanceId },
+        })
+      : null,
+    useMessages(),
+  ).data?.phase;
+  if (props.readOnly) {
+    return (
+      <SettingsRow title={gt`Setup unavailable`} description={gt`Provider setup is read-only.`} />
+    );
+  }
+  if (props.provider?.setup === undefined) {
+    return (
+      <SettingsRow
+        title={gt`Update required`}
+        description={gt`Update this environment to manage ${{ name }}.`}
+      />
+    );
+  }
   return (
-    <section
-      aria-label={gt`${{ name }} setup`}
-      className="@container/setup divide-y divide-divider [&_[data-slot=settings-row]]:rounded-none"
-    >
-      {props.readOnly ? (
-        <SettingsRow title={gt`Setup unavailable`} description={gt`Provider setup is read-only.`} />
-      ) : props.provider?.setup === undefined ? (
-        <SettingsRow
-          title={gt`Update required`}
-          description={gt`Update this environment to manage ${{ name }}.`}
-        />
-      ) : (
-        <ProviderSetupActions
-          key={`${props.environmentId}:${props.instanceId}`}
+    <Fragment key={`${props.environmentId}:${props.instanceId}`}>
+      <ProviderInstallationRow {...props} provider={props.provider} />
+      {props.keyRow ?? (
+        <ProviderAuthenticationSection
           environmentId={props.environmentId}
           environmentLabel={props.environmentLabel}
           instanceId={props.instanceId}
           provider={props.provider}
-          binaryPath={props.binaryPath}
-          authMethod={props.authMethod ?? "oauth-personal"}
-          enabled={props.enabled}
-          onEnable={props.onEnable}
-          presentation="settings"
-          name={name}
-          managedRuntime={props.managedRuntime ?? false}
+          readOnly={false}
+          justInstalled={installPhase === "succeeded"}
+          signInKey={props.signInKey}
         />
       )}
-    </section>
+    </Fragment>
   );
 }
 
-export function ProviderWizardAntigravitySetupStep({
+/** The program a provider runs, and what T3 Code can do about it. */
+function useProviderRuntime({
   environmentId,
-  environmentLabel,
-  instanceId,
-  binaryPath,
-  authMethod = "oauth-personal",
-  onFinish,
-}: {
-  readonly environmentId: EnvironmentId;
-  readonly environmentLabel: string;
-  readonly instanceId: ProviderInstanceId;
-  readonly binaryPath?: string | undefined;
-  readonly authMethod?: AntigravityAuthMethod | undefined;
-  readonly onFinish: () => void;
-}) {
-  const gt = useGT();
-  const providers =
-    useAtomValue(serverEnvironment.providersValueAtom(environmentId)) ?? EMPTY_SERVER_PROVIDERS;
-  const provider = providers.find((candidate) => candidate.instanceId === instanceId);
-
-  if (!provider || provider.setup === undefined) {
-    return (
-      <>
-        <WizardPanel>
-          <div className="rounded-card surface-card p-4">
-            <div role="status" className="flex items-center gap-3">
-              <Spinner size="sm" tone="muted" />
-              <div className="min-w-0 space-y-0.5">
-                <Text variant="label" tone="strong" render={<p />}>
-                  {gt`Checking the Antigravity runtime.`}
-                </Text>
-                <p className="text-meta text-muted-foreground">
-                  <T>Preparing installation and sign-in options…</T>
-                </p>
-              </div>
-            </div>
-          </div>
-        </WizardPanel>
-        <WizardFooter>
-          <Button size="sm" variant="secondary" onClick={onFinish}>
-            <T>Skip for now</T>
-          </Button>
-        </WizardFooter>
-      </>
-    );
-  }
-
-  return (
-    <ProviderSetupActions
-      key={`${environmentId}:${instanceId}`}
-      environmentId={environmentId}
-      environmentLabel={environmentLabel}
-      instanceId={instanceId}
-      provider={provider}
-      binaryPath={binaryPath}
-      authMethod={authMethod}
-      enabled={provider.enabled}
-      presentation="wizard"
-      onFinish={onFinish}
-      name={provider.displayName ?? gt`Antigravity`}
-      managedRuntime
-    />
-  );
-}
-
-function ProviderSetupActions({
-  environmentId,
-  environmentLabel,
   instanceId,
   provider,
   enabled,
+  readOnly,
   binaryPath,
-  onEnable,
-  presentation,
-  onFinish,
-  name,
-  managedRuntime,
-}: Pick<
-  ProviderSetupSectionProps,
-  "environmentId" | "environmentLabel" | "instanceId" | "enabled" | "binaryPath"
-> & {
-  readonly provider: ServerProvider;
-  readonly authMethod: AntigravityAuthMethod;
-  readonly onEnable?: (() => void) | undefined;
-  readonly presentation: "settings" | "wizard";
-  readonly onFinish?: (() => void) | undefined;
-  readonly name: string;
-  readonly managedRuntime: boolean;
-}) {
+  displayName: name,
+  managedRuntime = false,
+}: Omit<ProviderSetupSectionProps, "environmentLabel">) {
+  const m = useMessages();
+  const megabytes = new Intl.NumberFormat(useFormattingLocale(), {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  const target = { environmentId, input: { instanceId } };
+  const canSetUp = !readOnly && provider?.setup !== undefined;
+  const auth = useEnvironmentQuery(
+    canSetUp ? serverEnvironment.providerAuthState(target) : null,
+    m,
+  ).data;
+  const query = useEnvironmentQuery(
+    canSetUp ? serverEnvironment.providerInstallState(target) : null,
+    m,
+  );
+  if (!canSetUp) return null;
+  const installation = query.data;
+  const customBinary = Boolean(binaryPath?.trim());
+  const runtime = providerRuntimeState(
+    provider,
+    installation,
+    { name, enabled, customBinary, managedRuntime },
+    megabytes,
+    m,
+  );
+  // A provider that is off isn't checked, so only what T3 Code downloaded itself is known. The
+  // page's header offers version updates.
+  const offer =
+    runtime.install !== null &&
+    installation !== null &&
+    (enabled || runtime.installed) &&
+    !(
+      runtime.install.isUpdate &&
+      providerVersionState(provider, { enabled, dispatching: false }, m).run !== null
+    )
+      ? runtime.install
+      : null;
+  return {
+    query,
+    installation,
+    customBinary,
+    runtime,
+    offer,
+    /** Replacing a program that works is no next step, so it waits in the provider's menu. */
+    offerIsOptional: offer !== null && runtime.installed && !offer.isUpdate && !runtime.failed,
+    locked: query.error !== null || isProviderSignInActive(auth),
+  };
+}
+
+export interface ProviderMenuAction {
+  readonly label: string;
+  readonly destructive?: boolean;
+  readonly disabled: boolean;
+  readonly run: () => void;
+}
+
+/** What can be done to a program that already works, for the provider's own menu. */
+export function useProviderProgramActions(
+  props: ProviderSetupSectionProps,
+): ReadonlyArray<ProviderMenuAction> {
+  const m = useMessages();
+  const gt = useGT();
+  const { environmentId, environmentLabel, instanceId, displayName: name } = props;
+  const target = { environmentId, input: { instanceId } };
+  const options = { reportFailure: false, reportDefect: false };
+  const startInstall = useAtomCommand(serverEnvironment.startProviderInstall, options);
+  const removeInstall = useAtomCommand(serverEnvironment.removeProviderInstallation, options);
+  const [pending, setPending] = useState(false);
+  const program = useProviderRuntime(props);
+  if (program === null) return [];
+
+  async function run<A, E>(request: () => Promise<AtomCommandResult<A, E>>, failed: string) {
+    setPending(true);
+    const settled = await settlePromise(request);
+    setPending(false);
+    if (settled._tag === "Success" && settled.value._tag === "Success") return true;
+    if (settled._tag === "Success" && isAtomCommandInterrupted(settled.value)) return false;
+    const failure =
+      settled._tag === "Success" && settled.value._tag === "Failure"
+        ? squashAtomCommandFailure(settled.value)
+        : undefined;
+    toastManager.add({
+      type: "error",
+      title: failed,
+      description: thrownErrorMessage(failure, m) ?? gt`Provider setup failed. Try again.`,
+    });
+    return false;
+  }
+
+  const disabled = pending || program.locked;
+  return [
+    ...(program.offer !== null && program.offerIsOptional
+      ? [
+          {
+            label: program.offer.label,
+            disabled,
+            // The page shows the install once it runs.
+            run: () => void run(() => startInstall(target), gt`Could not install ${{ name }}`),
+          },
+        ]
+      : []),
+    ...(program.runtime.canRemove
+      ? [
+          {
+            label: gt`Remove downloaded runtime`,
+            destructive: true,
+            disabled,
+            run: () =>
+              void (async () => {
+                const confirmed = await ensureLocalApi().dialogs.confirm(
+                  gt`Remove the downloaded Antigravity runtime from ${{ environment: environmentLabel }}? Google sign-in and thread history are kept.`,
+                  { variant: "destructive" },
+                );
+                if (
+                  confirmed &&
+                  (await run(
+                    () => removeInstall(target),
+                    gt`Could not remove the downloaded runtime`,
+                  ))
+                ) {
+                  toastManager.add({
+                    type: "success",
+                    title: gt`Removed the downloaded runtime`,
+                  });
+                }
+              })(),
+          },
+        ]
+      : []),
+  ];
+}
+
+type InstallAction = "install" | "cancel";
+
+/** The provider's program, only while it is missing, on its way, outdated or broken. */
+function ProviderInstallationRow(
+  props: ProviderSetupSectionProps & { readonly provider: ServerProvider },
+) {
+  const { environmentId, instanceId, provider, enabled, displayName: name } = props;
   const m = useMessages();
   const gt = useGT();
   const target = { environmentId, input: { instanceId } };
-  const authQuery = useEnvironmentQuery(serverEnvironment.providerAuthState(target), useMessages());
-  const installQuery = useEnvironmentQuery(
-    serverEnvironment.providerInstallState(target),
-    useMessages(),
-  );
-  const auth = authQuery.data;
-  const installation = installQuery.data;
   const commandOptions = { reportFailure: false, reportDefect: false };
   const startInstall = useAtomCommand(serverEnvironment.startProviderInstall, commandOptions);
   const cancelInstall = useAtomCommand(serverEnvironment.cancelProviderInstall, commandOptions);
-  const removeInstall = useAtomCommand(
-    serverEnvironment.removeProviderInstallation,
-    commandOptions,
-  );
-  const [pendingLabel, setPendingLabel] = useState<string | null>(null);
+  const [pending, setPending] = useState<InstallAction | null>(null);
   const pendingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
+  const program = useProviderRuntime(props);
+  const installation = program?.installation;
+  useFinishedToast(
+    {
+      running: isProviderInstallActive(installation),
+      succeeded: installation?.phase === "succeeded",
+    },
+    gt`Installed ${{ name }}`,
+  );
+  if (program === null) return null;
+  const { query: installQuery, runtime } = program;
+  const offer = program.offerIsOptional ? null : program.offer;
+  const failure = runtime.failed ? runtime.message : null;
+  const problem = error ?? installQuery.error ?? failure;
+  if (
+    // The account row says when a check is still running.
+    (runtime.installed || !enabled || isProviderCheckPending(provider)) &&
+    runtime.running === null &&
+    offer === null &&
+    problem === null
+  ) {
+    return null;
+  }
 
-  const authActive =
-    auth?.phase === "starting" || auth?.phase === "waiting" || auth?.phase === "verifying";
-  const usesCustomBinary = Boolean(binaryPath?.trim());
-  const installActive =
-    installation?.phase === "downloading" ||
-    installation?.phase === "extracting" ||
-    installation?.phase === "verifying";
-  const installed =
-    provider.installed || (!usesCustomBinary && installation?.installedVersion != null);
-  const signedIn =
-    provider.auth.status === "authenticated" ||
-    (provider.auth.status === "unknown" && auth?.phase === "succeeded");
-  const checking = !installed && isProviderCheckPending(provider);
-  const queryError = authQuery.error ?? installQuery.error;
-  const actionsDisabled = pendingLabel !== null || queryError !== null;
-  const installedVersionLabel = getProviderVersionLabel(installation?.installedVersion);
-
-  const runtimeDescription = installActive
-    ? gt`Installing on ${{ environment: environmentLabel }}…`
-    : checking
-      ? gt`Checking ${{ name }}.`
-      : installed
-        ? usesCustomBinary
-          ? gt`Uses the custom binary path below. Installation keeps that path.`
-          : installedVersionLabel
-            ? gt`Installed on ${{ environment: environmentLabel }} (${{ version: installedVersionLabel }}).`
-            : gt`Installed on ${{ environment: environmentLabel }}.`
-        : usesCustomBinary
-          ? enabled
-            ? gt`The configured ${{ name }} binary is unavailable.`
-            : gt`The configured ${{ name }} binary has not been checked.`
-          : !provider.setup?.canInstall
-            ? gt`Automatic installation unavailable. Set a binary path or use another environment.`
-            : installation === null
-              ? gt`Checking ${{ name }}.`
-              : installation.totalBytes
-                ? gt`Not installed (${{ size: Math.ceil(installation.totalBytes / 1_000_000) }} MB download).`
-                : gt`Not installed on ${{ environment: environmentLabel }}.`;
-
-  const installButtonLabel = installation?.installedVersion
-    ? installation.version && installation.version !== installation.installedVersion
-      ? gt`Update ${{ name }}`
-      : gt`Reinstall ${{ name }}`
-    : installation?.phase === "failed" || installation?.phase === "cancelled"
-      ? gt`Retry installation`
-      : installed
-        ? gt`Install managed runtime`
-        : gt`Install ${{ name }}`;
-
-  const hasUpdateAvailable =
-    Boolean(installation?.installedVersion) &&
-    Boolean(installation?.version) &&
-    installation?.version !== installation?.installedVersion;
-
-  // The line said before an installer runs that may change the shell profile.
-  const offersInstall =
-    presentation === "wizard"
-      ? !installActive && provider.setup?.canInstall && (!installed || hasUpdateAvailable)
-      : !installActive &&
-        !checking &&
-        provider.setup?.canInstall &&
-        !usesCustomBinary &&
-        (managedRuntime ||
-          !installed ||
-          (installation?.installedVersion &&
-            provider.driver !== "claudeAgent" &&
-            provider.driver !== "codex"));
-  const installerNote = offersInstall ? vendorInstallerNote(provider, installation) : null;
+  const installerNote = offer === null ? null : vendorInstallerNote(provider, program.installation);
+  const note =
+    runtime.running !== null || !enabled || runtime.installed
+      ? null
+      : program.customBinary
+        ? gt`Check the command below.`
+        : provider.setup?.canInstall !== true
+          ? gt`T3 Code can't install it here. Install it yourself or set its command below.`
+          : installerNote === null
+            ? null
+            : m(installerNote);
+  const message =
+    failure === null && runtime.message !== runtime.status && runtime.message !== note
+      ? runtime.message
+      : null;
+  const hasControl =
+    installQuery.error !== null || Boolean(runtime.running?.operationId) || offer !== null;
+  const disabled = pending !== null || program.locked;
 
   async function runCommand<A, E>(
-    label: string,
+    action: InstallAction,
     request: () => Promise<AtomCommandResult<A, E>>,
   ): Promise<boolean> {
     if (pendingRef.current) return false;
     pendingRef.current = true;
-    setPendingLabel(label);
+    setPending(action);
     setError(null);
     const settled = await settlePromise(request);
     pendingRef.current = false;
-    setPendingLabel(null);
+    setPending(null);
     if (settled._tag === "Failure") {
       setError(gt`Provider setup failed. Try again.`);
       return false;
@@ -363,288 +337,100 @@ function ProviderSetupActions({
     return true;
   }
 
-  async function removeRuntime() {
-    const confirmed = await ensureLocalApi().dialogs.confirm(
-      gt`Remove the downloaded Antigravity runtime from ${{ environment: environmentLabel }}? Google sign-in and thread history are kept.`,
-    );
-    if (confirmed) {
-      await runCommand(gt`Removing runtime`, () => removeInstall(target));
-    }
-  }
-
-  function handleStartInstall() {
-    void runCommand(gt`Starting installation`, () => startInstall(target));
-  }
-
-  function handleCancelInstall() {
-    const operationId = installation?.operationId;
-    if (!operationId) return;
-    void runCommand(gt`Cancelling installation`, () =>
-      cancelInstall({ environmentId, input: { instanceId, operationId } }),
-    );
-  }
-
-  const effectiveProvider: ServerProvider = installed ? { ...provider, installed: true } : provider;
-
-  if (presentation === "wizard") {
-    const ready = installed && signedIn;
-    return (
-      <>
-        <WizardPanel>
-          <div className="space-y-3">
-            <p className="sr-only" role="status">
-              {pendingLabel ? `${pendingLabel}.` : null}
-            </p>
-            <div className="space-y-3 rounded-card surface-card p-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex min-w-0 flex-1 items-start gap-3">
-                  {installed && !installActive ? (
-                    <span
-                      aria-hidden
-                      className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-success-tint text-success-foreground"
-                    >
-                      <CheckIcon className="size-3.5" />
-                    </span>
-                  ) : null}
-                  <div className="min-w-0 space-y-0.5">
-                    <Text variant="label" tone="strong" render={<p />}>
-                      {gt`Runtime`}
-                    </Text>
-                    {/* A status region, so a finished install is announced. */}
-                    <p role="status" className="text-meta text-muted-foreground">
-                      {runtimeDescription}
-                    </p>
-                    {installerNote === null ? null : (
-                      <p
-                        dir={textDirection(m(installerNote))}
-                        className="text-meta text-muted-foreground"
-                      >
-                        {m(installerNote)}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                <div className="flex shrink-0 items-center gap-1.5">
-                  {installActive && installation?.operationId ? (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={actionsDisabled}
-                      onClick={handleCancelInstall}
-                    >
-                      <T>Cancel installation</T>
-                    </Button>
-                  ) : !installActive &&
-                    provider.setup?.canInstall &&
-                    (!installed || hasUpdateAvailable) ? (
-                    <Button
-                      size="sm"
-                      variant={installed ? "secondary" : "default"}
-                      disabled={actionsDisabled || authActive}
-                      onClick={handleStartInstall}
-                    >
-                      {installButtonLabel}
-                    </Button>
-                  ) : null}
-                </div>
-              </div>
-              {installActive && installation ? (
-                <AntigravityInstallProgressPanel installation={installation} name={name} />
-              ) : null}
-              {!installActive && installation?.message ? (
-                <Alert
-                  variant={installation.phase === "failed" ? "error" : "default"}
-                  // Only a failure interrupts; a cancelled install or a note is read politely.
-                  role={installation.phase === "failed" ? "alert" : "status"}
-                >
-                  <AlertDescription>{installation.message}</AlertDescription>
-                </Alert>
-              ) : null}
-            </div>
-
-            {installed ? (
-              <ProviderAuthenticationSection
-                environmentId={environmentId}
-                environmentLabel={environmentLabel}
-                instanceId={instanceId}
-                provider={effectiveProvider}
-                readOnly={false}
-                presentation="inline"
-              />
-            ) : (
-              <div className="rounded-card surface-card p-4 opacity-64">
-                <Text variant="label" tone="strong" render={<p />}>
-                  {gt`Account`}
-                </Text>
-                <p className="mt-0.5 text-meta text-muted-foreground">
-                  <T>Install Antigravity above before signing in.</T>
-                </p>
-              </div>
-            )}
-
-            {error || queryError ? (
-              <Alert variant="error">
-                <AlertDescription>{error ?? queryError}</AlertDescription>
-                {queryError ? (
-                  <AlertAction>
-                    <Button
-                      size="xs"
-                      variant="secondary"
-                      onClick={() => {
-                        authQuery.refresh();
-                        installQuery.refresh();
-                      }}
-                    >
-                      <T>Retry setup status</T>
-                    </Button>
-                  </AlertAction>
-                ) : null}
-              </Alert>
-            ) : null}
-          </div>
-        </WizardPanel>
-        <WizardFooter>
-          <Button
-            size="sm"
-            variant={ready ? "default" : "secondary"}
-            disabled={installActive || authActive}
-            onClick={onFinish}
-          >
-            {ready ? gt`Done` : gt`Skip for now`}
-          </Button>
-        </WizardFooter>
-      </>
-    );
-  }
+  const install = () => void runCommand("install", () => startInstall(target));
 
   return (
-    <div className="divide-y divide-divider">
-      {/* Keep the live region first so sibling divider rules do not add a divider after the last visible
-       * row. */}
-      <p className="sr-only" role="status">
-        {pendingLabel ? `${pendingLabel}.` : null}
-      </p>
-      {!enabled && onEnable ? (
-        <SettingsRow
-          title={gt`Setup`}
-          description={gt`Enable Antigravity on ${{ environment: environmentLabel }} to install and sign in.`}
-          control={
-            <Button size="sm" variant="secondary" onClick={onEnable}>
-              <T>Enable Antigravity</T>
-            </Button>
-          }
-        />
-      ) : null}
-      <SettingsRow
-        title={gt`Runtime`}
-        // A status region, so a finished install is announced once its progress line is gone.
-        description={<span role="status">{runtimeDescription}</span>}
-        control={
-          installActive && installation?.operationId ? (
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={actionsDisabled}
-              onClick={handleCancelInstall}
-            >
-              <T>Cancel installation</T>
-            </Button>
-          ) : !installActive &&
-            !checking &&
-            provider.setup?.canInstall &&
-            !usesCustomBinary &&
-            (managedRuntime ||
-              !installed ||
-              // The vendor scripts (Claude Code, and Codex outside ChatGPT account mode)
-              // stop at an installed CLI, so they cannot reinstall it.
-              (installation?.installedVersion &&
-                provider.driver !== "claudeAgent" &&
-                provider.driver !== "codex")) ? (
-            <div className="flex shrink-0 items-center gap-1.5">
-              {installation?.canRemove ? (
-                <SharedTooltipTrigger
-                  render={
-                    <Button
-                      size="icon-sm"
-                      variant="ghost-destructive"
-                      aria-label={gt`Remove downloaded runtime`}
-                      disabled={actionsDisabled || authActive}
-                      onClick={() => void removeRuntime()}
-                    />
-                  }
-                  label={
-                    <>
-                      <T>Remove downloaded runtime</T>
-                    </>
-                  }
-                >
-                  <Trash2Icon className="size-3.5" />
-                </SharedTooltipTrigger>
-              ) : null}
+    <SettingsRow
+      title={gt`Installation`}
+      description={
+        <SignInStatus busy={runtime.running !== null}>
+          <span className="tabular-nums">{runtime.status}</span>
+        </SignInStatus>
+      }
+      status={
+        runtime.running?.percent != null || note || message || problem ? (
+          <div className="space-y-1">
+            {runtime.running?.percent != null ? (
+              <DownloadProgress
+                label={gt`${{ name }} download`}
+                percent={runtime.running.percent}
+              />
+            ) : null}
+            {note ? <p dir={textDirection(note)}>{note}</p> : null}
+            {message ? <p className="[overflow-wrap:anywhere]">{message}</p> : null}
+            {problem ? (
+              <p role="alert" className="text-destructive [overflow-wrap:anywhere]">
+                {problem}
+              </p>
+            ) : null}
+          </div>
+        ) : undefined
+      }
+      control={
+        hasControl ? (
+          <>
+            {installQuery.error ? (
               <Button
                 size="sm"
                 variant="secondary"
-                disabled={actionsDisabled || authActive}
-                onClick={handleStartInstall}
+                disabled={installQuery.isPending}
+                onClick={installQuery.refresh}
               >
-                {installButtonLabel}
+                {installQuery.isPending ? <Spinner aria-hidden /> : null}
+                <T>Retry</T>
               </Button>
-            </div>
-          ) : undefined
-        }
-      >
-        {installerNote === null ? null : (
-          <p dir={textDirection(m(installerNote))} className="pt-2 text-meta text-muted-foreground">
-            {m(installerNote)}
-          </p>
-        )}
-        {installActive && installation ? (
-          <div className="pt-2.5 pb-2.5">
-            <AntigravityInstallProgressPanel installation={installation} name={name} />
-          </div>
-        ) : !installActive && installation?.message ? (
-          <div className="pt-2 pb-2">
-            <Alert
-              variant={installation.phase === "failed" ? "error" : "default"}
-              // Only a failure interrupts; a cancelled install or a note is read politely.
-              role={installation.phase === "failed" ? "alert" : "status"}
-            >
-              <AlertDescription>{installation.message}</AlertDescription>
-            </Alert>
-          </div>
-        ) : null}
-      </SettingsRow>
-
-      <ProviderAuthenticationSection
-        environmentId={environmentId}
-        environmentLabel={environmentLabel}
-        instanceId={instanceId}
-        provider={effectiveProvider}
-        readOnly={false}
-        presentation="settings"
-      />
-
-      {error || queryError ? (
-        <div className="px-3 py-3 sm:px-4">
-          <Alert variant="error">
-            <AlertDescription>{error ?? queryError}</AlertDescription>
-            {queryError ? (
-              <AlertAction>
-                <Button
-                  size="xs"
-                  variant="secondary"
-                  onClick={() => {
-                    authQuery.refresh();
-                    installQuery.refresh();
-                  }}
-                >
-                  <T>Retry setup status</T>
-                </Button>
-              </AlertAction>
+            ) : runtime.running?.operationId ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={gt`Cancel installation`}
+                disabled={pending !== null}
+                onClick={() => {
+                  const operationId = runtime.running?.operationId;
+                  if (!operationId) return;
+                  void runCommand("cancel", () =>
+                    cancelInstall({ environmentId, input: { instanceId, operationId } }),
+                  );
+                }}
+              >
+                {pending === "cancel" ? <Spinner aria-hidden /> : null}
+                <T>Cancel</T>
+              </Button>
+            ) : offer ? (
+              <Button
+                size="sm"
+                variant={runtime.installed ? "secondary" : "default"}
+                disabled={disabled}
+                onClick={install}
+              >
+                {pending === "install" ? <Spinner aria-hidden /> : null}
+                {offer.label}
+              </Button>
             ) : null}
-          </Alert>
-        </div>
-      ) : null}
-    </div>
+          </>
+        ) : undefined
+      }
+    />
+  );
+}
+
+export function DownloadProgress({
+  label,
+  percent,
+}: {
+  readonly label: string;
+  readonly percent: number;
+}) {
+  return (
+    <progress
+      aria-label={label}
+      // Forced-colors mode repaints the track and fill as Canvas, and
+      // appearance:auto cannot bring the native widget back: the
+      // preflight border reset marks every <progress> as author-styled,
+      // so Chromium keeps its fallback paint. Use system colors instead.
+      className="block h-1 w-full max-w-80 appearance-none overflow-hidden rounded-full bg-muted forced-colors:border [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-primary forced-colors:[&::-moz-progress-bar]:bg-[Highlight] [&::-webkit-progress-bar]:rounded-full [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-primary forced-colors:[&::-webkit-progress-value]:bg-[Highlight]"
+      value={percent}
+      max={100}
+    />
   );
 }

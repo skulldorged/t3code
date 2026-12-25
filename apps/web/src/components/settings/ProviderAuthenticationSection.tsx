@@ -2,74 +2,104 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 
 import {
   isAtomCommandInterrupted,
-  settlePromise,
   squashAtomCommandFailure,
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
+import { signInChoices } from "@t3tools/client-runtime/chatgpt-accounts";
 import {
+  isDiscoveringSignInMethods,
+  isProviderSignedIn,
+  isProviderSignInActive,
   plaintextStorageQuestion,
+  providerAccountHasContent,
+  providerAccountStatus,
+  providerNames,
   providerSignOutNote,
+  providerUsesCredentials,
+  signsInOutsideApp,
 } from "@t3tools/client-runtime/provider-sign-in";
+import { isProviderSnapshotHealthy } from "@t3tools/client-runtime/state/provider-instance-display";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type {
   ProviderAuthInteraction,
+  ProviderAuthMethod,
   ProviderAuthRespondInput,
   ProviderAuthResponse,
 } from "@t3tools/contracts/providerSetup";
 import type { ServerProvider } from "@t3tools/contracts/server";
-import { msg, T, useGT, useMessages } from "gt-react";
-import { CheckIcon, CopyIcon, ExternalLinkIcon } from "lucide-react";
-import { lazy, Suspense, useId, useRef, useState } from "react";
+import { msg, T, useGT, useMessages, Var } from "gt-react";
+import { lazy, Suspense, useRef, useState, type ReactNode } from "react";
+import { CheckIcon, ChevronDownIcon, CopyIcon, ExternalLinkIcon } from "lucide-react";
 
-import { writeTextToClipboard } from "../../hooks/useCopyToClipboard";
+import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
+import { useFinishedToast } from "../../hooks/useFinishedToast";
 import { isWebUrl } from "@t3tools/shared/url";
 import { ensureLocalApi } from "../../localApi";
+import { useEnvironments } from "../../state/environments";
 import { useEnvironmentQuery } from "../../state/query";
 import { textDirection } from "../../textDirection";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
-import { Alert, AlertDescription } from "../ui/alert";
 import { Button } from "../ui/button";
-import { Dialog } from "../ui/dialog";
 import { Input } from "../ui/input";
-import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
+import {
+  Menu,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItem,
+  MenuPopup,
+  MenuSeparator,
+  MenuTrigger,
+} from "../ui/menu";
 import { Spinner } from "../ui/spinner";
-import { Text } from "../ui/text";
-import { WizardFooter, WizardHeader, WizardPanel, WizardPopup } from "../ui/wizard";
-import { providerClients } from "./providerDriverMeta";
-import { RedactedSensitiveText } from "./RedactedSensitiveText";
-import { readProviderAuthCallbackMode } from "./providerSignInRouting";
+import { toastManager } from "../ui/toast";
 import { SettingsRow } from "./settingsLayout";
+import { RedactedSensitiveText } from "./RedactedSensitiveText";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { readProviderAuthCallbackMode } from "./providerSignInRouting";
 
 const ProviderAuthTerminal = lazy(() => import("./ProviderAuthTerminal"));
 
-interface ProviderSignInSession {
-  readonly mode: "sign-in" | "change-account";
-  readonly sawActive: boolean;
+type AccountAction = "start" | "open" | "respond" | "callback" | "cancel" | "signOut";
+
+/** A key the provider can use in place of a sign-in. */
+export interface SignInKeyChoice {
+  /** Such as "Use API key". */
+  readonly action: string;
+  /** Such as "Sign in, or use an API key." */
+  readonly choice: string;
+  readonly onUse: () => void;
 }
 
+/** Named before a sign-in so it isn't done on the wrong environment. Null with only one. */
+export function useSignInPlace(environmentId: EnvironmentId): string | null {
+  const { environments } = useEnvironments();
+  if (environments.length < 2) return null;
+  return environments.find((entry) => entry.environmentId === environmentId)?.label ?? null;
+}
+
+/** The account row of a provider's page. Null where `providerAccountHasContent` says so. */
 export function ProviderAuthenticationSection({
   environmentId,
   environmentLabel,
   instanceId,
   provider,
   readOnly,
-  presentation = "settings",
+  justInstalled = false,
+  signInKey,
 }: {
   readonly environmentId: EnvironmentId;
   readonly environmentLabel: string;
   readonly instanceId: ProviderInstanceId;
   readonly provider: ServerProvider;
   readonly readOnly: boolean;
-  /** "settings" renders a quiet SettingsRow + modal dialog; "inline" renders the flow directly inside a wizard. */
-  readonly presentation?: "settings" | "inline";
+  /** The program was installed, which the provider's own next check has yet to report. */
+  readonly justInstalled?: boolean;
+  readonly signInKey?: SignInKeyChoice | undefined;
 }) {
   const m = useMessages();
   const gt = useGT();
-  const callbackFormId = useId();
-  const methodSelectId = useId();
   const target = { environmentId, input: { instanceId } };
   const query = useEnvironmentQuery(serverEnvironment.providerAuthState(target), useMessages());
   const commands = { reportFailure: false, reportDefect: false };
@@ -78,112 +108,91 @@ export function ProviderAuthenticationSection({
   const complete = useAtomCommand(serverEnvironment.completeProviderAuth, commands);
   const cancel = useAtomCommand(serverEnvironment.cancelProviderAuth, commands);
   const logout = useAtomCommand(serverEnvironment.logoutProviderAuth, commands);
-  const [methodId, setMethodId] = useState("");
   const [draft, setDraft] = useState({ id: "", values: {} as Record<string, string> });
   const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  const [dialogSession, setDialogSession] = useState<ProviderSignInSession | null>(null);
+  const [pending, setPending] = useState<AccountAction | null>(null);
   const pendingRef = useRef(false);
   const terminalQueue = useRef<ProviderAuthRespondInput[]>([]);
   const terminalSending = useRef(false);
-
   const auth = query.data;
   const interaction = auth?.interaction;
-  const active =
-    auth?.phase === "starting" || auth?.phase === "waiting" || auth?.phase === "verifying";
-  if (dialogSession !== null && !dialogSession.sawActive && active) {
-    setDialogSession({ ...dialogSession, sawActive: true });
-  }
-  const signedIn =
-    provider.auth.status === "authenticated" ||
-    (provider.auth.status === "unknown" && auth?.phase === "succeeded");
-  const isDiscovering =
-    provider.driver === "acpRegistry" &&
-    !active &&
-    !signedIn &&
-    !query.error &&
-    auth?.methods === undefined;
-  const needsExternalSetup =
-    !active &&
-    !signedIn &&
-    (provider.setup?.canAuthenticate === false ||
-      (provider.driver === "acpRegistry" && auth?.methods?.length === 0));
-  const usesCredentials =
-    provider.driver === "antigravity" &&
-    (provider.auth.type === "gemini-api-key" || provider.auth.type === "agent-platform");
-  const providerLabel =
-    provider.displayName?.trim() ||
-    providerClients.get(provider.driver)?.label ||
-    String(provider.driver);
-  const hasMultipleMethods = (auth?.methods?.length ?? 0) > 1;
-  const selectedMethodId = auth?.methods?.some((method) => method.id === methodId) ? methodId : "";
-  const selectedMethodName =
-    auth?.methods?.find((method) => method.id === selectedMethodId)?.name ?? gt`Provider default`;
-  const statusMessage = auth?.phase === "failed" ? auth.message : null;
-  const disabled = readOnly || pending || query.error !== null || isDiscovering;
-  const canStart =
-    !active &&
-    !needsExternalSetup &&
-    provider.setup?.canAuthenticate !== false &&
-    provider.enabled &&
-    provider.installed &&
-    auth !== null;
+  const active = isProviderSignInActive(auth);
+  const signedIn = isProviderSignedIn(provider, auth);
+  const isDiscovering = !query.error && isDiscoveringSignInMethods(provider, auth);
+  const needsExternalSetup = signsInOutsideApp(provider, auth);
+  const usesCredentials = providerUsesCredentials(provider);
+  const { name } = providerNames(provider);
+  const signInPlace = useSignInPlace(environmentId);
+  useFinishedToast(
+    { running: active, succeeded: auth?.phase === "succeeded" },
+    gt`Signed in to ${{ provider: name }}`,
+  );
+  const canStart = provider.enabled && provider.installed;
+  const methods = signInChoices(auth?.methods ?? []);
+  const keyMethod = methods.length === 2 ? methods.find(({ id }) => id === "apiKey") : undefined;
+  const keyText =
+    keyMethod === undefined
+      ? signInKey
+      : { action: gt`Use API key`, choice: gt`Sign in, or use an API key.` };
+  const signInMethods = methods.filter((method) => method !== keyMethod);
+  const waitsForBrowser =
+    active &&
+    auth?.phase === "waiting" &&
+    (auth.authorizationUrl !== null ||
+      interaction?.type === "browser" ||
+      interaction?.type === "deviceCode");
+  // The environment works or the browser does; other steps wait for the user, right below.
+  const showsProgress = active && (auth?.phase !== "waiting" || waitsForBrowser);
+  const accountDescription = active
+    ? auth?.phase === "starting"
+      ? (auth.message ?? (usesCredentials ? gt`Connecting…` : gt`Starting sign-in…`))
+      : waitsForBrowser
+        ? gt`Waiting for you to finish in your browser…`
+        : ((interaction ? null : auth?.message) ??
+          (auth?.phase === "verifying"
+            ? usesCredentials
+              ? gt`Checking credentials and loading models…`
+              : gt`Checking your account…`
+            : interaction?.type === "terminal"
+              ? gt`Complete sign-in in the terminal below.`
+              : interaction?.type === "credentials"
+                ? gt`Enter your credentials below.`
+                : gt`Choose how to save your sign-in below.`))
+    : canStart &&
+        keyText &&
+        provider.auth.status === "unauthenticated" &&
+        (signInPlace === null || needsExternalSetup)
+      ? keyText.choice
+      : providerAccountStatus(
+          provider,
+          auth,
+          {
+            discovering: isDiscovering,
+            checking: justInstalled && !provider.installed,
+            environment: signInPlace,
+          },
+          m,
+        );
+  const problem = error ?? query.error ?? (auth?.phase === "failed" ? auth.message : null);
+  const disabled = readOnly || pending !== null || query.error !== null || isDiscovering;
   const draftId = `${auth?.flowId ?? ""}:${interaction?.id ?? ""}`;
   const values = draft.id === draftId ? draft.values : {};
   const url =
     interaction?.type === "browser" || interaction?.type === "deviceCode"
       ? interaction.url
       : auth?.authorizationUrl;
-  const acceptsCallback =
-    Boolean(url) &&
-    (interaction?.type === "browser" ? Boolean(interaction.acceptsCallback) : !interaction);
 
-  const accountDescription = active
-    ? auth?.phase === "starting"
-      ? (auth.message ?? (usesCredentials ? gt`Connecting…` : gt`Starting sign-in…`))
-      : ((interaction ? null : auth?.message) ??
-        (auth?.phase === "verifying"
-          ? usesCredentials
-            ? gt`Checking credentials and loading models…`
-            : gt`Checking your account…`
-          : interaction?.type === "terminal"
-            ? gt`Complete sign-in in the terminal.`
-            : interaction?.type === "credentials" && !url
-              ? gt`Enter your credentials to continue.`
-              : interaction?.type === "plaintextStorage"
-                ? gt`Choose how to save your sign-in below.`
-                : gt`Finish signing in in your browser.`))
-    : signedIn
-      ? gt`Signed in.`
-      : isDiscovering
-        ? gt`Discovering sign-in methods…`
-        : needsExternalSetup
-          ? gt`No in-app sign-in advertised. Follow the provider's docs to finish setup.`
-          : usesCredentials
-            ? gt`Connect on ${{ environment: environmentLabel }} to load models.`
-            : gt`Sign in on ${{ environment: environmentLabel }}.`;
-
-  const startActionLabel = signedIn
-    ? gt`Change account`
-    : auth?.phase === "failed" || auth?.phase === "cancelled"
-      ? usesCredentials
-        ? gt`Retry connection`
-        : gt`Retry sign-in`
-      : usesCredentials
-        ? gt`Connect`
-        : gt`Sign in`;
-
-  async function run(command: () => Promise<AtomCommandResult<unknown, unknown>>) {
+  async function run(
+    action: AccountAction,
+    command: () => Promise<AtomCommandResult<unknown, unknown>>,
+  ) {
     if (pendingRef.current) return false;
     pendingRef.current = true;
-    setPending(true);
+    setPending(action);
     setError(null);
     let succeeded = false;
-    const settled = await settlePromise(command);
-    if (settled._tag === "Failure") {
-      setError(gt`Provider sign-in failed. Try again.`);
-    } else {
-      const result = settled.value;
+    try {
+      const result = await command();
       if (result._tag === "Success") succeeded = true;
       else if (!isAtomCommandInterrupted(result)) {
         const failure = squashAtomCommandFailure(result);
@@ -193,33 +202,19 @@ export function ProviderAuthenticationSection({
             : gt`Provider sign-in failed. Try again.`,
         );
       }
+    } catch {
+      setError(gt`Provider sign-in failed. Try again.`);
     }
     pendingRef.current = false;
-    setPending(false);
+    setPending(null);
     return succeeded;
   }
 
-  function startAuthFlow() {
-    return run(() =>
-      start({
-        environmentId,
-        input: {
-          instanceId,
-          callbackMode: readProviderAuthCallbackMode(environmentId),
-          ...(selectedMethodId ? { methodId: selectedMethodId } : {}),
-        },
-      }),
-    );
-  }
+  const storageQuestion = m(plaintextStorageQuestion(name, environmentLabel));
 
-  function cancelAuthFlow() {
-    if (!auth?.flowId) return Promise.resolve(false);
-    return run(() => cancel({ environmentId, input: { instanceId, flowId: auth.flowId! } }));
-  }
-
-  function send(response: ProviderAuthResponse) {
-    if (!auth?.flowId || !interaction) return Promise.resolve(false);
-    return run(() =>
+  async function send(response: ProviderAuthResponse, action: AccountAction = "respond") {
+    if (!auth?.flowId || !interaction) return false;
+    return run(action, () =>
       respond({
         environmentId,
         input: { instanceId, flowId: auth.flowId!, interactionId: interaction.id, response },
@@ -235,685 +230,542 @@ export function ProviderAuthenticationSection({
     }
     const requiresConsent = interaction?.type === "browser" && interaction.requiresConsent;
     // Reserve tabs before awaiting consent; browsers block later opens.
-    const pendingWindow =
-      requiresConsent && !window.desktopBridge ? window.open("", "_blank") : null;
-    if (pendingWindow) pendingWindow.opener = null;
-    const outcome = await settlePromise(async () => {
-      if (requiresConsent && !(await send({ type: "browser", action: "accept" }))) {
-        pendingWindow?.close();
-        return false;
+    const pending = requiresConsent && !window.desktopBridge ? window.open("", "_blank") : null;
+    if (pending) pending.opener = null;
+    try {
+      if (requiresConsent && !(await send({ type: "browser", action: "accept" }, "open"))) {
+        pending?.close();
+        return;
       }
-      if (pendingWindow) pendingWindow.location.href = url;
+      if (pending) pending.location.href = url;
       else await ensureLocalApi().shell.openExternal(url);
-      return true;
-    });
-    if (outcome._tag === "Failure") {
-      pendingWindow?.close();
+      setError(null);
+    } catch {
+      pending?.close();
       setError(gt`Could not open the sign-in page. Copy the link and open it in your browser.`);
-      return;
     }
-    if (outcome.value) setError(null);
   }
-
-  function copySignInLink() {
-    if (!url) return;
-    // Copy during the click to retain clipboard activation; consent must still be recorded before use.
-    const copied = writeTextToClipboard(url, {
-      target: "Provider sign-in link",
-      unavailableMessage: msg("Clipboard API is unavailable while copying Provider sign-in link."),
-      failureMessage: msg("Failed to copy Provider sign-in link to the clipboard."),
-    });
-    void (async () => {
-      await copied;
-      if (interaction?.type === "browser" && interaction.requiresConsent) {
-        await send({ type: "browser", action: "accept" });
-      }
-    })().catch(() => setError(gt`Could not copy the sign-in link.`));
-  }
-
-  function copyUserCode(code: string) {
-    void writeTextToClipboard(code, {
-      target: "Sign-in code",
-      unavailableMessage: msg("Clipboard API is unavailable while copying Sign-in code."),
-      failureMessage: msg("Failed to copy Sign-in code to the clipboard."),
-    }).catch(() => setError(gt`Could not copy the sign-in code.`));
-  }
-
-  const storageQuestion = m(
-    plaintextStorageQuestion(provider.displayName ?? provider.driver, environmentLabel),
-  );
 
   function updateDraft(name: string, value: string) {
     setDraft({ id: draftId, values: { ...values, [name]: value } });
   }
 
-  function submitCallbackUrl() {
-    if (!auth?.flowId || !values.callback?.trim()) return;
-    void run(() =>
-      complete({
+  function startSignIn(methodId?: string) {
+    void run("start", () =>
+      start({
         environmentId,
-        input: { instanceId, flowId: auth.flowId!, callbackUrl: values.callback! },
+        input: {
+          instanceId,
+          callbackMode: readProviderAuthCallbackMode(environmentId),
+          ...(methodId === undefined ? {} : { methodId }),
+        },
       }),
-    ).then((sent) => {
-      if (sent) setDraft({ id: "", values: {} });
-    });
+    );
   }
 
-  function openSignInDialog() {
-    const mode = signedIn ? "change-account" : "sign-in";
-    setError(null);
-    setDialogSession({ mode, sawActive: false });
-    if (!hasMultipleMethods && canStart) {
-      void startAuthFlow();
+  async function signOut() {
+    const question = gt`Sign out of ${{ provider: name }} on ${{ environment: environmentLabel }}? This stops running threads that share this sign-in. Thread history is kept.`;
+    const note = providerSignOutNote(provider, environmentLabel);
+    const confirmed = await ensureLocalApi().dialogs.confirm(
+      note === null ? question : `${question} ${m(note)}`,
+    );
+    if (confirmed && (await run("signOut", () => logout(target)))) {
+      toastManager.add({ type: "success", title: gt`Signed out of ${{ provider: name }}` });
     }
   }
 
-  function confirmSignOut() {
-    const question = gt`Sign out of ${{ provider: providerLabel }} on ${{ environment: environmentLabel }}? This stops running threads that share this sign-in. Thread history is kept.`;
-    const note = providerSignOutNote(provider, environmentLabel);
-    void ensureLocalApi()
-      .dialogs.confirm(note === null ? question : `${question} ${m(note)}`)
-      .then((confirmed) => {
-        if (confirmed) void run(() => logout(target));
-      });
-  }
+  // What went wrong with an action taken here stays, even once the row has nothing else to say.
+  if (!providerAccountHasContent(provider, auth) && error === null) return null;
 
-  const emailDisplay = provider.auth.email?.trim() ? (
-    <T>
-      Signed in as{" "}
-      <RedactedSensitiveText
-        key={provider.auth.email}
-        value={provider.auth.email}
-        ariaLabel={gt`Toggle account email visibility`}
-        revealTooltip={gt`Click to reveal email`}
-        hideTooltip={gt`Click to hide email`}
-        className="max-w-full truncate"
-      />
-    </T>
-  ) : null;
+  const documentationUrl = needsExternalSetup ? provider.setup?.documentationUrl : undefined;
+  const email = signedIn && !active ? provider.auth.email?.trim() : undefined;
 
-  // A failed or cancelled account change leaves the old account signed in; it is not a success.
-  const showSignedInConfirmation =
-    signedIn &&
-    !active &&
-    (dialogSession?.mode !== "change-account" ||
-      (dialogSession.sawActive && auth?.phase !== "failed" && auth?.phase !== "cancelled"));
-  const effectiveError = error ?? query.error ?? (!active ? statusMessage : null);
-
-  const methodPicker = hasMultipleMethods ? (
-    <div className="grid gap-1.5">
-      <label htmlFor={methodSelectId} className="text-label text-foreground">
-        <T>Sign-in method</T>
-      </label>
-      <Select
-        value={selectedMethodId}
-        disabled={disabled}
-        onValueChange={(value) => setMethodId(value ?? "")}
-      >
-        <SelectTrigger
-          id={methodSelectId}
-          variant="well"
-          size="compact"
-          aria-label={gt`Sign-in method`}
-          className="w-full"
-        >
-          <SelectValue>{selectedMethodName}</SelectValue>
-        </SelectTrigger>
-        <SelectPopup align="start" alignItemWithTrigger={false}>
-          <SelectItem value="">
-            <T>Provider default</T>
-          </SelectItem>
-          {auth?.methods?.map((method) => (
-            <SelectItem key={method.id} value={method.id}>
-              {method.name}
-            </SelectItem>
-          ))}
-        </SelectPopup>
-      </Select>
-    </div>
-  ) : null;
-
-  const hasCredentialValue =
-    interaction?.type === "credentials" &&
-    interaction.fields.some((field) => Boolean(values[field.name]?.trim()));
-  const signInUrlActions = url ? (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button
-        size="sm"
-        variant={hasCredentialValue ? "secondary" : "default"}
-        disabled={disabled}
-        onClick={() => void openBrowser()}
-      >
-        <ExternalLinkIcon aria-hidden />
-        <T>Open browser</T>
-      </Button>
-      <Button
-        aria-label={gt`Copy sign-in link`}
-        size="sm"
-        variant="secondary"
-        disabled={disabled}
-        onClick={copySignInLink}
-      >
-        <CopyIcon aria-hidden />
-        <T>Copy link</T>
-      </Button>
-    </div>
-  ) : null;
-
-  const flowBody = (
-    <div className="space-y-3">
-      {showSignedInConfirmation ? (
-        <div className="flex items-start justify-between gap-3 rounded-card surface-card p-4">
-          <div className="flex min-w-0 items-start gap-3">
-            <span
-              aria-hidden
-              className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-success-tint text-success-foreground"
-            >
-              <CheckIcon className="size-3.5" />
-            </span>
-            <div className="min-w-0 space-y-0.5">
-              <Text variant="label" tone="strong" render={<p role="status" />}>
-                {gt`Signed in.`}
-              </Text>
-              <p className="text-meta text-muted-foreground">
-                {emailDisplay ?? gt`Connected on ${{ environment: environmentLabel }}.`}
-              </p>
-            </div>
-          </div>
-          {presentation === "inline" ? (
-            <div className="flex shrink-0 items-center gap-1.5">
-              {provider.setup?.canAuthenticate !== false ? (
-                <Button
-                  size="xs"
-                  variant="secondary"
-                  disabled={disabled || !canStart}
-                  onClick={() => void startAuthFlow()}
-                >
-                  <T>Change account</T>
-                </Button>
-              ) : null}
-              {(provider.auth.canLogout ?? provider.setup?.canAuthenticate) ? (
-                <Button
-                  size="xs"
-                  variant="ghost"
-                  disabled={disabled || !auth}
-                  onClick={confirmSignOut}
-                >
-                  <T>Sign out</T>
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-      ) : (pending && !active) || auth?.phase === "starting" || auth?.phase === "verifying" ? (
-        <div className="rounded-card surface-card p-4">
-          <div role="status" className="flex items-center gap-3">
-            <Spinner size="sm" tone="muted" />
-            <div className="min-w-0 space-y-0.5">
-              <Text variant="label" tone="strong" render={<p />}>
-                {auth?.phase === "verifying"
-                  ? usesCredentials
-                    ? gt`Checking credentials and loading models…`
-                    : gt`Checking your account…`
-                  : usesCredentials
-                    ? gt`Connecting…`
-                    : gt`Starting sign-in…`}
-              </Text>
-              {auth?.message && active ? (
-                <p className="text-meta text-muted-foreground [overflow-wrap:anywhere]">
-                  {auth.message}
-                </p>
-              ) : null}
-            </div>
-          </div>
-        </div>
-      ) : active && interaction?.type === "terminal" ? (
-        <div className="space-y-3 rounded-card surface-card p-4">
-          <p role="status" className="text-meta text-muted-foreground">
-            <T>Complete sign-in in the terminal below.</T>
+  return (
+    <SettingsRow
+      title={gt`Account`}
+      description={
+        email ? (
+          <span className="flex min-w-0 items-baseline gap-1 whitespace-nowrap">
+            <T>
+              Signed in as <AccountEmail email={email} />
+            </T>
+          </span>
+        ) : (
+          <SignInStatus busy={showsProgress}>{accountDescription}</SignInStatus>
+        )
+      }
+      status={
+        problem ? (
+          <p role="alert" className="text-destructive [overflow-wrap:anywhere]">
+            {problem}
           </p>
-          {signInUrlActions}
-          <Suspense
-            fallback={
-              <p className="text-meta text-muted-foreground">
-                <T>Loading sign-in terminal…</T>
-              </p>
-            }
-          >
-            <ProviderAuthTerminal
-              key={`${auth?.flowId}:${interaction.id}`}
-              output={interaction.output}
-              outputOffset={interaction.outputOffset}
-              onResponse={(response) => {
-                if (readOnly || !auth?.flowId) return;
-                for (let offset = 0; offset < Math.max(1, response.data.length); offset += 4_096) {
-                  terminalQueue.current.push({
-                    instanceId,
-                    flowId: auth.flowId,
-                    interactionId: interaction.id,
-                    response: {
-                      ...response,
-                      data: response.data.slice(offset, offset + 4_096),
-                    },
-                  });
-                }
-                if (terminalSending.current) return;
-                terminalSending.current = true;
-                void (async () => {
-                  while (terminalQueue.current.length > 0) {
-                    const input = terminalQueue.current.shift()!;
-                    const result = await respond({ environmentId, input });
-                    if (result._tag !== "Success") {
-                      terminalQueue.current = [];
-                      if (!isAtomCommandInterrupted(result)) {
-                        setError(gt`The provider sign-in terminal is no longer available.`);
-                      }
-                      break;
-                    }
-                  }
-                })()
-                  .catch(() => {
-                    terminalQueue.current = [];
-                    setError(gt`Could not send input to the provider sign-in terminal.`);
-                  })
-                  .finally(() => {
-                    terminalSending.current = false;
-                  });
-              }}
-            />
-          </Suspense>
-        </div>
-      ) : active && interaction?.type === "credentials" ? (
-        <div className="space-y-4 rounded-card surface-card p-4">
-          {url ? (
-            <div className="space-y-3">
-              <div className="space-y-1">
-                <Text variant="label" tone="strong" render={<p role="status" />}>
-                  {gt`Finish signing in in your browser.`}
-                </Text>
-                <p className="text-meta text-muted-foreground [overflow-wrap:anywhere]">
-                  {auth.message ? (
-                    auth.message
-                  ) : (
-                    <T>Approve access in your browser, then return here to continue.</T>
-                  )}
-                </p>
-              </div>
-              {signInUrlActions}
-            </div>
-          ) : null}
-          <form
-            className={url ? "grid gap-3 border-t border-divider pt-4" : "grid gap-3"}
-            onSubmit={(event) => {
-              event.preventDefault();
-              void send({ type: "credentials", values }).then((sent) => {
-                if (sent) setDraft({ id: "", values: {} });
-              });
-            }}
-          >
-            {!url ? (
-              <p role="status" className="text-meta text-muted-foreground [overflow-wrap:anywhere]">
-                {auth.message ? auth.message : <T>Enter your credentials below.</T>}
-              </p>
-            ) : null}
-            {interaction.fields.map((field) => (
-              <label key={field.name} className="grid gap-1.5 text-label text-foreground">
-                {field.label}
-                <Input
+        ) : undefined
+      }
+      control={
+        query.error ? (
+          <Button size="sm" variant="secondary" disabled={query.isPending} onClick={query.refresh}>
+            {query.isPending ? <Spinner aria-hidden /> : null}
+            <T>Retry</T>
+          </Button>
+        ) : active ? (
+          !url && !auth?.flowId ? undefined : (
+            <>
+              {url ? (
+                <>
+                  <Button size="sm" disabled={disabled} onClick={() => void openBrowser()}>
+                    <T>Open sign-in page</T>
+                    {pending === "open" ? <Spinner aria-hidden /> : <ExternalLinkIcon />}
+                  </Button>
+                  <CopySignInLinkButton
+                    url={url}
+                    disabled={disabled}
+                    onCopy={() => {
+                      if (interaction?.type === "browser" && interaction.requiresConsent)
+                        void send({ type: "browser", action: "accept" });
+                    }}
+                    onError={() => setError(gt`Could not copy the sign-in link.`)}
+                  />
+                </>
+              ) : null}
+              {auth?.flowId ? (
+                <Button
                   size="sm"
-                  type={field.secret ? "password" : "text"}
-                  autoComplete="off"
-                  value={values[field.name] ?? ""}
+                  variant="ghost"
+                  aria-label={gt`Cancel sign-in`}
                   disabled={disabled}
-                  maxLength={16_384}
-                  onChange={(event) => updateDraft(field.name, event.target.value)}
-                />
-              </label>
-            ))}
-            <div className="flex justify-end pt-1">
-              <Button
-                type="submit"
-                size="sm"
-                variant={url && !hasCredentialValue ? "secondary" : "default"}
-                disabled={disabled}
-              >
-                <T>Connect</T>
-              </Button>
-            </div>
-          </form>
-        </div>
-      ) : active && interaction?.type === "plaintextStorage" ? (
-        <div className="space-y-3 rounded-card surface-card p-4">
-          <p
-            role="status"
-            dir={textDirection(storageQuestion)}
-            className="text-meta text-muted-foreground"
-          >
-            {storageQuestion}
-          </p>
-          <ProviderAuthPlaintextChoice
-            size="sm"
-            disabled={disabled}
-            onChoose={(allow) => void send({ type: "plaintextStorage", allow })}
-          />
-        </div>
-      ) : active && interaction?.type === "deviceCode" ? (
-        <div className="space-y-4 rounded-card surface-card p-4">
-          <p role="status" className="text-body text-muted-foreground">
-            <T>Enter this code in your browser to finish signing in.</T>
-          </p>
-          <div className="flex items-center justify-between gap-3 rounded-control surface-well px-3.5 py-2.5">
-            <code className="select-all font-mono text-title tracking-wider text-strong-foreground">
-              {interaction.userCode}
-            </code>
+                  onClick={() =>
+                    void run("cancel", () =>
+                      cancel({ environmentId, input: { instanceId, flowId: auth.flowId! } }),
+                    )
+                  }
+                >
+                  {pending === "cancel" ? <Spinner aria-hidden /> : null}
+                  <T>Cancel</T>
+                </Button>
+              ) : null}
+            </>
+          )
+        ) : needsExternalSetup ? (
+          documentationUrl ? (
             <Button
-              size="xs"
+              size="sm"
               variant="secondary"
-              disabled={disabled}
-              onClick={() => copyUserCode(interaction.userCode)}
+              render={<a href={documentationUrl} target="_blank" rel="noreferrer" />}
             >
-              <CopyIcon aria-hidden />
-              <T>Copy code</T>
+              <T>Open docs</T>
+              <ExternalLinkIcon />
             </Button>
-          </div>
-          {signInUrlActions}
-        </div>
-      ) : active && url ? (
-        <div className="space-y-4 rounded-card surface-card p-4">
-          <div className="space-y-1">
-            <Text variant="label" tone="strong" render={<p role="status" />}>
-              {gt`Finish signing in in your browser.`}
-            </Text>
-            <p className="text-meta text-muted-foreground">
-              <T>Approve access in your browser, then return here to continue.</T>
+          ) : undefined
+        ) : (
+          <>
+            {signedIn ? (
+              <ProviderAccountMenu
+                switchLabel={
+                  provider.setup?.canAuthenticate !== false && canStart
+                    ? usesCredentials
+                      ? gt`Reconnect`
+                      : gt`Switch account`
+                    : null
+                }
+                methods={methods}
+                signInKey={signInKey}
+                pending={pending === "start" || pending === "signOut"}
+                disabled={disabled || !auth}
+                onSwitch={startSignIn}
+                onSignOut={
+                  (provider.auth.canLogout ?? provider.setup?.canAuthenticate)
+                    ? () => void signOut()
+                    : null
+                }
+              />
+            ) : provider.setup?.canAuthenticate !== false ? (
+              <>
+                {keyText ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    // Signing in with a key needs the program, while saving one for it doesn't.
+                    disabled={readOnly || (keyMethod !== undefined && (disabled || !canStart))}
+                    onClick={() => (keyMethod ? startSignIn(keyMethod.id) : signInKey?.onUse())}
+                  >
+                    {keyText.action}
+                  </Button>
+                ) : null}
+                <StartSignInButton
+                  label={
+                    auth?.phase === "failed"
+                      ? usesCredentials
+                        ? gt`Retry connection`
+                        : gt`Retry sign-in`
+                      : usesCredentials
+                        ? gt`Connect`
+                        : gt`Sign in`
+                  }
+                  methods={signInMethods}
+                  // Only the next step stands out: not one that waits for another row, or may be done.
+                  primary={
+                    canStart &&
+                    (provider.auth.status === "unauthenticated" ||
+                      !isProviderSnapshotHealthy(provider))
+                  }
+                  pending={pending === "start"}
+                  disabled={disabled || !canStart || !auth}
+                  onStart={startSignIn}
+                />
+              </>
+            ) : null}
+          </>
+        )
+      }
+    >
+      {interaction?.type === "terminal" ||
+      interaction?.type === "credentials" ||
+      interaction?.type === "plaintextStorage" ||
+      interaction?.type === "deviceCode" ||
+      (url && (interaction?.type === "browser" ? interaction.acceptsCallback : !interaction)) ? (
+        <>
+          {interaction?.type === "deviceCode" ? (
+            <p className="py-2 text-sm text-muted-foreground">
+              <T>
+                Enter code{" "}
+                <code className="select-all font-mono text-foreground">
+                  <Var>{interaction.userCode}</Var>
+                </code>{" "}
+                in your browser.
+              </T>
             </p>
-          </div>
-          {signInUrlActions}
-          {acceptsCallback ? (
+          ) : null}
+          {interaction?.type === "terminal" ? (
+            <div className="py-2">
+              <Suspense
+                fallback={
+                  <p className="text-meta text-muted-foreground">
+                    <T>Loading sign-in terminal…</T>
+                  </p>
+                }
+              >
+                <ProviderAuthTerminal
+                  key={`${auth?.flowId}:${interaction.id}`}
+                  output={interaction.output}
+                  outputOffset={interaction.outputOffset}
+                  onResponse={(response) => {
+                    if (readOnly || !auth?.flowId) return;
+                    for (
+                      let offset = 0;
+                      offset < Math.max(1, response.data.length);
+                      offset += 4_096
+                    ) {
+                      terminalQueue.current.push({
+                        instanceId,
+                        flowId: auth.flowId,
+                        interactionId: interaction.id,
+                        response: {
+                          ...response,
+                          data: response.data.slice(offset, offset + 4_096),
+                        },
+                      });
+                    }
+                    if (terminalSending.current) return;
+                    terminalSending.current = true;
+                    void (async () => {
+                      while (terminalQueue.current.length > 0) {
+                        const input = terminalQueue.current.shift()!;
+                        const result = await respond({ environmentId, input });
+                        if (result._tag !== "Success") {
+                          terminalQueue.current = [];
+                          if (!isAtomCommandInterrupted(result))
+                            setError(gt`The provider sign-in terminal is no longer available.`);
+                          break;
+                        }
+                      }
+                    })()
+                      .catch(() => {
+                        terminalQueue.current = [];
+                        setError(gt`Could not send input to the provider sign-in terminal.`);
+                      })
+                      .finally(() => {
+                        terminalSending.current = false;
+                      });
+                  }}
+                />
+              </Suspense>
+            </div>
+          ) : null}
+          {interaction?.type === "credentials" ? (
+            <ProviderAuthCredentialsForm
+              key={draftId}
+              fields={interaction.fields}
+              disabled={disabled}
+              onSubmit={(credentials) => send({ type: "credentials", values: credentials })}
+            />
+          ) : null}
+          {interaction?.type === "plaintextStorage" ? (
+            <div className="grid gap-2 py-2 text-sm text-muted-foreground">
+              <p dir={textDirection(storageQuestion)}>{storageQuestion}</p>
+              <ProviderAuthPlaintextChoice
+                size="sm"
+                disabled={disabled}
+                onChoose={(allow) => send({ type: "plaintextStorage", allow })}
+              />
+            </div>
+          ) : null}
+          {url && (interaction?.type === "browser" ? interaction.acceptsCallback : !interaction) ? (
             <form
-              id={callbackFormId}
-              className="grid gap-2 border-t border-divider pt-4"
+              className="grid gap-2 py-2 text-sm leading-normal"
               onSubmit={(event) => {
                 event.preventDefault();
-                submitCallbackUrl();
+                if (!auth?.flowId || !values.callback?.trim()) return;
+                void run("callback", () =>
+                  complete({
+                    environmentId,
+                    input: { instanceId, flowId: auth.flowId!, callbackUrl: values.callback! },
+                  }),
+                ).then((sent) => {
+                  if (sent) setDraft({ id: "", values: {} });
+                });
               }}
             >
-              <label
-                htmlFor={`provider-callback-${instanceId}`}
-                className="text-meta text-muted-foreground"
-              >
+              <label className="grid gap-1">
                 {/* Claude Code's remote sign-in ends on claude.ai's code page, not a localhost URL. */}
                 {provider.driver === "claudeAgent" ? (
                   gt`Paste the code`
                 ) : (
                   <T>If the final localhost page does not load, paste its full URL here.</T>
                 )}
-              </label>
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <Input
-                  size="sm"
+                  size="settings"
                   id={`provider-callback-${instanceId}`}
-                  className="min-w-0 flex-1"
                   type={provider.driver === "claudeAgent" ? "password" : "url"}
                   autoComplete="off"
-                  spellCheck={false}
-                  placeholder={
-                    provider.driver === "claudeAgent" ? undefined : "http://127.0.0.1:..."
-                  }
                   value={values.callback ?? ""}
                   disabled={disabled}
                   maxLength={16_384}
                   onChange={(event) => updateDraft("callback", event.target.value)}
                 />
-                <Button
-                  type="submit"
-                  size="sm"
-                  variant="secondary"
-                  disabled={disabled || !values.callback?.trim()}
-                >
-                  <T>Continue</T>
-                </Button>
-              </div>
+              </label>
+              <Button
+                type="submit"
+                size="sm"
+                variant="secondary"
+                className="w-fit"
+                disabled={disabled || !values.callback?.trim()}
+              >
+                {pending === "callback" ? <Spinner aria-hidden /> : null}
+                <T>Continue</T>
+              </Button>
             </form>
           ) : null}
-        </div>
-      ) : (
-        <div className="space-y-3 rounded-card surface-card p-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <Text variant="label" tone="strong" render={<p />}>
-                {gt`Account`}
-              </Text>
-              <p role="status" className="text-meta text-muted-foreground">
-                {accountDescription}
-              </p>
-            </div>
-            {presentation === "inline" ? (
-              needsExternalSetup && provider.setup?.documentationUrl ? (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  render={
-                    <a href={provider.setup.documentationUrl} target="_blank" rel="noreferrer" />
-                  }
-                >
-                  <T>Open docs</T>
-                </Button>
-              ) : !needsExternalSetup && provider.setup?.canAuthenticate !== false ? (
-                <Button
-                  size="sm"
-                  disabled={disabled || !canStart}
-                  onClick={() => void startAuthFlow()}
-                >
-                  {startActionLabel}
-                </Button>
-              ) : null
-            ) : null}
-          </div>
-          {!active ? methodPicker : null}
-        </div>
-      )}
-
-      {presentation === "inline" && active && auth?.flowId ? (
-        <div className="flex justify-end">
-          <Button
-            size="sm"
-            variant="ghost-muted"
-            aria-label={gt`Cancel sign-in`}
-            disabled={disabled}
-            onClick={() => void cancelAuthFlow()}
-          >
-            <T>Cancel sign-in</T>
-          </Button>
-        </div>
+        </>
       ) : null}
-
-      {effectiveError ? (
-        <Alert variant="error">
-          <AlertDescription>{effectiveError}</AlertDescription>
-        </Alert>
-      ) : null}
-    </div>
+    </SettingsRow>
   );
+}
 
-  if (presentation === "inline") {
-    return flowBody;
-  }
-
+/** An account's address, blurred until it is clicked. */
+export function AccountEmail({ email }: { readonly email: string }) {
+  const gt = useGT();
   return (
-    <>
-      <SettingsRow
-        title={gt`Account`}
-        description={
-          signedIn && !active && emailDisplay ? (
-            <span>{emailDisplay}</span>
-          ) : (
-            <span role="status">{accountDescription}</span>
-          )
-        }
-        status={
-          dialogSession === null && effectiveError ? (
-            <p role="alert" className="text-destructive-foreground [overflow-wrap:anywhere]">
-              {effectiveError}
-            </p>
-          ) : undefined
-        }
-        control={
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            {needsExternalSetup && provider.setup?.documentationUrl ? (
-              <Button
-                size="sm"
-                variant="secondary"
-                render={
-                  <a href={provider.setup.documentationUrl} target="_blank" rel="noreferrer" />
-                }
-              >
-                <T>Open docs</T>
-              </Button>
-            ) : active && auth?.flowId ? (
-              <>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={disabled}
-                  onClick={() => {
-                    setError(null);
-                    // Resuming keeps the account-change context, so a later failure offers a retry.
-                    setDialogSession({
-                      mode: signedIn ? "change-account" : "sign-in",
-                      sawActive: true,
-                    });
-                  }}
-                >
-                  <T>Continue sign-in</T>
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost-muted"
-                  aria-label={gt`Cancel sign-in`}
-                  disabled={disabled}
-                  onClick={() => void cancelAuthFlow()}
-                >
-                  <T>Cancel</T>
-                </Button>
-              </>
-            ) : !active && !needsExternalSetup && provider.setup?.canAuthenticate !== false ? (
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={disabled || !canStart}
-                onClick={openSignInDialog}
-              >
-                {startActionLabel}
-              </Button>
-            ) : null}
-            {!active && signedIn && (provider.auth.canLogout ?? provider.setup?.canAuthenticate) ? (
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={disabled || !auth}
-                onClick={confirmSignOut}
-              >
-                <T>Sign out</T>
-              </Button>
-            ) : null}
-          </div>
-        }
-      />
+    <RedactedSensitiveText
+      key={email}
+      value={email}
+      ariaLabel={gt`Toggle account email visibility`}
+      revealTooltip={gt`Click to reveal email`}
+      hideTooltip={gt`Click to hide email`}
+      className="max-w-full truncate"
+    />
+  );
+}
 
-      {dialogSession !== null ? (
-        <Dialog
-          open
-          onOpenChange={(nextOpen) => {
-            if (!nextOpen) setDialogSession(null);
-          }}
+/** What a sign-in is doing, with a spinner while it waits on the environment or the browser. */
+export function SignInStatus({
+  busy,
+  children,
+}: {
+  readonly busy: boolean;
+  readonly children: ReactNode;
+}) {
+  return (
+    <span role="status" className="flex items-start gap-1.5">
+      {busy ? <Spinner size="xs" aria-hidden className="mt-0.75 shrink-0" /> : null}
+      <span className="min-w-0">{children}</span>
+    </span>
+  );
+}
+
+/** For a browser other than the one "Open sign-in page" would use. */
+export function CopySignInLinkButton({
+  url,
+  disabled = false,
+  onCopy,
+  onError,
+}: {
+  readonly url: string;
+  readonly disabled?: boolean;
+  readonly onCopy?: () => void;
+  readonly onError: () => void;
+}) {
+  const gt = useGT();
+  const { copyToClipboard, isCopied } = useCopyToClipboard({
+    target: {
+      target: "Provider sign-in link",
+      unavailableMessage: msg("Clipboard API is unavailable while copying Provider sign-in link."),
+      failureMessage: msg("Failed to copy Provider sign-in link to the clipboard."),
+    },
+    onCopy: () => onCopy?.(),
+    onError,
+  });
+  const label = isCopied ? gt`Copied` : gt`Copy sign-in link`;
+  return (
+    <SharedTooltipTrigger
+      render={
+        <Button
+          aria-label={label}
+          size="icon-sm"
+          variant="ghost-muted"
+          disabled={disabled}
+          // Copy during the click to retain clipboard activation; consent must still be
+          // recorded before use.
+          onClick={() => copyToClipboard(url, undefined)}
         >
-          <WizardPopup size={interaction?.type === "terminal" ? "wide" : "default"}>
-            <WizardHeader
-              title={
-                <span className="flex min-w-0 items-center gap-2.5">
-                  <span className="inline-flex size-5 shrink-0 items-center justify-center">
-                    <ProviderInstanceIcon
-                      driverKind={provider.driver}
-                      displayName={providerLabel}
-                      iconClassName="size-4"
-                    />
-                  </span>
-                  <span className="truncate">
-                    {usesCredentials
-                      ? gt`Connect ${{ provider: providerLabel }}`
-                      : gt`Sign in to ${{ provider: providerLabel }}`}
-                  </span>
-                </span>
-              }
-              description={
-                usesCredentials
-                  ? gt`Connect on ${{ environment: environmentLabel }} to load models.`
-                  : gt`Sign in on ${{ environment: environmentLabel }}.`
-              }
-            />
-            <WizardPanel>{flowBody}</WizardPanel>
-            <WizardFooter
-              leading={
-                active && auth?.flowId ? (
-                  <Button
-                    size="sm"
-                    variant="ghost-muted"
-                    aria-label={gt`Cancel sign-in`}
-                    disabled={disabled}
-                    onClick={() => {
-                      void cancelAuthFlow().then((cancelled) => {
-                        if (cancelled) setDialogSession(null);
-                      });
-                    }}
-                  >
-                    <T>Cancel sign-in</T>
-                  </Button>
-                ) : null
-              }
-            >
-              {showSignedInConfirmation ? (
-                <Button size="sm" onClick={() => setDialogSession(null)}>
-                  <T>Done</T>
-                </Button>
-              ) : active ? (
-                <Button size="sm" variant="secondary" onClick={() => setDialogSession(null)}>
-                  <T>Close</T>
-                </Button>
-              ) : (
-                <>
-                  <Button size="sm" variant="secondary" onClick={() => setDialogSession(null)}>
-                    <T>Cancel</T>
-                  </Button>
-                  {needsExternalSetup && provider.setup?.documentationUrl ? (
-                    <Button
-                      size="sm"
-                      render={
-                        <a
-                          href={provider.setup.documentationUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                        />
-                      }
-                    >
-                      <T>Open docs</T>
-                    </Button>
-                  ) : !needsExternalSetup && provider.setup?.canAuthenticate !== false ? (
-                    <Button
-                      size="sm"
-                      disabled={disabled || !canStart}
-                      onClick={() => void startAuthFlow()}
-                    >
-                      {startActionLabel}
-                    </Button>
-                  ) : null}
-                </>
-              )}
-            </WizardFooter>
-          </WizardPopup>
-        </Dialog>
-      ) : null}
-    </>
+          {isCopied ? <CheckIcon /> : <CopyIcon />}
+        </Button>
+      }
+      label={label}
+    />
+  );
+}
+
+/** Starts a sign-in, asking how first when the provider offers several ways. */
+function StartSignInButton({
+  label,
+  methods,
+  primary,
+  pending,
+  disabled,
+  onStart,
+}: {
+  readonly label: string;
+  readonly methods: ReadonlyArray<ProviderAuthMethod>;
+  readonly primary: boolean;
+  readonly pending: boolean;
+  readonly disabled: boolean;
+  readonly onStart: (methodId?: string) => void;
+}) {
+  const gt = useGT();
+  const variant = primary ? "default" : "secondary";
+  if (methods.length <= 1) {
+    return (
+      <Button size="sm" variant={variant} disabled={disabled} onClick={() => onStart()}>
+        {pending ? <Spinner aria-hidden /> : null}
+        {label}
+      </Button>
+    );
+  }
+  return (
+    <Menu>
+      <MenuTrigger disabled={disabled} render={<Button size="sm" variant={variant} />}>
+        {label}
+        {pending ? <Spinner aria-hidden /> : <ChevronDownIcon />}
+      </MenuTrigger>
+      <MenuPopup align="end" className="max-w-72">
+        <SignInMethodItems label={gt`Sign in with`} methods={methods} onStart={onStart} />
+      </MenuPopup>
+    </Menu>
+  );
+}
+
+function SignInMethodItems({
+  label,
+  methods,
+  onStart,
+}: {
+  readonly label: string;
+  readonly methods: ReadonlyArray<ProviderAuthMethod>;
+  readonly onStart: (methodId: string) => void;
+}) {
+  return (
+    <MenuGroup>
+      <MenuGroupLabel>{label}</MenuGroupLabel>
+      {methods.map((method) => (
+        <MenuItem key={method.id} onClick={() => onStart(method.id)}>
+          <span className="min-w-0">
+            {method.name}
+            {method.description ? (
+              <span className="block text-meta text-pretty text-muted-foreground">
+                {method.description}
+              </span>
+            ) : null}
+          </span>
+        </MenuItem>
+      ))}
+    </MenuGroup>
+  );
+}
+
+/** Switches or signs out of the account that is signed in. */
+export function ProviderAccountMenu({
+  switchLabel,
+  methods = [],
+  signInKey,
+  pending,
+  disabled,
+  signOutDisabled = disabled,
+  onSwitch,
+  onSignOut,
+}: {
+  /** Null where another account can't be chosen. */
+  readonly switchLabel: string | null;
+  readonly methods?: ReadonlyArray<ProviderAuthMethod>;
+  readonly signInKey?: SignInKeyChoice | undefined;
+  readonly pending: boolean;
+  readonly disabled: boolean;
+  readonly signOutDisabled?: boolean;
+  readonly onSwitch: (methodId?: string) => void;
+  readonly onSignOut: (() => void) | null;
+}) {
+  const gt = useGT();
+  if (switchLabel === null && onSignOut === null) return null;
+  if (switchLabel === null || (onSignOut === null && methods.length <= 1 && !signInKey)) {
+    return (
+      <Button
+        size="sm"
+        variant="secondary"
+        disabled={switchLabel === null ? signOutDisabled : disabled}
+        onClick={() => (switchLabel === null ? onSignOut?.() : onSwitch())}
+      >
+        {pending ? <Spinner aria-hidden /> : null}
+        {switchLabel ?? gt`Sign out`}
+      </Button>
+    );
+  }
+  return (
+    <Menu>
+      <MenuTrigger
+        disabled={disabled && signOutDisabled}
+        render={<Button size="sm" variant="secondary" aria-label={gt`Manage account`} />}
+      >
+        {gt({ context: "button, opens a menu for the signed-in account" })`Manage`}
+        {pending ? <Spinner aria-hidden /> : <ChevronDownIcon />}
+      </MenuTrigger>
+      <MenuPopup align="end" className="max-w-72">
+        {methods.length > 1 ? (
+          <SignInMethodItems label={switchLabel} methods={methods} onStart={onSwitch} />
+        ) : (
+          <MenuItem disabled={disabled} onClick={() => onSwitch()}>
+            {switchLabel}
+          </MenuItem>
+        )}
+        {signInKey ? <MenuItem onClick={signInKey.onUse}>{signInKey.action}</MenuItem> : null}
+        {onSignOut ? (
+          <>
+            <MenuSeparator />
+            <MenuItem variant="destructive" disabled={signOutDisabled} onClick={onSignOut}>
+              {gt`Sign out`}
+            </MenuItem>
+          </>
+        ) : null}
+      </MenuPopup>
+    </Menu>
   );
 }
 
@@ -925,14 +777,23 @@ export function ProviderAuthPlaintextChoice({
 }: {
   readonly size: "xs" | "sm";
   readonly disabled: boolean;
-  readonly onChoose: (allow: boolean) => void;
+  // The clicked button shows progress until the promise it returns settles.
+  readonly onChoose: (allow: boolean) => unknown;
 }) {
+  const [choosing, setChoosing] = useState<boolean | null>(null);
+  const choose = async (allow: boolean) => {
+    setChoosing(allow);
+    await onChoose(allow);
+    setChoosing(null);
+  };
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button size={size} variant="secondary" disabled={disabled} onClick={() => onChoose(true)}>
+      <Button size={size} variant="secondary" disabled={disabled} onClick={() => void choose(true)}>
+        {choosing === true ? <Spinner aria-hidden /> : null}
         <T>Save without encryption</T>
       </Button>
-      <Button size={size} variant="ghost" disabled={disabled} onClick={() => onChoose(false)}>
+      <Button size={size} variant="ghost" disabled={disabled} onClick={() => void choose(false)}>
+        {choosing === false ? <Spinner aria-hidden /> : null}
         <T>Don't save</T>
       </Button>
     </div>
@@ -959,12 +820,15 @@ export function ProviderAuthCredentialsForm({
   readonly onSubmit: (values: Record<string, string>) => Promise<boolean>;
 }) {
   const [values, setValues] = useState<Record<string, string>>({});
+  const [submitting, setSubmitting] = useState(false);
   return (
     <form
-      className="grid gap-2 py-2 text-body leading-normal"
+      className="grid gap-2 py-2 text-sm leading-normal"
       onSubmit={(event) => {
         event.preventDefault();
+        setSubmitting(true);
         void onSubmit(values).then((sent) => {
+          setSubmitting(false);
           if (sent) setValues({});
         });
       }}
@@ -973,7 +837,7 @@ export function ProviderAuthCredentialsForm({
         <label key={field.name} className="grid gap-1">
           {field.label}
           <Input
-            size="sm"
+            size="settings"
             type={field.secret ? "password" : "text"}
             autoComplete="off"
             value={values[field.name] ?? ""}
@@ -983,7 +847,8 @@ export function ProviderAuthCredentialsForm({
           />
         </label>
       ))}
-      <Button type="submit" size="sm" variant="secondary" className="w-fit" disabled={disabled}>
+      <Button type="submit" size="sm" className="w-fit" disabled={disabled}>
+        {submitting ? <Spinner aria-hidden /> : null}
         {submitLabel ?? <T>Connect</T>}
       </Button>
     </form>
