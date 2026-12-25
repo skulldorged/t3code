@@ -65,6 +65,7 @@ import {
   ArrowLeftIcon,
   BotIcon,
   BugIcon,
+  GiftIcon,
   CheckIcon,
   ChevronRightIcon,
   CornerLeftUpIcon,
@@ -2291,6 +2292,17 @@ function OpenCommandPaletteDialog(props: {
     searchTerms: WORKSPACE_PAGE_REGISTRY.usage.searchTerms,
     ...pageAction("usage"),
     shortcutCommand: "usage.open",
+  });
+
+  actionItems.push({
+    kind: "action",
+    value: "action:wrapped",
+    searchTerms: ["wrapped", "year", "recap", "review", "2026", "stats", "share"],
+    title: gt`Open Wrapped 2026`,
+    icon: <GiftIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/wrapped" });
+    },
   });
 
   for (const direction of [1, -1] as const) {

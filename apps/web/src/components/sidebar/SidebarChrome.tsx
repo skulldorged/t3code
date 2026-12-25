@@ -1,4 +1,4 @@
-import { ArrowLeftIcon } from "lucide-react";
+import { ArrowLeftIcon, GiftIcon } from "lucide-react";
 import type { PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { T, useGT, useMessages } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
@@ -184,6 +184,7 @@ function SidebarUtilityItem({
 }
 
 const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
+  const gt = useGT();
   const navigate = useNavigate();
   const navigateToMainApp = useNavigateToMainApp();
   const openLayoutPage = useOpenLayoutPage();
@@ -218,6 +219,11 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
       setOpenMobile(false);
     }
     void navigate({ to: "/usage" });
+  };
+
+  const handleWrappedClick = () => {
+    closeMobileSidebar();
+    void navigate({ to: "/wrapped" });
   };
 
   const handleBackClick = () => {
@@ -275,6 +281,11 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
                 onClick={handleUsageClick}
               />
             ) : null}
+            <SidebarUtilityItem
+              icon={<GiftIcon className="size-4" />}
+              label={gt`Wrapped 2026`}
+              onClick={handleWrappedClick}
+            />
           </div>
         </SidebarMenuItem>
       )}

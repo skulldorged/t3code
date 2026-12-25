@@ -21,6 +21,7 @@ import {
   SearchXIcon,
   TerminalIcon,
   type LucideIcon,
+  GiftIcon,
 } from "lucide-react";
 import { mSource, msg, useGT, useMessages } from "gt-react";
 import {
@@ -207,6 +208,7 @@ const SLASH_COMMAND_ICONS: Record<ComposerSlashCommand, LucideIcon> = {
   secret: KeyRoundIcon,
   side: MessageCircleQuestionIcon,
   btw: MessageCircleQuestionIcon,
+  wrapped: GiftIcon,
 };
 
 const HIDDEN_BY_MODAL = '[aria-hidden="true"], [inert]';

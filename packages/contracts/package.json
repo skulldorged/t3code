@@ -94,7 +94,8 @@
     "./workspaceFolders": "./src/workspaceFolders.ts",
     "./worktreeMcp": "./src/worktreeMcp.ts",
     "./worktreeSetup": "./src/worktreeSetup.ts",
-    "./worthKnowing": "./src/worthKnowing.ts"
+    "./worthKnowing": "./src/worthKnowing.ts",
+    "./wrapped": "./src/wrapped.ts"
   },
   "dependencies": {
     "effect": "catalog:"
