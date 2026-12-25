@@ -374,6 +374,7 @@ export function WorkspaceBrowserPreview(props: {
   readonly title: string;
   readonly workspaceMutationId: string | null;
   readonly refreshRevision?: number;
+  readonly hideSave?: boolean;
 }) {
   const messages = useMessages();
   const isLocalFile = useAtomValue(clientHostEnvironmentAtom(props.environmentId));
@@ -467,17 +468,19 @@ export function WorkspaceBrowserPreview(props: {
       isLocalFile={isLocalFile}
       threadRef={props.threadRef}
       pdfActions={
-        <WorkspacePdfSaveAction
-          environmentId={props.environmentId}
-          resource={resource}
-          name={props.title}
-        />
+        props.hideSave ? null : (
+          <WorkspaceFileSaveAction
+            environmentId={props.environmentId}
+            resource={resource}
+            name={props.title}
+          />
+        )
       }
     />
   );
 }
 
-function WorkspacePdfSaveAction(props: {
+function WorkspaceFileSaveAction(props: {
   readonly environmentId: EnvironmentId;
   readonly resource: AssetResource;
   readonly name: string;
@@ -666,6 +669,7 @@ function WorkspaceDocumentPreview(props: {
   readonly workspaceMutationId: string | null;
   readonly refreshRevision: number;
   readonly actionsTarget: HTMLElement | null | undefined;
+  readonly hideSave: boolean;
 }) {
   const resource =
     props.draft && props.document
@@ -713,6 +717,7 @@ function WorkspaceDocumentPreview(props: {
       origin={gt({ context: "label for a file opened from the workspace" })`File`}
       sourceOnly={props.sourceOnly}
       actionsTarget={props.actionsTarget}
+      hideSave={props.hideSave}
     />
   );
 }
@@ -827,12 +832,15 @@ interface FileRevealState {
   scrollContainer: HTMLElement | null;
   detachScrollListener: (() => void) | null;
   restoreFrameId: number | null;
-  /** Where CodeView settled on the revealed line, while the view is still there. */
+  /** Where the view settled on the revealed line, while it is still there. */
   revealedScrollTop: number | null;
 }
 
 // A file pane tab unmounts while another tab of its pane shows, so its offset outlives the panel.
-const codeScrollPositions = createPositionMemory<number>();
+const codeScrollPositions = createPositionMemory<{
+  scrollTop: number;
+  handledRequestId: number | null;
+}>();
 
 // Snapshot connected file scrollers before tab switches mutate the DOM so unmount never forces layout.
 const activeFileScrollSnapshots = new Set<() => void>();
@@ -894,12 +902,13 @@ function useFileLineReveal(
 
       const stateKey = positionKey ?? relativePath;
       const existingState = revealStatesByPath.get(stateKey);
+      const saved = existingState ? undefined : codeScrollPositions.get(positionKey);
       const state: FileRevealState = existingState ?? {
         frameId: null,
         cancelGuard: null,
-        handledRequestId: null,
-        latestRequestId: null,
-        scrollTop: codeScrollPositions.get(positionKey) ?? 0,
+        handledRequestId: saved?.handledRequestId ?? null,
+        latestRequestId: saved?.handledRequestId ?? null,
+        scrollTop: saved?.scrollTop ?? 0,
         scrollContainer: null,
         detachScrollListener: null,
         restoreFrameId: null,
@@ -925,12 +934,15 @@ function useFileLineReveal(
         cancelPendingReveal();
         state.detachScrollListener?.();
         state.detachScrollListener = null;
-        codeScrollPositions.set(positionKey, state.scrollTop);
-        // A rebuilt CodeView estimates its line heights again, so a saved offset no longer points at
+        // A rebuilt view estimates its line heights again, so a saved offset no longer points at
         // the line. Starting the worker pool rebuilds the viewer right after its first render.
         if (state.revealedScrollTop !== null && state.revealedScrollTop === state.scrollTop) {
           state.handledRequestId = null;
         }
+        codeScrollPositions.set(positionKey, {
+          scrollTop: state.scrollTop,
+          handledRequestId: state.handledRequestId,
+        });
         state.revealedScrollTop = null;
         state.scrollContainer = null;
         return;
@@ -1084,7 +1096,7 @@ function useFileLineReveal(
           }
           // The write's scroll event lands a frame later, and a rebuild before it must save this offset.
           state.scrollTop = scrollContainer.scrollTop;
-          if (scroller === "codeView") state.revealedScrollTop = state.scrollTop;
+          state.revealedScrollTop = state.scrollTop;
           guardFrameId = requestAnimationFrame(holdTarget);
         };
         guardFrameId = requestAnimationFrame(holdTarget);
@@ -1123,6 +1135,8 @@ function useFileLineReveal(
             return;
           }
           scrollContainer.scrollTop = targetTop;
+          state.scrollTop = scrollContainer.scrollTop;
+          state.revealedScrollTop = state.scrollTop;
           guardScrollTarget(line);
         });
       };
@@ -1826,6 +1840,8 @@ function FilePreviewPanelContent({
   // Everything preview-related keys off previewPath; a folder has no preview.
   const previewPath = isFolder ? null : relativePath;
   const [explorerOpen, setExplorerOpen] = useState(() => !dialog && initialExplorerOpen());
+  const [selectedFiles, setSelectedFiles] = useState<readonly string[]>([]);
+  const [savingFiles, setSavingFiles] = useState<readonly string[] | null>(null);
   const [documentActionsSlot, setDocumentActionsSlot] = useState<HTMLElement | null>(null);
   const [renderMarkdownPreferred, setRenderMarkdownPreferred] = useLocalStorage(
     dialog ? RENDER_MARKDOWN_IN_DIALOG_STORAGE_KEY : RENDER_MARKDOWN_STORAGE_KEY,
@@ -2053,8 +2069,11 @@ function FilePreviewPanelContent({
   const downloadFile = useFileDownload(environmentId);
   // PDFs, large text, and binary or document files render their own Save button.
   const rendersOwnSave = isPdf || showsLargeText || rendersDocumentPreview;
-  const handleSave =
-    downloadFile && previewPath !== null && absolutePath !== null && !rendersOwnSave
+  const count = selectedFiles.length;
+  const savesSelection = downloadFile !== null && count > (previewPath === null ? 0 : 1);
+  const handleSave = savesSelection
+    ? () => downloadFile(cwd, selectedFiles)
+    : downloadFile && previewPath !== null && absolutePath !== null && !rendersOwnSave
       ? () => downloadFile(cwd, absolutePath)
       : null;
   const positionKey = useContext(PreviewPositionKey);
@@ -2317,9 +2336,19 @@ function FilePreviewPanelContent({
                       </MenuItem>
                     ) : null}
                     {handleSave ? (
-                      <MenuItem onClick={handleSave}>
+                      <MenuItem
+                        disabled={savesSelection && savingFiles === selectedFiles}
+                        onClick={() => {
+                          setSavingFiles(selectedFiles);
+                          void handleSave().finally(() =>
+                            setSavingFiles((files) => (files === selectedFiles ? null : files)),
+                          );
+                        }}
+                      >
                         <DownloadIcon aria-hidden />
-                        {gt`Save file`}
+                        {savesSelection
+                          ? gt`${plural({ count }, { one: part`Save ${{ count }} file`, other: part`Save ${{ count }} files` })}`
+                          : gt`Save file`}
                       </MenuItem>
                     ) : null}
                     {showsLargeText && absolutePath && relativePath ? (
@@ -2331,6 +2360,7 @@ function FilePreviewPanelContent({
                         name={relativePath}
                         copyContents={copyLargeText}
                         onCopyFailed={() => setFileActionsOpen(false)}
+                        hideSave={savesSelection}
                       />
                     ) : null}
                     {canOpenInBrowser ? (
@@ -2462,6 +2492,7 @@ function FilePreviewPanelContent({
                     refreshRevision={revision.refreshRevision}
                     // Only the shown document draws its actions in the panel's header.
                     actionsTarget={fileHeader ? (shown ? documentActionsSlot : null) : undefined}
+                    hideSave={savesSelection}
                   />
                 )}
               </KeptWorkspaceDocument>
@@ -2537,6 +2568,7 @@ function FilePreviewPanelContent({
               title={relativePath}
               workspaceMutationId={workspaceMutationId}
               refreshRevision={fileRefreshRevision}
+              hideSave={savesSelection}
             />
           ) : relativePath && absolutePath && showsLargeText ? (
             <WorkspaceLargeTextPreview
@@ -2576,6 +2608,7 @@ function FilePreviewPanelContent({
               workspaceMutationId={workspaceMutationId}
               refreshRevision={fileRefreshRevision}
               actionsTarget={fileHeader ? documentActionsSlot : undefined}
+              hideSave={savesSelection}
             />
           ) : relativePath && file.error && file.data === null ? (
             <FileSurfaceFailure
@@ -2699,6 +2732,7 @@ function FilePreviewPanelContent({
                   setRenderMarkdownPreferred(true);
                   openFileFromSurface(path);
                 }}
+                onSelectedFilesChange={setSelectedFiles}
                 answersPanelFind={!previewPath}
                 workspaceMutationId={workspaceMutationId}
                 {...(previewPath
@@ -2749,6 +2783,7 @@ function LargeFileActions(props: {
   copyContents: RefObject<(() => Promise<string>) | null>;
   /** The menu stays open after a copy to show "Copied"; a failure's toast would sit under it. */
   onCopyFailed: () => void;
+  hideSave: boolean;
 }) {
   const m = useMessages();
   const gt = useGT();
@@ -2795,29 +2830,31 @@ function LargeFileActions(props: {
         {isCopied ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
         {isCopied ? <T>Copied</T> : <T>Copy contents</T>}
       </MenuItem>
-      <MenuItem
-        disabled={saving}
-        onClick={() => {
-          setSaving(true);
-          void (async () => {
-            const url = await refreshAssetUrl();
-            if (!url) throw new Error(gt`Reconnect to the environment and try again.`);
-            const response = await fetch(url);
-            if (!response.ok) throw new Error(gt`The file could not be loaded. Try again.`);
-            const downloadUrl = URL.createObjectURL(await response.blob());
-            setTimeout(() => URL.revokeObjectURL(downloadUrl), 30_000);
-            const anchor = document.createElement("a");
-            anchor.href = downloadUrl;
-            anchor.download = props.name.split(/[\\/]/).at(-1) || props.name;
-            anchor.click();
-          })()
-            .catch(showError)
-            .finally(() => setSaving(false));
-        }}
-      >
-        <DownloadIcon aria-hidden />
-        {saving ? gt`Preparing file…` : gt`Save file`}
-      </MenuItem>
+      {props.hideSave ? null : (
+        <MenuItem
+          disabled={saving}
+          onClick={() => {
+            setSaving(true);
+            void (async () => {
+              const url = await refreshAssetUrl();
+              if (!url) throw new Error(gt`Reconnect to the environment and try again.`);
+              const response = await fetch(url);
+              if (!response.ok) throw new Error(gt`The file could not be loaded. Try again.`);
+              const downloadUrl = URL.createObjectURL(await response.blob());
+              setTimeout(() => URL.revokeObjectURL(downloadUrl), 30_000);
+              const anchor = document.createElement("a");
+              anchor.href = downloadUrl;
+              anchor.download = props.name.split(/[\\/]/).at(-1) || props.name;
+              anchor.click();
+            })()
+              .catch(showError)
+              .finally(() => setSaving(false));
+          }}
+        >
+          <DownloadIcon aria-hidden />
+          {saving ? gt`Preparing file…` : gt`Save file`}
+        </MenuItem>
+      )}
     </>
   );
 }

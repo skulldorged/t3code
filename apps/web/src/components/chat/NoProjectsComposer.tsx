@@ -164,6 +164,7 @@ export function NoProjectsComposer({
     <ComposerSurface.Shell>
       <ComposerSurface.Host>
         <ChatComposer
+          onPromptEdit={() => {}}
           composerRef={composerRef}
           composerDraftTarget={NO_PROJECTS_DRAFT_ID}
           environmentId={environmentId}

@@ -18,7 +18,11 @@ vi.mock(import("../../state/use-orchestration-command"), async (importOriginal) 
     }) as never,
 }));
 vi.mock(import("~/hooks/useThreadActionMenu"), () => ({
-  useThreadActionMenu: () => ({ openMenu, closeMenu: () => {}, readMenu: () => null }),
+  useThreadActionMenu: ({ threadRef }) => ({
+    openMenu: () => openMenu(threadRef?.threadId),
+    closeMenu: () => {},
+    readMenu: () => null,
+  }),
 }));
 
 import { render } from "../../../test/render";

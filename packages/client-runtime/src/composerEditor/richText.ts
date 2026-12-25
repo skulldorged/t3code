@@ -4,6 +4,8 @@ export type RichTextMark = "bold" | "italic" | "strike" | "code";
 
 /** Delimiters other than the default that wrote a span's marks, such as `_` for italic. */
 export type RichTextDelimiters = Partial<Record<RichTextMark, string>>;
+/** A line the composer draws as a divider. */
+export const RULE_LINE = /^([-*_])(?:[ \t]*\1){2,}[ \t]*\r?$/;
 
 interface RichTextSpan {
   text: string;

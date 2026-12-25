@@ -165,6 +165,26 @@ it("saves a newly enabled retention rule only once its age is committed", async 
   await expect.element(ruleSelect(screen)).toHaveTextContent("Custom");
 });
 
+it("saves an untouched first age when focus leaves the row, not when the window loses focus", async () => {
+  setup();
+  await using screen = await render(panel());
+  await userEvent.click(ruleSwitch(screen));
+  await expect.element(daysInput(screen)).toHaveFocus();
+
+  // The browser sends this while the field stays the document's active element.
+  await act(() =>
+    daysInput(screen)
+      .element()
+      .dispatchEvent(new FocusEvent("focusout", { bubbles: true })),
+  );
+  await expect.element(ruleSwitch(screen)).toBeChecked();
+  expect(state.update).not.toHaveBeenCalled();
+
+  await userEvent.click(screen.getByRole("heading", { name: rule }));
+  expect(saves()).toEqual([{ browserArtifactsAfterDays: 8 }]);
+  await expect.element(ruleSwitch(screen)).toBeChecked();
+});
+
 it("discards an unsaved edit to a saved retention age on Escape without closing Settings", async () => {
   // The redesign's retention field is a number input: its value reads as a number, and it
   // cannot hold a typed "+", and pasting is the browser's own (main's text field filtered it).

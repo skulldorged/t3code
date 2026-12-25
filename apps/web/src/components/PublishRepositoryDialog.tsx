@@ -313,6 +313,7 @@ export function PublishRepositoryDialog(props: PublishRepositoryDialogProps) {
     setOwnerOverride(null);
     setRepositoryName("");
     setRemoteName("origin");
+    setVisibility("private");
     setAdvancedOpen(false);
     setPublishError(null);
     setPublishResult(null);
