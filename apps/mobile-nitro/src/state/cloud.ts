@@ -30,11 +30,23 @@ import {
   setPushRegistrationSession,
   unregisterPushDevice,
 } from "../features/notifications/pushRegistration.ts";
-import { CLERK_PUBLISHABLE_KEY, CLERK_RELAY_JWT_TEMPLATE } from "../cloud/config.ts";
+import {
+  CLERK_PUBLISHABLE_KEY,
+  CLERK_RELAY_JWT_TEMPLATE,
+  SELF_HOSTED_AUTH,
+} from "../cloud/config.ts";
+import {
+  getSelfHostedAuth,
+  loadSelfHostedAuth,
+  readSelfHostedToken,
+  signOutSelfHosted,
+  subscribeSelfHostedAuth,
+} from "../cloud/selfHostedAuth.ts";
 import { connectionAtomRuntime, relayAtomRuntime } from "../connection/runtime.ts";
 import { onAppStateChange } from "../platform/deviceSignals.ts";
 import { markStartupPhase } from "../platform/startupTrace.ts";
 import { environmentCatalog } from "./environments.ts";
+import { dismissSheet, presentSheet } from "../ui/uikit.ts";
 import { appAtomRegistry } from "./registry.ts";
 import { forgetRelayAccount, rememberRelayAccount } from "./relaySessionRestore.ts";
 
@@ -130,6 +142,7 @@ function ensureRetryOnActive(): void {
 }
 
 const readRelayClerkToken = async () => {
+  if (SELF_HOSTED_AUTH) return readSelfHostedToken();
   markStartupPhase("Clerk relay token started");
   try {
     return (await nativeClerk().getToken(CLERK_RELAY_JWT_TEMPLATE)) ?? null;
@@ -138,8 +151,26 @@ const readRelayClerkToken = async () => {
   }
 };
 
+function selfHostedUser() {
+  const account = getSelfHostedAuth().account;
+  return account === null ? undefined : { id: account.id, primaryEmail: account.email };
+}
+
+let followingSelfHostedAuth = false;
+
+/** Fork: restores the relay's own sign-in, then follows it as the browser or fleet key changes it. */
+function restoreSelfHostedSession(): void {
+  loadSelfHostedAuth();
+  if (followingSelfHostedAuth) return;
+  followingSelfHostedAuth = true;
+  subscribeSelfHostedAuth(() => {
+    const signedIn = getSelfHostedAuth().account?.id ?? null;
+    if (signedIn !== (appAtomRegistry.get(cloudAccountAtom)?.userId ?? null)) activate();
+  });
+}
+
 function activate(): void {
-  const user = nativeClerk().getUser();
+  const user = SELF_HOSTED_AUTH ? selfHostedUser() : nativeClerk().getUser();
   if (user === undefined) {
     deactivate();
     return;
@@ -167,7 +198,8 @@ function deactivate(): void {
   appAtomRegistry.set(cloudAccountAtom, null);
 }
 
-function restoreClerkSession(): Promise<void> {
+async function restoreClerkSession(): Promise<void> {
+  if (SELF_HOSTED_AUTH) return restoreSelfHostedSession();
   markStartupPhase("Clerk restore started");
   return nativeClerk()
     .configure(CLERK_PUBLISHABLE_KEY)
@@ -201,6 +233,19 @@ export async function presentCloudAccount(
 ): Promise<void> {
   await startCloudAccount();
   const before = appAtomRegistry.get(cloudAccountAtom)?.userId ?? null;
+  if (SELF_HOSTED_AUTH) {
+    // Signing in finishes the sheet's job, so it closes.
+    const stopFollowing = appAtomRegistry.subscribe(cloudAccountAtom, (account) => {
+      if (before === null && account !== null) dismissSheet();
+    });
+    presentSheet(connectPage, "T3 Connect", () => {
+      stopFollowing();
+      onDismiss?.();
+      const after = appAtomRegistry.get(cloudAccountAtom)?.userId ?? null;
+      if (after !== null && after !== before) onAccountSignedIn?.(after);
+    });
+    return;
+  }
   nativeClerk().presentAccount(
     connectPage,
     activate,
@@ -228,7 +273,7 @@ export async function signOutOfConnect(): Promise<void> {
     const result = await runAtomCommand(appAtomRegistry, command, undefined);
     if (result._tag !== "Success") throw squashAtomCommandFailure(result);
   }
-  await nativeClerk().signOut();
+  await (SELF_HOSTED_AUTH ? signOutSelfHosted() : nativeClerk().signOut());
 }
 
 /** Adds a discovered relay environment to this device's catalog. */

@@ -595,6 +595,64 @@ jobs:
           path: release-publish/*
           if-no-files-found: error
 
+  # The Nitro UI trial app, which installs beside the preview app. The release
+  # goes out without it when it fails to build.
+  android_nitro:
+    needs: metadata
+    runs-on: ${{ github.repository == 'skulldorged/t3code' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && 'argo-t3-build' || 'ubuntu-24.04' }}
+    timeout-minutes: 45
+    env:
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_NOHASHDIR: "true"
+      CCACHE_COMPILERCHECK: content
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+    steps:
+      - uses: actions/checkout@v6
+      - uses: voidzero-dev/setup-vp@v1
+        with:
+          node-version-file: package.json
+          cache: ${{ runner.environment == 'github-hosted' }}
+          run-install: true
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Install native build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes ccache ninja-build
+      - name: Prepare native project
+        run: vp run --filter @t3tools/mobile-nitro prepare:native
+      - name: Build Nitro APK
+        shell: bash
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.T3CODE_NITRO_ANDROID_GOOGLE_SERVICES_JSON }}
+          VERSION: ${{ needs.metadata.outputs.version }}
+        run: |
+          set -euo pipefail
+          cd apps/mobile-nitro/android
+          if [[ -n "$GOOGLE_SERVICES_JSON" ]]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          fi
+          ./gradlew :app:assembleRelease \
+            -PnitroUIAbis=arm64-v8a \
+            -PnitroVersionCode="$GITHUB_RUN_NUMBER" \
+            -PnitroVersionName="$VERSION"
+          ccache --show-stats
+          mkdir -p "$GITHUB_WORKSPACE/release-publish"
+          cp app/build/outputs/apk/release/app-release.apk \
+            "$GITHUB_WORKSPACE/release-publish/T3-Code-$VERSION-nitro.apk"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-nitro
+          path: release-publish/*
+          if-no-files-found: error
+
   # Mars's MacBook (canis) keeps its Xcode caches between builds; there a
   # warm archive took about 2 minutes, against 8 to 11 on GitHub's runner.
   ios:
@@ -695,7 +753,12 @@ jobs:
           path: ${{ runner.temp }}/ios-build.log
 
   release:
-    needs: [metadata, validate, build_bundle, platform, android, ios]
+    needs: [metadata, validate, build_bundle, platform, android, android_nitro, ios]
+    # Every job but the Nitro trial has to succeed.
+    if: >-
+      ${{ !cancelled() && needs.metadata.result == 'success' && needs.validate.result == 'success' &&
+      needs.build_bundle.result == 'success' && needs.platform.result == 'success' &&
+      needs.android.result == 'success' && needs.ios.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -713,6 +776,11 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: android
+          path: release-assets
+      - uses: actions/download-artifact@v8
+        if: needs.android_nitro.result == 'success'
+        with:
+          name: android-nitro
           path: release-assets
       - uses: actions/download-artifact@v8
         with:

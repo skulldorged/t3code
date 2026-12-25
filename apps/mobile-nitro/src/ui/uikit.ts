@@ -2,6 +2,7 @@ import { type ImageViewerItem, T3UIKit } from "app-t3uikit";
 import * as Base64 from "effect/encoding/Base64";
 import { msg } from "gt-i18n";
 import { Platform } from "nitro-ui-core";
+import type { ViewController } from "nitro-ui-renderer";
 
 import { m } from "../i18n/messages.ts";
 import { copyText as copyPlatformText, t3Platform } from "../platform/native.ts";
@@ -11,6 +12,17 @@ let native: T3UIKit | undefined;
 export function dismissKeyboard(): void {
   native ??= new T3UIKit();
   native.dismiss();
+}
+
+/** See T3UIKit.presentSheet. */
+export function presentSheet(content: ViewController, title: string, onDismiss: () => void): void {
+  native ??= new T3UIKit();
+  native.presentSheet(content, title, "", () => {}, onDismiss);
+}
+
+export function dismissSheet(): void {
+  native ??= new T3UIKit();
+  native.dismissSheet();
 }
 
 /** See T3UIKit.bottomBarLine. */

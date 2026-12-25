@@ -20,6 +20,7 @@ import { msg } from "gt-i18n";
 import { type ReactNode, useRef, useState } from "react";
 import { renderRoot, Text, View, ViewController } from "nitro-ui-renderer";
 
+import { SELF_HOSTED_AUTH } from "../../cloud/config.ts";
 import { m as mNow, type MessageResolver, useMessages } from "../../i18n/messages.ts";
 import { copyText } from "../../platform/native.ts";
 import { formatRelativeTimeSentence, requestedAgo } from "@t3tools/client-runtime/relative-time";
@@ -39,6 +40,7 @@ import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useAppearanceTypography } from "../../ui/fonts.ts";
 import { useTheme } from "../../ui/theme.ts";
 import { requestConnectOnboarding } from "./connectOnboarding.ts";
+import { SelfHostedAccountPage } from "./SelfHostedAccountPage.tsx";
 import { chooseOption, confirmAlert, showAlert } from "../../ui/uikit.ts";
 
 const linkedAtFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
@@ -229,7 +231,7 @@ function HostRequestRows() {
 }
 
 /** apps/mobile's T3ConnectProfilePage: the account's registered servers, inside Clerk's profile. */
-function T3ConnectProfilePage() {
+function T3ConnectProfilePage(props: { readonly header?: ReactNode; readonly footer?: ReactNode }) {
   const theme = useTheme();
   const m = useMessages();
   const environmentsState = useManagedRelayEnvironments();
@@ -396,6 +398,7 @@ Trace ID: ${{ traceId }}`)
         },
       }}
     >
+      {props.header}
       {sheetOpen ? <HostRequestRows key="host-requests" /> : null}
       <View key="header">
         <Text
@@ -419,6 +422,7 @@ Trace ID: ${{ traceId }}`)
       >
         {m(msg("Connections on this device are managed in Settings."))}
       </Text>
+      {props.footer}
     </ScrollPage>
   );
 }
@@ -474,7 +478,15 @@ export function openAccount(): void {
     connectPage = new ViewController();
     renderRoot(
       <RegistryContext.Provider value={appAtomRegistry}>
-        <T3ConnectProfilePage />
+        {SELF_HOSTED_AUTH ? (
+          <SelfHostedAccountPage
+            renderProfile={(header, footer) => (
+              <T3ConnectProfilePage header={header} footer={footer} />
+            )}
+          />
+        ) : (
+          <T3ConnectProfilePage />
+        )}
       </RegistryContext.Provider>,
       connectPage,
     );

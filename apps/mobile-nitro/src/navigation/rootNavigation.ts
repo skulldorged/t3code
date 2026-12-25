@@ -13,6 +13,7 @@ import type { ComponentRef } from "react";
 import { Platform } from "nitro-ui-core";
 import type { NavigationContainer } from "nitro-ui-navigation";
 
+import { completeSelfHostedSignIn } from "../cloud/selfHostedAuth.ts";
 import { m } from "../i18n/messages.ts";
 
 import {
@@ -710,6 +711,7 @@ export function installAppLinks(): void {
   installed = true;
   const platform = t3Platform();
   platform.setOpenURLListener((url) => {
+    if (completeSelfHostedSignIn(url)) return;
     const link = parseAppLink(url);
     if (link !== null) openAppLink(link);
   });

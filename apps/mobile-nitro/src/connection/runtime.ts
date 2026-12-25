@@ -1,5 +1,5 @@
 import * as ClientState from "@t3tools/client-runtime/state/client-state";
-import { Connection } from "@t3tools/client-runtime/connection";
+import { Connection, setTailnetFleetKeyReceiver } from "@t3tools/client-runtime/connection";
 import { layerRemoteHttpClient } from "@t3tools/client-runtime/rpc";
 import { PullRequestDiffLoader } from "@t3tools/client-runtime/state/pull-requests";
 import { ShellSnapshotLoader } from "@t3tools/client-runtime/state/shell";
@@ -12,6 +12,7 @@ import * as Atom from "effect/reactivity/Atom";
 import { Platform } from "nitro-ui-core";
 
 import { RELAY_URL } from "../cloud/config.ts";
+import { adoptFleetKey, wantsFleetKey } from "../cloud/selfHostedAuth.ts";
 import * as Crypto from "../platform/crypto.ts";
 import { platformFetch } from "../platform/globals.ts";
 import { t3Platform } from "../platform/native.ts";
@@ -189,3 +190,6 @@ export const connectionAtomRuntime = Atom.runtime(layerConnection);
 
 /** The relay client alone, for account queries (T3 Connect's registered servers). */
 export const relayAtomRuntime = Atom.runtime(layerHostWithRelay.pipe(Layer.orDie));
+
+// Fork: the phone signs in to T3 Connect with the fleet key from one of the owner's machines.
+setTailnetFleetKeyReceiver({ wants: wantsFleetKey, adopt: adoptFleetKey });
