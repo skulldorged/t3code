@@ -584,7 +584,7 @@ function LimitTile({
             </Text>
           </span>
         </TooltipTrigger>
-        <TooltipPopup side="left" sideOffset={12}>
+        <TooltipPopup side="left" sideOffset={12} describesTrigger={false}>
           <div className="flex flex-col gap-0.5 text-muted-foreground">
             <span className="text-foreground">
               {showUsed
@@ -669,7 +669,8 @@ function StatusRow({
                   aria-label={ariaLabel}
                 />
               ) : (
-                <span tabIndex={0} aria-label={ariaLabel} />
+                // Without a role, NVDA browse mode ignores the label and reads the visible text.
+                <span role="img" tabIndex={0} aria-label={ariaLabel} />
               )
             }
           />
@@ -681,7 +682,7 @@ function StatusRow({
           {value}
         </span>
       </TooltipTrigger>
-      <TooltipPopup side="left" sideOffset={12}>
+      <TooltipPopup side="left" sideOffset={12} describesTrigger={!description}>
         <div className="flex flex-col gap-0.5 text-muted-foreground">
           {tooltip}
           {opensUsage ? <span>{gt`Open usage`}</span> : null}

@@ -411,7 +411,8 @@ function CleanupResults({
             }
             control={
               (entry.outcome === "removed" ||
-                (entry.outcome === "kept" && entry.bytes !== null)) && (
+                (entry.outcome === "kept" &&
+                  (entry.bytes !== null || entry.bytesFreed !== undefined))) && (
                 <span className="grid justify-items-end gap-1 text-meta text-muted-foreground">
                   {entry.kind !== "worktree" && entry.files !== null ? (
                     <span>
@@ -425,6 +426,9 @@ function CleanupResults({
                     </span>
                   ) : null}
                   {entry.bytes !== null ? <span>{formatBytes(entry.bytes)}</span> : null}
+                  {entry.bytesFreed !== undefined ? (
+                    <span>{gt`${{ size: formatBytes(entry.bytesFreed) }} freed`}</span>
+                  ) : null}
                 </span>
               )
             }
@@ -866,10 +870,10 @@ export function WorktreeCleanupSection({ title }: { title?: string }) {
                   managedPaths={lockablePath("worktreeKeepWhen")}
                   description={
                     settings.worktreeKeepWhen === "any-local-files"
-                      ? gt`Includes ignored files, except node_modules.`
+                      ? gt`Includes ignored files, except node_modules. Kept worktrees lose only node_modules.`
                       : settings.worktreeKeepWhen === "tracked-changes"
-                        ? gt`Deletes untracked and ignored files, including .env.`
-                        : gt`Keeps edits and untracked files. Deletes ignored files, including .env.`
+                        ? gt`Deletes untracked and ignored files, including .env. Kept worktrees lose only installed packages and build caches.`
+                        : gt`Keeps edits and untracked files. Deletes ignored files, including .env. Kept worktrees lose only installed packages and build caches.`
                   }
                   serverScoped={!isProjectScope}
                   control={

@@ -667,6 +667,9 @@ const bgWake = (inboxID: string, text: string, child = CHILD) => [
   execStart(),
   delivered(inboxID),
 ];
+const stoppedReport = subagentReport("msg_report", "Subagent cancelled", { state: "cancelled" });
+// The turn this report starts is stopped at once.
+const stoppedWake = [stoppedReport, execStart(), ...interruptSeq(), execInt()];
 const reconnected = (
   active: Record<string, unknown>,
   ended?: "succeeded",
@@ -1700,6 +1703,56 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
     }),
   );
 
+  it.effect.each([
+    {
+      when: "with the next message",
+      afterStop: [execInt(CHILD), stoppedReport],
+      next: [
+        delivered("msg_report"),
+        ...callAgain(),
+        execStart(CHILD),
+        execOk(),
+        ...bgWake("msg_report_2", "AGAIN_OK"),
+      ],
+      again: ["completed"],
+    },
+    {
+      when: "after a call that joined the stopped run",
+      afterStop: [],
+      next: [...callAgain(), execOk(), execInt(CHILD), ...stoppedWake, execStart()],
+      again: ["interrupted"],
+    },
+  ])("tells a stopped subagent's old report from its next run when it comes $when", (row) =>
+    Effect.gen(function* () {
+      const offered = yield* Deferred.make<string | null>();
+      const { harness, thread } = yield* openResumed([
+        ...launchedAndRunning,
+        ...interruptSeq(CHILD),
+        // Interrupting the agent also drops the wake this report asked for.
+        ...row.afterStop,
+        ...interruptSeq(),
+        execInt(),
+        ...promptSeq(),
+        execStart(),
+        ...row.next,
+      ]).pipe(
+        offerLayer((request) => Deferred.succeed(offered, request.detail).pipe(Effect.asVoid)),
+      );
+      const turn = yield* thread.startTurn("hi");
+      yield* harness.awaitEventOf("subagent.updated", (e) => e.subagent.childThreadId !== null);
+      yield* turn.interrupt({ requestRuntimeRestart: true });
+      assert.equal((yield* turn.awaitTerminal()).status, "interrupted");
+      yield* thread.turn("go ahead");
+      const detail = yield* Deferred.await(offered);
+      if (row.again.includes("completed")) assert.include(detail, "AGAIN_OK");
+      else assert.isNull(detail);
+      assert.deepEqual(
+        harness.subagents().map((each) => each.status),
+        ["interrupted", ...row.again],
+      );
+    }),
+  );
+
   it.effect("reports unanswered Stop as timeout and ignores its late end on the next turn", () =>
     Effect.gen(function* () {
       const gate = makeProviderReplayGate(["late-end"]);
@@ -2557,6 +2610,52 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
         assert.deepInclude(usage, { usageStatus: "partial", inputTokens: 100, outputTokens: 10 });
         assert.notProperty(usage, "models");
       }),
+  );
+
+  it.effect(
+    "reports a background subagent lost with the OpenCode server after its parent's turn",
+    () =>
+      Effect.gen(function* () {
+        const { harness, thread } = yield* openResumed([
+          ...launchedAndRunning,
+          execOk(),
+          { type: "runtime_exit", status: "success" },
+          out("event.subscribe"),
+          ...activeSeq(),
+          ...promptSeq(),
+          execOk(),
+        ]);
+        assert.equal((yield* thread.turn("hi")).terminal.status, "completed");
+        yield* harness.awaitEventOf("subagent.updated", (e) => e.subagent.status === "interrupted");
+        assert.equal((yield* thread.turn("hi")).terminal.status, "completed");
+        assert.deepEqual(
+          harness
+            .eventsOf("background_work.lost")
+            .flatMap((e) => e.tasks.map((task) => [e.threadId, task.taskId])),
+          [[threadId, "call-background"]],
+        );
+      }),
+  );
+
+  it.effect("reports no lost subagent when only the event stream dropped", () =>
+    Effect.gen(function* () {
+      const { harness, thread } = yield* openResumed(
+        [
+          ...launchedAndRunning,
+          execOk(),
+          { type: "runtime_exit", status: "success" },
+          out("event.subscribe"),
+          ...activeSeq(),
+          ...promptSeq(),
+          execOk(),
+        ],
+        { processExit: Effect.never },
+      );
+      assert.equal((yield* thread.turn("hi")).terminal.status, "completed");
+      yield* harness.awaitEventOf("subagent.updated", (e) => e.subagent.status === "interrupted");
+      assert.equal((yield* thread.turn("hi")).terminal.status, "completed");
+      assert.deepEqual(harness.eventsOf("background_work.lost"), []);
+    }),
   );
 
   it.effect.each([200, 503] as const)(

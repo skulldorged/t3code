@@ -337,7 +337,10 @@ function GitActionProgressButtonContent({
         <div className="min-h-0 overflow-hidden">
           <SharedTooltipTrigger
             render={
-              <p dir="ltr" className="truncate pt-0.5 text-left text-caption text-muted-foreground" />
+              <p
+                dir="ltr"
+                className="truncate pt-0.5 text-left text-caption text-muted-foreground"
+              />
             }
             label={<bdi dir="ltr">{progress.output}</bdi>}
             side="bottom"
@@ -373,7 +376,10 @@ function GitActionSuccessButtonContent({ success }: { success: InlineGitActionSu
         <div className="min-h-0 overflow-hidden">
           <SharedTooltipTrigger
             render={
-              <p dir="auto" className="truncate pt-0.5 text-left text-caption text-muted-foreground" />
+              <p
+                dir="auto"
+                className="truncate pt-0.5 text-left text-caption text-muted-foreground"
+              />
             }
             label={success.description}
             side="bottom"
@@ -386,6 +392,13 @@ function GitActionSuccessButtonContent({ success }: { success: InlineGitActionSu
     </div>
   );
 }
+
+// A failed commit's message and file selection outlive the control, which unmounts when you open
+// a thread in another folder.
+const failedCommits = new Map<
+  string,
+  { readonly message: string; readonly excludedFiles: ReadonlySet<string> }
+>();
 
 // Local state belongs to one checkout; a new key drops it when the target changes.
 export const GitActionsControl = memo(function GitActionsControl(props: GitActionsControlProps) {
@@ -455,8 +468,13 @@ function CheckoutGitActionsControl({
   const openPrLink = useOpenPrLink(activeThreadRef ?? undefined);
   const canCreateFeatureBranch = canWriteSourceControl && (branchFollower?.canFollow() ?? true);
   const [isCommitDialogOpen, setIsCommitDialogOpen] = useState(false);
-  const [failedCommitMessage, setFailedCommitMessage] = useState("");
-  const [excludedFiles, setExcludedFiles] = useState<ReadonlySet<string>>(new Set());
+  const failedCommitKey = JSON.stringify([activeEnvironmentId, gitCwd]);
+  const [failedCommitMessage, setFailedCommitMessage] = useState(
+    () => failedCommits.get(failedCommitKey)?.message ?? "",
+  );
+  const [excludedFiles, setExcludedFiles] = useState<ReadonlySet<string>>(
+    () => failedCommits.get(failedCommitKey)?.excludedFiles ?? new Set(),
+  );
   const [featureCommitSelection, setFeatureCommitSelection] = useState<{
     readonly createdBranch: string | null;
   } | null>(null);
@@ -771,6 +789,7 @@ function CheckoutGitActionsControl({
 
     const actionResult = result.value;
     if (actionResult.commit.status === "created") {
+      failedCommits.delete(failedCommitKey);
       setExcludedFiles((current) => (current === excludedFiles ? new Set() : current));
     }
     const branchUpdate = resolveThreadBranchUpdate(actionResult);
@@ -977,7 +996,9 @@ function CheckoutGitActionsControl({
     if (!hasCurrentCommitFiles) return;
     setIsCommitDialogOpen(false);
     setFailedCommitMessage("");
+    failedCommits.delete(failedCommitKey);
     const commitMessage = submission.commitMessage ?? "";
+    const submittedExcludedFiles = excludedFiles;
     void runGitActionWithToast({
       action: "commit",
       ...(submission.commitMessage ? { commitMessage: submission.commitMessage } : {}),
@@ -988,6 +1009,10 @@ function CheckoutGitActionsControl({
     }).then((committed) => {
       // Keep a typed message for the retry unless the user already started a new one.
       if (committed || !commitMessage) return;
+      failedCommits.set(failedCommitKey, {
+        message: commitMessage,
+        excludedFiles: submittedExcludedFiles,
+      });
       setFailedCommitMessage((current) => current || commitMessage);
     });
   };
@@ -1534,9 +1559,7 @@ function CheckoutGitActionsControl({
               </span>
               {changesBaseLabel ? (
                 <SharedTooltipTrigger
-                  render={
-                    <span dir="ltr" className="min-w-0 truncate text-muted-foreground" />
-                  }
+                  render={<span dir="ltr" className="min-w-0 truncate text-muted-foreground" />}
                   label={<bdi dir="ltr">{changesBaseLabel}</bdi>}
                   className="max-w-96 break-words"
                 >
@@ -1579,7 +1602,10 @@ function CheckoutGitActionsControl({
           open={isCommitDialogOpen}
           onOpenChange={(open) => {
             setIsCommitDialogOpen(open);
-            if (!open) setExcludedFiles(new Set());
+            if (!open) {
+              failedCommits.delete(failedCommitKey);
+              setExcludedFiles(new Set());
+            }
           }}
           gitStatus={hasCurrentCommitFiles ? commitFilesStatus : null}
           isDefaultRef={commitDialogIsDefaultRef}

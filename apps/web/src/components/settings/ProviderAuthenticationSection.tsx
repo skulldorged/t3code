@@ -6,6 +6,10 @@ import {
   squashAtomCommandFailure,
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
+import {
+  plaintextStorageQuestion,
+  providerSignOutNote,
+} from "@t3tools/client-runtime/provider-sign-in";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type {
@@ -22,6 +26,7 @@ import { writeTextToClipboard } from "../../hooks/useCopyToClipboard";
 import { isWebUrl } from "@t3tools/shared/url";
 import { ensureLocalApi } from "../../localApi";
 import { useEnvironmentQuery } from "../../state/query";
+import { textDirection } from "../../textDirection";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
@@ -145,7 +150,9 @@ export function ProviderAuthenticationSection({
             ? gt`Complete sign-in in the terminal.`
             : interaction?.type === "credentials" && !url
               ? gt`Enter your credentials to continue.`
-              : gt`Finish signing in in your browser.`))
+              : interaction?.type === "plaintextStorage"
+                ? gt`Choose how to save your sign-in below.`
+                : gt`Finish signing in in your browser.`))
     : signedIn
       ? gt`Signed in.`
       : isDiscovering
@@ -272,6 +279,10 @@ export function ProviderAuthenticationSection({
     }).catch(() => setError(gt`Could not copy the sign-in code.`));
   }
 
+  const storageQuestion = m(
+    plaintextStorageQuestion(provider.displayName ?? provider.driver, environmentLabel),
+  );
+
   function updateDraft(name: string, value: string) {
     setDraft({ id: draftId, values: { ...values, [name]: value } });
   }
@@ -298,10 +309,10 @@ export function ProviderAuthenticationSection({
   }
 
   function confirmSignOut() {
+    const question = gt`Sign out of ${{ provider: providerLabel }} on ${{ environment: environmentLabel }}? This stops running threads that share this sign-in. Thread history is kept.`;
+    const note = providerSignOutNote(provider, environmentLabel);
     void ensureLocalApi()
-      .dialogs.confirm(
-        gt`Sign out of ${{ provider: providerLabel }} on ${{ environment: environmentLabel }}? This stops running threads that share this sign-in. Thread history is kept.`,
-      )
+      .dialogs.confirm(note === null ? question : `${question} ${m(note)}`)
       .then((confirmed) => {
         if (confirmed) void run(() => logout(target));
       });
@@ -570,6 +581,21 @@ export function ProviderAuthenticationSection({
               </Button>
             </div>
           </form>
+        </div>
+      ) : active && interaction?.type === "plaintextStorage" ? (
+        <div className="space-y-3 rounded-card surface-card p-4">
+          <p
+            role="status"
+            dir={textDirection(storageQuestion)}
+            className="text-meta text-muted-foreground"
+          >
+            {storageQuestion}
+          </p>
+          <ProviderAuthPlaintextChoice
+            size="sm"
+            disabled={disabled}
+            onChoose={(allow) => void send({ type: "plaintextStorage", allow })}
+          />
         </div>
       ) : active && interaction?.type === "deviceCode" ? (
         <div className="space-y-4 rounded-card surface-card p-4">
@@ -888,6 +914,28 @@ export function ProviderAuthenticationSection({
         </Dialog>
       ) : null}
     </>
+  );
+}
+
+/** Whether the provider may save the sign-in in a file without encryption. */
+export function ProviderAuthPlaintextChoice({
+  size,
+  disabled,
+  onChoose,
+}: {
+  readonly size: "xs" | "sm";
+  readonly disabled: boolean;
+  readonly onChoose: (allow: boolean) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button size={size} variant="secondary" disabled={disabled} onClick={() => onChoose(true)}>
+        <T>Save without encryption</T>
+      </Button>
+      <Button size={size} variant="ghost" disabled={disabled} onClick={() => onChoose(false)}>
+        <T>Don't save</T>
+      </Button>
+    </div>
   );
 }
 

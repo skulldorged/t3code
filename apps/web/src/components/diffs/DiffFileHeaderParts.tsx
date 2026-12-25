@@ -2,6 +2,7 @@ import type { FileDiffMetadata } from "@pierre/diffs";
 import { FileDiffIcon, FileMinusIcon, FilePlusIcon } from "lucide-react";
 
 import { DiffStatLabel, hasNonZeroStat } from "../chat/DiffStatLabel";
+import { isElementOfAnyWindow } from "~/lib/ownerWindow";
 
 /**
  * Pieces the diff viewers slot into Pierre's file header, shared by the thread diff panel and
@@ -58,7 +59,7 @@ export function DiffFileHeaderStat({
  */
 export function diffHeaderTitlePath(composedPath: ReadonlyArray<EventTarget>): string | undefined {
   for (const node of composedPath) {
-    if (!(node instanceof HTMLElement)) continue;
+    if (!isElementOfAnyWindow(node)) continue;
     const basenamePath = node.getAttribute("data-diff-file-title");
     if (basenamePath) return basenamePath;
     if (node.hasAttribute("data-title")) return node.textContent ?? undefined;

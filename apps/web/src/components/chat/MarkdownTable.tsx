@@ -98,7 +98,7 @@ export function MarkdownTable({ children, ...props }: ComponentProps<"table">) {
       >
         <ScrollArea
           chainVerticalScroll
-          scrollFade={hasHorizontalOverflow}
+          scrollFade={hasHorizontalOverflow && "horizontal"}
           className="w-full max-w-full"
         >
           <table {...props}>{children}</table>
