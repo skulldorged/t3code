@@ -67,7 +67,7 @@ export function PreviewRecentUrlCard({ entry, onOpen, onRemove }: Props) {
         type="button"
         aria-label={gt`Remove ${{ url: label }} from history`}
         onClick={onRemove}
-        className="absolute right-2 rounded-kbd p-1 text-muted-foreground opacity-0 hover:surface-ghost-hover hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring group-hover:opacity-100"
+        className="absolute right-2 rounded-kbd p-1 text-muted-foreground opacity-0 pointer-coarse:opacity-100 hover:surface-ghost-hover hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring group-hover:opacity-100"
       >
         <X className="size-3.5" />
       </button>
