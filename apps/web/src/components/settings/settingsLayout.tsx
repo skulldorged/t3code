@@ -1,4 +1,4 @@
-import { SettingsGroup } from "./SettingsGroup";
+import { SETTINGS_ROW_DIVIDERS, SettingsGroup } from "./SettingsGroup";
 import { textDirection } from "../../textDirection";
 import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
 import { isManagedSettingPath } from "@t3tools/contracts/managedPolicy";
@@ -392,7 +392,7 @@ export function SettingsUnavailableGroup({
   if (!unavailable) return children;
 
   return (
-    <div className="rounded-[inherit] *:not-first:border-t *:not-first:border-divider [&>[data-slot=settings-row]]:rounded-none [&>[data-slot=settings-row]:first-child]:rounded-t-card [&>[data-slot=settings-row]:last-child]:rounded-b-card [&_h3]:opacity-64 [&_p]:opacity-64">
+    <div className={cn(SETTINGS_ROW_DIVIDERS, "rounded-[inherit] [&_h3]:opacity-64 [&_p]:opacity-64")}>
       {children}
     </div>
   );

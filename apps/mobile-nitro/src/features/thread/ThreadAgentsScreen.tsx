@@ -368,6 +368,7 @@ function AgentRowBody(props: {
             {presentation.statusLabel}
           </MetaText>
           <MetaElapsed
+            environmentId={environmentId}
             timing={{
               status: row.status,
               startedAt: row.startedAt === null ? null : DateTime.formatIso(row.startedAt),

@@ -250,8 +250,14 @@ function isoOrNull(value: DateTime.Utc | null | undefined): string | null {
   return value ? DateTime.formatIso(value) : null;
 }
 
-function SubagentElapsed({ agent }: { agent: Parameters<typeof AgentElapsed>[0]["agent"] }) {
-  return <AgentElapsed agent={agent} />;
+function SubagentElapsed({
+  environmentId,
+  agent,
+}: {
+  environmentId: Parameters<typeof AgentElapsed>[0]["environmentId"];
+  agent: Parameters<typeof AgentElapsed>[0]["agent"];
+}) {
+  return <AgentElapsed environmentId={environmentId} agent={agent} />;
 }
 
 function SubagentAvatar({
@@ -647,7 +653,14 @@ function SubagentTimelineLink(props: {
       {...props}
       threadId={threadId}
       remote={remote}
-      elapsed={agent ? <AgentElapsed agent={projectedSubagentsToRuntime([agent])[0]!} /> : null}
+      elapsed={
+        agent ? (
+          <AgentElapsed
+            environmentId={props.parentRef.environmentId}
+            agent={projectedSubagentsToRuntime([agent])[0]!}
+          />
+        ) : null
+      }
       model={agent?.executedModel ?? agent?.model ?? null}
       modelSelection={agent?.modelSelection}
       status={liveStatus}
@@ -708,7 +721,7 @@ function SubagentTimelineLink(props: {
           </span>
           {timing.startedAt ? (
             <span className="min-w-8 shrink-0 text-end text-xs font-normal text-muted-foreground/70 tabular-nums">
-              <AgentElapsed agent={timing} compact />
+              <AgentElapsed environmentId={props.parentRef.environmentId} agent={timing} compact />
             </span>
           ) : null}
         </TooltipTrigger>
@@ -794,7 +807,7 @@ function SubagentTimelineLink(props: {
           !props.event && "max-sm:hidden",
         )}
       >
-        {props.event ? props.event.timestamp : <SubagentElapsed agent={timing} />}
+        {props.event ? props.event.timestamp : <SubagentElapsed environmentId={props.parentRef.environmentId} agent={timing} />}
       </span>
       {props.event ? null : <SubagentStatusGlyph status={liveStatus} />}
     </>

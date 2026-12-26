@@ -903,43 +903,43 @@ export function IssueDetailPanel({
           }
         >
           <div className="group">
-            {editingBody ? (
-              <PullRequestMarkdownEditor
-                value={detail.body}
-                cwd={cwd}
-                environmentId={environmentId}
-                threadRef={threadRef}
-                label={gt`Description`}
-                completionScope={null}
-                saving={saving}
-                allowEmpty
-                onSave={(next) => void save({ body: next })}
-                onCancel={cancelDescriptionEdit}
-              />
-            ) : (
-              <div className="flex items-start gap-1">
-                <PullRequestMarkdownContext value={markdownContext}>
-                <PullRequestCommentBody
-                  key={detail.url}
-                  variant="description"
-                  className="min-w-0 flex-1"
-                  text={
-                    detail.body.trim().length > 0 ? detail.body : gt`_No description provided._`
-                  }
+            <PullRequestMarkdownContext value={markdownContext}>
+              {editingBody ? (
+                <PullRequestMarkdownEditor
+                  value={detail.body}
                   cwd={cwd}
                   environmentId={environmentId}
                   threadRef={threadRef}
+                  label={gt`Description`}
+                  completionScope={null}
+                  saving={saving}
+                  allowEmpty
+                  onSave={(next) => void save({ body: next })}
+                  onCancel={cancelDescriptionEdit}
                 />
-                </PullRequestMarkdownContext>
-                {canEdit ? (
-                  <PullRequestEditButton
-                    ref={editDescriptionButtonRef}
-                    aria-label={gt`Edit description`}
-                    onClick={() => setEditingBody(true)}
+              ) : (
+                <div className="flex items-start gap-1">
+                  <PullRequestCommentBody
+                    key={detail.url}
+                    variant="description"
+                    className="min-w-0 flex-1"
+                    text={
+                      detail.body.trim().length > 0 ? detail.body : gt`_No description provided._`
+                    }
+                    cwd={cwd}
+                    environmentId={environmentId}
+                    threadRef={threadRef}
                   />
-                ) : null}
-              </div>
-            )}
+                  {canEdit ? (
+                    <PullRequestEditButton
+                      ref={editDescriptionButtonRef}
+                      aria-label={gt`Edit description`}
+                      onClick={() => setEditingBody(true)}
+                    />
+                  ) : null}
+                </div>
+              )}
+            </PullRequestMarkdownContext>
           </div>
           {detail.reactions !== undefined && detail.reactions.length > 0 ? (
             <div className="mt-2 flex">

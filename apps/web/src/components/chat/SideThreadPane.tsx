@@ -491,7 +491,7 @@ export default function SideThreadPane(props: {
                     {threadRelationshipStatusLabel(subagentStatus, m)}
                   </span>
                   {showSubagentElapsed && subagentTiming !== null ? (
-                    <AgentElapsed agent={subagentTiming} compact />
+                    <AgentElapsed environmentId={parentRef.environmentId} agent={subagentTiming} compact />
                   ) : null}
                 </span>
               ) : null}
