@@ -7,6 +7,7 @@ import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 
 import { useEnvironmentIdentificationMode } from "../../hooks/useSettings";
 import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
+import { useWrappedUnopened } from "../../state/wrappedNotice";
 import { cn } from "../../lib/utils";
 import { observeResize } from "../../lib/observeResize";
 import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
@@ -194,6 +195,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     select: (location) => isSidebarUtilityPage(location.pathname),
   });
   const hasMcpFailures = useAtomValue(hasMcpFailuresAtom);
+  const isWrappedUnopened = useWrappedUnopened();
   const [hiddenEntries] = useHiddenNavigationEntries();
   const pageAvailable: Record<WorkspaceTabPageKind, boolean> = {
     "pull-requests": usePullRequestsSupported() && !hiddenEntries.includes("pullRequests"),
@@ -282,7 +284,17 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
               />
             ) : null}
             <SidebarUtilityItem
-              icon={<GiftIcon className="size-4" />}
+              icon={
+                <>
+                  <GiftIcon className="size-4" />
+                  {isWrappedUnopened ? (
+                    <span
+                      aria-hidden
+                      className="absolute right-1 top-1 size-2 rounded-full bg-primary ring-2 ring-sidebar"
+                    />
+                  ) : null}
+                </>
+              }
               label={gt`Wrapped 2026`}
               onClick={handleWrappedClick}
             />

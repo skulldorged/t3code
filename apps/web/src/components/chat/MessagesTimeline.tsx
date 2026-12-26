@@ -36,6 +36,7 @@ import {
   type RuntimeRequestId,
 } from "@t3tools/contracts/baseSchemas";
 import type {
+  OrchestrationV2Run,
   OrchestrationV2TurnItem,
   OrchestrationV2Subagent,
 } from "@t3tools/contracts/orchestrationV2";
@@ -121,6 +122,7 @@ import {
   liveRunlessTurnFoldRunId,
   wakeUpsRailKey,
   wakeUpsRailRows,
+  timelineEntryRunId,
 } from "./MessagesTimeline.logic";
 import { type ThreadFindMatch } from "./threadFind";
 import { useThreadFindNavigation } from "./useThreadFindNavigation";
@@ -201,7 +203,7 @@ import type { ProviderApprovalDecision } from "@t3tools/contracts/providerPolicy
 import type { ChildThreadApproval } from "@t3tools/client-runtime/state/thread-requests";
 import { describeWake, wakeText } from "@t3tools/client-runtime/work-log/wake";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import type { HandoffEndpoints, HandoffTimelineRun } from "@t3tools/client-runtime/handoff";
+import type { HandoffEndpoints } from "@t3tools/client-runtime/handoff";
 import { WorktreeSetupRows } from "./WorktreeSetupCard";
 import { SideChatContextLine } from "./SideChatContextLine";
 import { formatUpcomingTimestamp } from "../../timestampFormat";
@@ -420,7 +422,7 @@ interface MessagesTimelineProps {
   skills?: ReadonlyArray<ProviderMentionSkill>;
   /** The provider's slash commands. With `skills`, they decide which prompts are commands. */
   slashCommands?: ReadonlyArray<{ readonly name: string }>;
-  runs: ReadonlyArray<HandoffTimelineRun>;
+  runs: ReadonlyArray<OrchestrationV2Run>;
   delegatedTasks?: ReadonlyArray<OrchestrationV2Subagent>;
   anchorMessageId: MessageId | null;
   onAnchorReady: (messageId: MessageId, anchorKey: string) => void;
@@ -678,12 +680,17 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const normalizedFindQuery = findQuery.trim();
   const findActive = findExpanded;
 
-  const preserveDisclosurePosition = (anchorKey: string, pauseLiveFollow = false) => {
-    const list = listRef.current;
-    if (!list || (!pauseLiveFollow && isWorking && list.getState().isFollowingEnd)) return;
-    list.cancelScroll();
-    list.anchorVisibleContent({ key: anchorKey });
-  };
+  const preserveDisclosurePosition = useStableCallback(
+    (anchorKey: string, pauseLiveFollow = false) => {
+      const list = listRef.current;
+      if (!list || (!pauseLiveFollow && isWorking && list.getState().isFollowingEnd)) return;
+      list.cancelScroll();
+      list.anchorVisibleContent({ key: anchorKey });
+    },
+  );
+  const onToggleWorkEntry = useStableCallback((anchorKey: string) => {
+    preserveDisclosurePosition(anchorKey, true);
+  });
 
   const onToggleWorkingHistory = (key: string) => {
     // Either way the bar holds still: the history grows and shrinks below it.
@@ -783,12 +790,22 @@ const ConversationTimeline = memo(function ConversationTimeline({
       ? EMPTY_CHILD_APPROVAL_THREAD_IDS
       : new Set(childThreadApprovals.map((entry) => entry.thread.threadId));
   const slashCommandCatalog = useTimelineSlashCommandCatalog(slashCommands, skills);
+  // The finished run the loaded history starts inside. A folded run's anchor is its start.
+  const firstWork = timelineEntries.find((entry) => timelineEntryRunId(entry) !== null);
+  const cutOffRunId =
+    historyControls?.hasMoreHistory &&
+    firstWork !== undefined &&
+    !(firstWork.kind === "work" && firstWork.entry.projectedItem?.item.deferredWork)
+      ? timelineEntryRunId(firstWork)
+      : null;
+  const cutOffRun = runsProp.find((run) => run.id === cutOffRunId && run.completedAt !== null);
   const rawRows = useIncrementalTimelineRows(`${listIdentityKey}\0${workspaceRoot ?? ""}`, {
     timelineEntries,
     pendingApprovalRequestIds,
     childApprovalThreadIds,
     latestRun,
     usageLimitRunId,
+    cutOffRun,
     runningRunId,
     expandedRunIds: visibleExpandedRunIds,
     subagentRequests,
@@ -1730,8 +1747,15 @@ const ConversationTimeline = memo(function ConversationTimeline({
     if (settledSameThread) handleScrollStable();
   }, [citationPositioning, handleScrollStable, listIdentityKey]);
 
-  const measureTimelineGutter = (viewportElement: HTMLElement) => {
-    const lane = viewportElement.querySelector<HTMLElement>("[data-timeline-root]");
+  const laneProbeRef = useRef<HTMLDivElement | null>(null);
+  const measureTimelineGutter = (
+    viewportElement: HTMLElement,
+    observedLane?: HTMLElement | null,
+  ) => {
+    const lane =
+      observedLane ??
+      laneProbeRef.current ??
+      viewportElement.querySelector<HTMLElement>("[data-timeline-root]");
     // ChatCanvas can shift the lane off center, so measure the gutter the minimap sits in.
     const sideGutter = lane
       ? lane.getBoundingClientRect().left - viewportElement.getBoundingClientRect().left
@@ -1822,6 +1846,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   // streamed content; measuring per content frame would force a layout on every chunk.
   const measuredLaneWidthRef = useRef<string | null>(null);
   const observeLaneWidth = (lane: HTMLDivElement | null) => {
+    laneProbeRef.current = lane;
     const frame = lane?.parentElement;
     if (!lane || !frame) return;
     return observeResize([frame, lane], () => {
@@ -1837,7 +1862,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
       if (widths === measuredLaneWidthRef.current) return;
       measuredLaneWidthRef.current = widths;
       const viewportElement = lane.closest<HTMLElement>("[data-assistant-citation-viewport]");
-      if (viewportElement) measureTimelineGutter(viewportElement);
+      if (viewportElement) measureTimelineGutter(viewportElement, lane);
     });
   };
   const attachTimelineViewportElement = (viewportElement: HTMLDivElement | null) => {
@@ -1933,7 +1958,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     onToggleTurnFold,
     onToggleAttemptFold,
     onToggleWorkGroup,
-    onToggleWorkEntry: (anchorKey) => preserveDisclosurePosition(anchorKey, true),
+    onToggleWorkEntry,
     onCancelWorktreeSetup: onCancelWorktreeSetup ?? null,
     retryableWorkspacePreparationRunIds,
     onRetryWorkspacePreparation: onRetryWorkspacePreparation ?? null,
@@ -2311,7 +2336,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
           onEndedCapture={(event) => onAudioPlaybackChange(item.id, event)}
         >
           <div
-            ref={observeLaneWidth}
             // An HTML preview can run wider than this lane, which stays the chat column's width.
             className={cn("chat-content-lane", item.kind !== "html-render" && "overflow-x-clip")}
             data-sidebar-slide-track="center"
@@ -2328,7 +2352,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const listExtraData = {
     identity: listIdentityKey,
     drawnSizeEpoch,
-    rowCount: rows.length,
     sharedState,
     foldRevealBaseIds,
     wakeUpsRail,
@@ -2341,6 +2364,13 @@ const ConversationTimeline = memo(function ConversationTimeline({
       onGrow={onFooterGrow}
       status={footerStatus}
     >
+      {/* Zero-height probe inside the scroll container observes width changes without firing on streamed line wraps. */}
+      <div
+        className="messages-timeline-row-frame pointer-events-none h-0 overflow-hidden"
+        aria-hidden="true"
+      >
+        <div ref={observeLaneWidth} className="chat-content-lane h-0" />
+      </div>
       <TimelineFooterGaps seamsKey={footerGapSeamsKey} onLoadGap={onLoadGap} />
       {footer}
       {unmatchedPendingApprovals.length > 0 || unmatchedChildApprovals.length > 0 ? (

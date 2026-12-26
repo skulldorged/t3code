@@ -98,7 +98,7 @@ function ComposerImageFallback() {
 
 // A tile's remove button shows on hover or focus; touch screens always show it.
 const COMPOSER_TILE_REMOVE_CLASS_NAME =
-  "absolute right-1 top-1 flex opacity-0 transition-opacity pointer-coarse:opacity-100 group-hover/attachment:opacity-100 group-focus-within/attachment:opacity-100";
+  "pointer-events-none absolute right-1 top-1 flex opacity-0 transition-opacity pointer-coarse:opacity-100 group-hover/attachment:opacity-100 group-focus-within/attachment:opacity-100";
 
 /** Upload progress as a centered percentage over a dimmed tile. */
 function ComposerTileUploadProgress({
@@ -405,6 +405,7 @@ export function ComposerAttachmentMediaRow({
                 <Button
                   variant="media-close"
                   size={source?.kind === "snap-shot" ? "icon-xs" : "icon-micro"}
+                  className="pointer-events-auto pointer-coarse:after:hidden"
                   onClick={() => onRemoveImage(image.id)}
                   aria-label={gt`Remove ${{ name: image.name }}`}
                 >
@@ -502,6 +503,7 @@ export function ComposerAttachmentMediaRow({
               <Button
                 variant="media-close"
                 size="icon-micro"
+                className="pointer-events-auto pointer-coarse:after:hidden"
                 onClick={() => onRemoveFile(file.id)}
                 aria-label={gt`Remove ${{ name: file.name }}`}
               >
@@ -826,7 +828,7 @@ export function ComposerQueuedAttachmentRow({
             <Button
               variant="media-close"
               size="icon-xs"
-              className="absolute right-1 top-1"
+              className="absolute right-1 top-1 pointer-coarse:after:hidden"
               onClick={() => onRemove(attachment.id)}
               aria-label={gt`Remove ${{ name: attachment.name }}`}
             >

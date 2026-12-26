@@ -27,6 +27,9 @@ interface MediaVideoPlayerProps {
   readonly stateClassName?: string | undefined;
   readonly style?: CSSProperties | undefined;
   readonly copyMarkdown?: string | undefined;
+  readonly onNaturalDimensions?:
+    | ((dimensions: { readonly width: number; readonly height: number }) => void)
+    | undefined;
   readonly onRetry?: (() => Promise<unknown>) | undefined;
   readonly actionsSource?: MediaActionSource | undefined;
   /** "custom" swaps the browser's controls for the redesign's transport bar. */
@@ -52,6 +55,7 @@ export function MediaVideoPlayer({
   stateClassName,
   style,
   copyMarkdown,
+  onNaturalDimensions,
   onRetry,
   actionsSource,
   transport = "native",
@@ -208,6 +212,9 @@ export function MediaVideoPlayer({
           onLoadedMetadata={(event) => {
             const video = event.currentTarget;
             prepareVideoFirstFrame(video);
+            if (video.videoWidth > 0 && video.videoHeight > 0) {
+              onNaturalDimensions?.({ width: video.videoWidth, height: video.videoHeight });
+            }
             if (sourceRevision !== null) setPlaybackSource({ src, revision: sourceRevision });
             onMetadata?.({
               width: video.videoWidth,

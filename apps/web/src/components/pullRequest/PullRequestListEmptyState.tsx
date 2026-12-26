@@ -93,7 +93,7 @@ export function PullRequestListEmptyState({
   filtered,
   filterSummary,
   searching,
-  searchErrors,
+  listErrors,
   hasProjects,
   signIn,
   canLoadMore,
@@ -110,7 +110,7 @@ export function PullRequestListEmptyState({
   /** The active filters as one sentence, said where the list would be. */
   filterSummary: string | null;
   searching: boolean;
-  searchErrors: ReadonlyArray<{ readonly message: string }>;
+  listErrors: ReadonlyArray<{ readonly message: string }>;
   hasProjects: boolean;
   /**
    * Every host the projects live on is signed out or missing its CLI, so the empty list is not
@@ -208,14 +208,25 @@ export function PullRequestListEmptyState({
     );
   }
 
+  const listError = listErrors[0];
+  const otherErrorCount = listErrors.length - 1;
+  const errorDetail =
+    listError === undefined || otherErrorCount === 0
+      ? listError?.message
+      : gt`${{ error: listError.message }} ${plural(
+          { count: otherErrorCount },
+          {
+            one: part`${{ count: otherErrorCount }} more project could not be searched.`,
+            other: part`${{ count: otherErrorCount }} more projects could not be searched.`,
+          },
+        )}`;
+
   if (query.length > 0) {
-    const searchError = searchErrors[0];
-    const otherErrorCount = searchErrors.length - 1;
     return (
       <PullRequestListNotice
         icon={SearchIcon}
         title={
-          searchError ? (
+          listError ? (
             <T>
               Could not finish searching for “<Var>{shownQuery}</Var>”
             </T>
@@ -226,7 +237,7 @@ export function PullRequestListEmptyState({
           )
         }
         description={
-          searchError === undefined ? (
+          listError === undefined ? (
             canLoadMore ? (
               <T>
                 Nothing loaded so far matches it. Load more pull requests to search older ones, or
@@ -238,16 +249,8 @@ export function PullRequestListEmptyState({
                 branch.
               </T>
             )
-          ) : otherErrorCount === 0 ? (
-            searchError.message
           ) : (
-            gt`${{ error: searchError.message }} ${plural(
-              { count: otherErrorCount },
-              {
-                one: part`${{ count: otherErrorCount }} more project could not be searched.`,
-                other: part`${{ count: otherErrorCount }} more projects could not be searched.`,
-              },
-            )}`
+            errorDetail
           )
         }
       >
@@ -286,8 +289,10 @@ export function PullRequestListEmptyState({
 
   return (
     <PullRequestPageEmpty
-      title={<T>No open pull requests</T>}
-      description={<T>Open pull requests from every project in this workspace appear here.</T>}
+      title={listError ? <T>Could not load pull requests</T> : <T>No open pull requests</T>}
+      description={
+        errorDetail ?? <T>Open pull requests from every project in this workspace appear here.</T>
+      }
       actions={
         <>
           {canLoadMore ? (

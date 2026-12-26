@@ -23,6 +23,7 @@ import {
   IDLE_COMPACTING_LABELS,
   IDLE_COMPACTION_TITLES,
 } from "@t3tools/client-runtime/user-message";
+import type { CutOffRun } from "@t3tools/client-runtime/state/thread-history-merge";
 import type { HandoffTimelineRun } from "@t3tools/client-runtime/handoff";
 import { renderCodexDirectivesForCopy } from "~/markdown/markdownText";
 import {
@@ -547,7 +548,9 @@ export function resolveTimelineMinimapCurrentIndex(input: {
 }
 
 export function resolveTimelineMinimapHasPersistentGutter(sideGutter: number): boolean {
-  return sideGutter >= TIMELINE_MINIMAP_PERSISTENT_GUTTER;
+  // ChatCanvas subtracts half of a scrollbar width measured in whole pixels, so under
+  // browser zoom a 48px gutter can measure up to half a pixel off.
+  return Math.round(sideGutter) >= TIMELINE_MINIMAP_PERSISTENT_GUTTER;
 }
 
 const TIMELINE_MINIMAP_HIT_STRIP_LEFT = 32;
@@ -1629,6 +1632,7 @@ function deriveMainTurnFolds(input: {
   timelineEntries: ReadonlyArray<TimelineEntry>;
   timeline: TimelineTurns;
   latestRun: TimelineLatestRun | null;
+  cutOffRun?: CutOffRun | undefined;
   unfoldedRunIds: ReadonlySet<RunId>;
   runlessWorkActive: boolean;
   liveSubagentEntryIds: ReadonlySet<string>;
@@ -1750,11 +1754,14 @@ function deriveMainTurnFolds(input: {
     const stoppedAt = stoppedAtByRunId.get(runId) ?? null;
     const lastWorkEnd = timelineEntryEnd(lastTurnEntry);
     const lastEntryEnd = maxIsoTimestamp(lastWorkEnd, stoppedAt) ?? lastWorkEnd;
+    // A run the loaded history starts inside is timed from its own start, not its first loaded entry.
+    const cutOffStart = input.cutOffRun?.id === runId && input.cutOffRun.startedAt;
+    const turnStartedAt = cutOffStart ? DateTime.formatIso(cutOffStart) : turn.startedAt;
     const elapsedMs =
       input.latestRun?.runId === runId && input.latestRun.startedAt && input.latestRun.completedAt
         ? computeElapsedMs(input.latestRun.startedAt, input.latestRun.completedAt)
         : computeElapsedMs(
-            turn.startedAt,
+            turnStartedAt,
             maxIsoTimestamp(turn.reply?.message.updatedAt ?? null, lastEntryEnd) ?? lastEntryEnd,
           );
     const { resolve } = input;
@@ -2684,6 +2691,7 @@ type TimelineTurnModelInput = Pick<
   MessagesTimelineRowsInput,
   | "timelineEntries"
   | "latestRun"
+  | "cutOffRun"
   | "usageLimitRunId"
   | "isWorking"
   | "runlessWorkActive"
@@ -2736,6 +2744,7 @@ function deriveTimelineTurnModel(
             timelineEntries,
             timeline,
             latestRun: input.latestRun ?? null,
+            cutOffRun: input.cutOffRun,
             unfoldedRunIds: activeVisualResponseRunIds,
             runlessWorkActive,
             liveSubagentEntryIds,
@@ -2776,6 +2785,7 @@ export function deriveMessagesTimelineRows(
     childApprovalThreadIds?: ReadonlySet<ThreadId>;
     latestRun?: TimelineLatestRun | null;
     usageLimitRunId?: RunId | null;
+    cutOffRun?: CutOffRun | undefined;
     runningRunId?: RunId | null;
     expandedRunIds?: ReadonlySet<RunId>;
     subagentRequests?: ReadonlyMap<ThreadId, "approval" | "user_input"> | undefined;

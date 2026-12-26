@@ -1605,7 +1605,7 @@ export function PullRequestsPage() {
           onClearFilters={clearListFilters}
           onShowAll={() => updateListScope({ state: "all" })}
           searching={typedQuery.length > 0 && (!querySettled || showingCarried)}
-          searchErrors={answered?.errors ?? []}
+          listErrors={answered?.errors ?? []}
           canLoadMore={answered?.truncated === true && (canContinue || pageSize < MAX_PAGE_SIZE)}
           loadingMore={loadingMore}
           onClearQuery={() => updateListScope({ q: undefined })}

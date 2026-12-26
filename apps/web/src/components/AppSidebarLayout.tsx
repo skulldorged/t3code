@@ -595,7 +595,6 @@ export function AppSidebarLayout({
 }) {
   const gt = useGT();
   const m = useMessages();
-  const sidebarArea = workspaceAreaProps("sidebar", 0, gt`Threads`);
   const [sidebarRouteReveal] = useState<SidebarRouteReveal>(() => ({
     observedKey: null,
     pendingKey: null,
@@ -685,6 +684,9 @@ export function AppSidebarLayout({
     ...windowControlsInsetStyle,
     ...windowCornerStyle,
   } as CSSProperties;
+  const threadsLabel = gt`Threads`;
+  const sidebarArea = workspaceAreaProps("sidebar", 0, threadsLabel);
+  const threadSidebar = <ThreadSidebar routeReveal={sidebarRouteReveal} />;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps native traffic-light visibility in step with the committed shell layout and restores it on unmount
   useEffect(() => {
@@ -726,7 +728,7 @@ export function AppSidebarLayout({
                 data-app-sidebar=""
                 {...sidebarArea}
                 role="navigation"
-                aria-label={isOnDesignSystem ? gt`Design system` : gt`Threads`}
+                aria-label={isOnDesignSystem ? gt`Design system` : threadsLabel}
                 // Light, black chrome paints the sidebar with the dark tokens (index.css).
                 data-chrome-scope=""
                 resizable={{
@@ -761,7 +763,7 @@ export function AppSidebarLayout({
                     </Suspense>
                   </>
                 ) : (
-                  <ThreadSidebar routeReveal={sidebarRouteReveal} />
+                  threadSidebar
                 )}
                 <SidebarRail onDoubleClick={resetSidebarWidth} />
                 {overviewStaged && overviewShown ? (
