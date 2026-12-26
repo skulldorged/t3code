@@ -2139,6 +2139,8 @@ export default function DiffPanel({
                     <DiffFileTree
                       ariaLabel={gt`${{ section: reviewSectionTitle }} files`}
                       entries={fileTreeEntries}
+                      // Per thread, not per scope, so changing scope keeps folders collapsed.
+                      expansionKey={panelThreadRef ? scopedThreadKey(panelThreadRef) : undefined}
                       selectedPath={selectedFilePath}
                       revealRequestId={selectedFileRevealRequestId}
                       onSelectFile={revealDiffFile}
