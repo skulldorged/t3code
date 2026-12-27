@@ -1,4 +1,4 @@
-import { createSubagentWakeMatcher } from "@t3tools/client-runtime/state/subagentRuntime";
+import { createSubagentWakeMatcher, isMonitorWake } from "@t3tools/client-runtime/state/subagentRuntime";
 import { RunId } from "@t3tools/contracts/baseSchemas";
 import { timelineEntryIsPersistentResourceCard, type TimelineEntry } from "../../session-logic";
 
@@ -35,6 +35,8 @@ export interface TimelineTurns {
 export interface DeriveTurnsOptions {
   readonly turnWorkFold: boolean;
   readonly separateWakeRunIds?: ReadonlySet<RunId>;
+  /** Labs: a monitor's wake joins the turn it follows, and answers fold once a newer update replaces them. */
+  readonly foldBackgroundUpdates?: boolean;
 }
 
 export function timelineEntryIsSteer(entry: TimelineEntry): boolean {
@@ -184,7 +186,10 @@ export function deriveTurns(
       wake?.runId != null &&
       wake.runId !== previousKey &&
       !options.separateWakeRunIds?.has(wake.runId) &&
-      wakes.matches(wake.projectedItem?.item, previousKey)
+      (wakes.matches(wake.projectedItem?.item, previousKey) ||
+        (options.foldBackgroundUpdates &&
+          turnsById.has(previousKey) &&
+          isMonitorWake(wake.projectedItem?.item)))
     ) {
       wakeTargetByRunId.set(wake.runId, previousKey);
       // The launching turn already shows the result for every matched task.
@@ -201,7 +206,10 @@ export function deriveTurns(
       pendingBoundary = next ? { createdAt: entry.createdAt, anchorEntryId: next.id } : null;
       runlessKey = entryRunId === null ? runlessTurnFoldRunId(entry.id) : null;
       responseKey = entryRunId ?? runlessKey;
-      previousKey = responseKey;
+      previousKey =
+        (options.foldBackgroundUpdates && responseKey !== null
+          ? wakeTargetByRunId.get(responseKey)
+          : undefined) ?? responseKey;
       latestBoundaryIndex = index;
       if (!midTurnNotification[index]) lastReplyId = null;
       continue;
