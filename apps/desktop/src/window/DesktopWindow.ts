@@ -1249,7 +1249,8 @@ export const make = Effect.gen(function* () {
               return;
             }
             // The page moves itself: webContents history also counts pages visited inside HTML files.
-            if (direction === "left") window.webContents.send(MENU_ACTION_CHANNEL, "navigation.back");
+            if (direction === "left")
+              window.webContents.send(MENU_ACTION_CHANNEL, "navigation.back");
             else if (direction === "right")
               window.webContents.send(MENU_ACTION_CHANNEL, "navigation.forward");
           }),
