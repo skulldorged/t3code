@@ -5,6 +5,7 @@ import type { parseDelimitedPreview } from "@t3tools/shared/delimitedPreview";
 import { MOBILE_TABLE_LAYOUT } from "@t3tools/shared/mobileSurfaceStyle";
 import { AppText as Text } from "../../components/ui/AppText";
 import { SurfaceFrame } from "../../components/ui/SurfaceFrame";
+import { useUnadjustedBottomInset } from "../../components/ui/useBarInset";
 import { NativeScrollView } from "../../native/NativeScrollViewMarker";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
 import { FilePreviewNotice } from "./FilePreviewFeedback";
@@ -34,8 +35,13 @@ export function DelimitedFilePreview(props: {
     paddingHorizontal: MOBILE_TABLE_LAYOUT.cellPaddingHorizontal,
     paddingVertical: MOBILE_TABLE_LAYOUT.cellPaddingVertical,
   };
+  const bottomInset = useUnadjustedBottomInset();
   return (
-    <NativeScrollView className="flex-1" contentInsetAdjustmentBehavior="automatic">
+    <NativeScrollView
+      className="flex-1"
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={bottomInset > 0 ? { paddingBottom: bottomInset } : undefined}
+    >
       {props.table.truncated ? (
         <FilePreviewNotice>
           {gt`Table limited to the first 100 rows and 30 columns. Source shows the rest.`}

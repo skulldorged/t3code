@@ -7074,6 +7074,8 @@ body {
     --diff-deletion-gutter: initial;
     --diff-addition-foreground: var(--diff-addition);
     --diff-deletion-foreground: var(--diff-deletion);
+    /* Teal, not purple: red-green color blindness turns purple into the blue of added lines. */
+    --diff-selection: light-dark(var(--color-teal-600), var(--color-teal-400));
     --diffs-addition-color-override: var(--diff-addition);
     --diffs-deletion-color-override: var(--diff-deletion);
     --trees-status-added-override: var(--diff-addition);
@@ -7111,6 +7113,8 @@ body {
 /* A headerless file preview stays on the code surface, as the editable file view does. */
 .diff-render-surface.file-preview-virtualizer {
   --code-background: inherit;
+  /* No added lines here, so a linked line keeps the default blue, as in the editable file view. */
+  --diff-selection: initial;
 }
 
 /* Pierre's file renderer owns its own surface tokens. Keep the root of a file

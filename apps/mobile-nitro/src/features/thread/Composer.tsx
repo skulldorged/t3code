@@ -279,7 +279,7 @@ function ComposerSendPillSlot(props: {
   readonly large?: boolean;
   readonly enabled?: boolean;
   readonly busy?: boolean;
-  /** A native menu over the slot, opened by a long press. */
+  /** A native menu over the slot, opened by a long press. It takes the taps: give it `onPress`. */
   readonly menu?: React.ReactNode;
 }) {
   const theme = useTheme();
@@ -289,20 +289,14 @@ function ComposerSendPillSlot(props: {
   const slotWidth = props.large ? 40 : 34;
   const stopSquareSize = props.large ? 13 : 11;
   const iconSize = props.kind === "mic" ? (props.large ? 19 : 16) : props.large ? 19 : 15;
-  return (
-    <Pressable
-      onPress={() => {
-        if (enabled) props.onPress();
-      }}
-      // The menu over the button brings its own title.
-      accessibilityTitle={props.menu ? undefined : props.title}
-      layout={{
-        width: slotWidth,
-        height: pillHeight,
-        justifyContent: "center",
-        alignItems: "center",
-      }}
-    >
+  const layout = {
+    width: slotWidth,
+    height: pillHeight,
+    justifyContent: "center",
+    alignItems: "center",
+  } as const;
+  const content = (
+    <>
       {props.busy ? (
         <ActivityIndicator layout={{ width: iconSize, height: iconSize }} />
       ) : props.kind === "stop" ? (
@@ -322,7 +316,27 @@ function ComposerSendPillSlot(props: {
           opacity={enabled ? 1 : 0.58}
         />
       ) : null}
-      {props.menu}
+    </>
+  );
+  // The menu's native button covers this one and takes its taps. Android shows a parent's
+  // recognizer every touch its children take, so a Pressable here would press a second time.
+  if (props.menu) {
+    return (
+      <View layout={layout}>
+        {content}
+        {props.menu}
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      onPress={() => {
+        if (enabled) props.onPress();
+      }}
+      accessibilityTitle={props.title}
+      layout={layout}
+    >
+      {content}
     </Pressable>
   );
 }

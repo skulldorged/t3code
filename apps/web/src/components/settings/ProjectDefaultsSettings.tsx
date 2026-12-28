@@ -32,7 +32,7 @@ import { Switch } from "../ui/switch";
 import { resolveDefaultModelSettingsPresentation } from "./ProjectDefaultsSettings.logic";
 import type { ProjectSettingsCategory } from "./ProjectSettingsPanel";
 import { ProjectSourceControlAccountRow } from "./SourceControlAccountSettings";
-import { useSearchableSetting } from "./settingsSearch";
+import { useSearchableSetting, useSettingsSubsection } from "./settingsSearch";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { SettingsModelPicker } from "./SettingsModelPicker";
 import { useScopedModelDisabledReason } from "./useScopedModelAvailability";
@@ -50,6 +50,7 @@ function isWorktreeSubmodules(value: string | null): value is WorktreeSubmodules
 }
 
 export function ProjectDefaultsSettings({ category }: { category: ProjectSettingsCategory }) {
+  const subsection = useSettingsSubsection();
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
   const m = useMessages();
@@ -699,15 +700,17 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
     />
   );
 
+  const sectionHeading = subsection(
+    category === "source-control" ? "source-control-defaults" : "project-defaults",
+  );
+
   return (
     <SettingsSection
-      id={category === "source-control" ? "source-control-defaults" : "project-defaults"}
+      {...sectionHeading}
       title={
-        category === "source-control"
-          ? gt`Repositories`
-          : category === "project"
-            ? gt({ context: "settings section, project defaults" })`Defaults`
-            : gt`New threads`
+        category === "project"
+          ? gt({ context: "settings section, project defaults" })`Defaults`
+          : sectionHeading.title
       }
     >
       {category === "project" ? (
