@@ -31,6 +31,7 @@ import {
   MANAGED_ENDPOINT_ZONE_OWNER_STAGE,
   RELAY_WORKER_OBSERVABILITY,
 } from "./deploymentConfig.ts";
+import * as EnvironmentConnector from "./environments/EnvironmentConnector.ts";
 import * as HostRequests from "./environments/HostRequests.ts";
 import * as ManagedEndpointProvider from "./environments/ManagedEndpointProvider.ts";
 import * as ManagedEndpointReleaseQueue from "./environments/ManagedEndpointReleaseQueue.ts";
@@ -220,6 +221,13 @@ export const layer = Api.make(
         },
       },
     );
+    const connectProofRateLimit = yield* Cloudflare.RateLimit("CONNECT_PROOF_RATE_LIMIT", {
+      namespaceId: 1006,
+      simple: {
+        limit: EnvironmentConnector.CONNECT_PROOF_RATE_LIMIT.limit,
+        period: EnvironmentConnector.CONNECT_PROOF_RATE_LIMIT.periodSeconds,
+      },
+    });
 
     const alchemyRuntimeContext: Alchemy.BaseRuntimeContext = yield* Cloudflare.Worker;
 
@@ -403,6 +411,10 @@ export const layer = Api.make(
         "relay.host_requests.rate_limiter_failed_open",
       ),
     });
+    const layerConnectProofRateLimiter = Layer.succeed(
+      EnvironmentConnector.ConnectProofRateLimiter,
+      { allow: allowWith(connectProofRateLimit, "relay.connect.rate_limiter_failed_open") },
+    );
     const layerAgentActivityPublishRateLimiter = Layer.succeed(
       AgentActivityPublisher.AgentActivityPublishRateLimiter,
       {
@@ -458,6 +470,7 @@ export const layer = Api.make(
           Layer.mergeAll(
             layerHostRequestRateLimiter,
             layerAgentActivityPublishRateLimiter,
+            layerConnectProofRateLimiter,
             layerHookRateLimiter,
             layerMobileTelemetry,
           ),
