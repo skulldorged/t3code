@@ -233,6 +233,7 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
             model={selection.model}
             instanceEntries={entries}
             modelOptionsByInstance={modelOptions}
+            settingLabel={gt`Default model`}
             {...(mixedModel
               ? {
                   triggerLabel: automaticModel
@@ -295,7 +296,7 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
                   model={worthKnowingSelection.model}
                   instanceEntries={worthKnowingEntries}
                   modelOptionsByInstance={worthKnowingModelOptions}
-                  triggerAriaLabel="Worth knowing model"
+                  settingLabel="Worth knowing model"
                   {...(mixedWorthKnowingModel ? { triggerLabel: "Mixed" } : {})}
                   getModelDisabledReason={modelDisabledReason}
                   onInstanceModelChange={(instanceId, model) =>
@@ -442,7 +443,7 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
             }
             instanceEntries={entries}
             modelOptionsByInstance={fallbackModelOptions}
-            triggerAriaLabel={gt`Fallback model`}
+            settingLabel={gt`Fallback model`}
             {...(mixedFallback
               ? { triggerLabel: gt({ context: "values differ across targets" })`Mixed` }
               : settings.fallbackModelSelection === null

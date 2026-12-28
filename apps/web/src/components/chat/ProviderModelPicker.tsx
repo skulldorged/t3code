@@ -122,7 +122,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   triggerClassName?: string;
   triggerVariant?: "toolbar" | "settings";
   triggerLabel?: string;
-  triggerAriaLabel?: string;
+  /** The setting this model is for; screen readers hear it before the model. */
+  settingLabel?: string;
   /** Extra controls under the model list, such as the model's traits in settings. */
   popupFooter?: ReactNode;
   onOpenChange?: (open: boolean) => void;
@@ -303,9 +304,10 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   const allModelNames = selectedEntries
     ? selectedEntries.map((selection) => selection.fullLabel).join(", ") || gt`Choose models`
     : undefined;
+  const chosenLabel = props.triggerLabel ?? allModelNames ?? triggerLabel;
   const triggerTooltipContent = (
     <span className="flex flex-col gap-1">
-      <span>{props.triggerLabel ?? allModelNames ?? triggerLabel}</span>
+      <span>{chosenLabel}</span>
       {props.triggerDetail ? <span>{props.triggerDetail}</span> : null}
       {shortcutLabel ? <Kbd>{shortcutLabel}</Kbd> : null}
     </span>
@@ -391,7 +393,9 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
           <ComposerControl
             ref={triggerRef}
             aria-label={[
-              props.triggerAriaLabel ?? props.triggerLabel ?? allModelNames ?? triggerLabel,
+              props.settingLabel
+                ? gt`${{ label: props.settingLabel }}: ${{ value: chosenLabel }}`
+                : chosenLabel,
               props.triggerDetail,
             ]
               .filter(Boolean)

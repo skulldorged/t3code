@@ -11,14 +11,7 @@ import type { ContextMenuItem } from "@t3tools/contracts/ipc";
 import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
 import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 import { formatSubagentDisplayTitle } from "@t3tools/client-runtime/state/subagent-display";
-import {
-  closestCenter,
-  DndContext,
-  type DragEndEvent,
-  PointerSensor,
-  useSensor,
-  useSensors,
-} from "@dnd-kit/core";
+import { closestCenter, DndContext, type DragEndEvent, useSensor, useSensors } from "@dnd-kit/core";
 import { restrictToFirstScrollableAncestor, restrictToHorizontalAxis } from "@dnd-kit/modifiers";
 import {
   horizontalListSortingStrategy,
@@ -68,6 +61,7 @@ import { PreviewPanelShell, type PreviewPanelMode } from "./preview/PreviewPanel
 import { previewBridge } from "./preview/previewBridge";
 import { dispatchPreviewAction } from "./preview/previewActionBus";
 import { preventThumbButtonFocus, takeThumbButtonNavigation } from "./preview/thumbButtons";
+import { SidebarPointerSensor } from "./Sidebar.pointer";
 import { observeResize } from "~/lib/observeResize";
 import { useOwnerWindow } from "~/lib/ownerWindow";
 import { textDirection } from "~/textDirection";
@@ -517,6 +511,17 @@ function tabSortingStrategy(selectionStart: number, selectionLength: number): So
     return null;
   };
 }
+
+// `touchNone` keeps the same start distance for a finger as for a mouse.
+const TAB_SENSOR_OPTIONS = {
+  distance: 6,
+  touchNone: true,
+  ignoreLoneMove: true,
+  commitReleasePosition: true,
+  onAttach: () => {},
+  onFinish: () => {},
+};
+
 function SortableTabList(props: {
   surfaces: readonly RightPanelSurface[];
   selectedIds: readonly string[];
@@ -524,7 +529,7 @@ function SortableTabList(props: {
   onMove: RightPanelTabsProps["onMoveSurfaces"];
   children: ReactNode;
 }) {
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+  const sensors = useSensors(useSensor(SidebarPointerSensor, TAB_SENSOR_OPTIONS));
   const mounted = useRef(false);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the document-level pointer sensor can finish after this list unmounts
   useLayoutEffect(() => {

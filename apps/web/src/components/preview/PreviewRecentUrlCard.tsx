@@ -8,12 +8,13 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 
 interface Props {
   entry: BrowserHistoryEntry;
+  disabled: boolean;
   onOpen: () => void;
   onRemove: () => void;
 }
 
 /** A plain history row: page title, then its address; the visit time is in the tooltip. */
-export function PreviewRecentUrlCard({ entry, onOpen, onRemove }: Props) {
+export function PreviewRecentUrlCard({ entry, disabled, onOpen, onRemove }: Props) {
   const gt = useGT();
   const parsed = new URL(entry.url);
   const path = parsed.pathname === "/" ? "" : parsed.pathname;
@@ -29,7 +30,8 @@ export function PreviewRecentUrlCard({ entry, onOpen, onRemove }: Props) {
             <button
               type="button"
               onClick={onOpen}
-              className="flex h-8 w-full min-w-0 items-center gap-2.5 rounded-control px-2.5 pr-9 text-left hover:surface-ghost-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              disabled={disabled}
+              className="flex h-8 w-full min-w-0 items-center gap-2.5 rounded-control px-2.5 pr-9 text-left hover:surface-ghost-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-64"
             />
           }
         >

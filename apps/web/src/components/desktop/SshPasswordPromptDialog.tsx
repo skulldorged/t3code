@@ -241,7 +241,10 @@ function ActiveSshPasswordPrompt({
               </p>
             ) : null}
             {responseError && !isExpired ? (
-              <p className="text-body text-destructive">{responseError}</p>
+              // The key gives the error its own element, so it is announced as a new alert.
+              <p key="error" role="alert" className="text-body text-destructive">
+                {responseError}
+              </p>
             ) : null}
           </form>
         </DialogPanel>

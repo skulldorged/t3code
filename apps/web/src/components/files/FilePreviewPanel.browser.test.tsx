@@ -309,6 +309,19 @@ function deepActiveElement() {
   return active;
 }
 
+async function selectSourceLines(root: ShadowRoot, from: number, keys: string) {
+  await userEvent.click(root.querySelector<HTMLElement>(`[data-line="${from}"]`)!);
+  await vi.waitFor(() => {
+    expect(deepActiveElement()?.matches("[data-content]")).toBe(true);
+    expect(root.querySelector("[data-caret]")).not.toBeNull();
+  });
+  // Anchor the selection at the start of the file regardless of the click column.
+  await userEvent.keyboard(
+    isMacPlatform(navigator.platform) ? "{Meta>}{ArrowUp}{/Meta}" : "{Control>}{Home}{/Control}",
+  );
+  await userEvent.keyboard(`{Shift>}${keys}{/Shift}`);
+}
+
 describe("source file focus", () => {
   it("hands panel focus to the file's editor, which owns mod+f", async () => {
     using _settings = setup();
@@ -494,7 +507,11 @@ describe("source file focus", () => {
 
     await vi.waitFor(() => expect(editor()?.getAttribute("contenteditable")).toBe("true"));
     await userEvent.click(editor()!);
-    await userEvent.keyboard("{Control>}{Home}{/Control}x");
+    await userEvent.keyboard(
+      isMacPlatform(navigator.platform)
+        ? "{Meta>}{ArrowUp}{/Meta}x"
+        : "{Control>}{Home}{/Control}x",
+    );
     await vi.waitFor(() => expect(editor()?.textContent).toContain("xconst server"));
     expect(state.optimistic?.contents).toContain("xconst server");
     await userEvent.keyboard(

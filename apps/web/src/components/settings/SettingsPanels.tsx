@@ -2503,6 +2503,7 @@ export function ThreadsSettingsPanel() {
                 model={textGenModel}
                 instanceEntries={textGenerationModelInstanceEntries}
                 modelOptionsByInstance={textGenerationModelOptionsByInstance}
+                settingLabel={gt`Text generation model`}
                 {...(mixedTextGenerationModel ? { triggerLabel: gt`Mixed` } : {})}
                 getModelDisabledReason={textGenerationModelDisabledReason}
                 {...(environmentId

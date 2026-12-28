@@ -5,6 +5,7 @@ import {
   highlighterLanguageOf,
 } from "./MarkdownCodeBlock.logic";
 import { reportMarkdownActionFailure } from "./markdownActionFailure";
+import { INLINE_CODE_POSITION_PATTERN } from "@t3tools/shared/markdownLinks";
 import { useGT } from "gt-react";
 import { CheckIcon, CopyIcon, PlayIcon, WrapTextIcon } from "lucide-react";
 import { toHtml } from "hast-util-to-html";
@@ -107,9 +108,10 @@ function MarkdownCodeBlockTitleContent({
 }) {
   const gt = useGT();
   if (fenceTitle) {
+    const filePath = fenceTitle.replace(INLINE_CODE_POSITION_PATTERN, "");
     return (
       <>
-        <PierreEntryIcon pathValue={fenceTitle} kind="file" theme={theme} className="size-3.5" />
+        <PierreEntryIcon pathValue={filePath} kind="file" theme={theme} className="size-3.5" />
         <span dir="ltr" className="truncate">
           {fenceTitle}
         </span>

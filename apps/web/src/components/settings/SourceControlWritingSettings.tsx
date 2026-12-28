@@ -368,7 +368,7 @@ export function SourceControlWritingSettingsSection() {
                       model={reviewGuideSelection.model}
                       instanceEntries={instanceEntries}
                       modelOptionsByInstance={reviewGuideModelOptionsByInstance}
-                      triggerAriaLabel={gt`Review guide model`}
+                      settingLabel={gt`Review guide model`}
                       traits={
                         usesReviewGuideModel && !mixedReviewGuideModel && reviewGuideInstanceEntry
                           ? {
@@ -580,7 +580,7 @@ export function SourceControlWritingSettingsSection() {
                           }
                         : null
                     }
-                    triggerAriaLabel={gt`Source control writer model`}
+                    settingLabel={gt`Source control writer model`}
                     {...(mixedWriterModel ? { triggerLabel: gt`Mixed` } : {})}
                     {...(environmentId
                       ? {

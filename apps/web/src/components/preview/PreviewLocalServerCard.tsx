@@ -8,11 +8,12 @@ import type { PreviewableServer } from "./useDiscoveredLocalServers";
 
 interface Props {
   server: PreviewableServer;
+  disabled: boolean;
   onOpen: () => void;
 }
 
 /** One live local server: a live dot, its address, the owning process, and Open. */
-export function PreviewLocalServerCard({ server, onOpen }: Props) {
+export function PreviewLocalServerCard({ server, disabled, onOpen }: Props) {
   const gt = useGT();
   const m = useMessages();
   const address = `${server.host}:${server.port}`;
@@ -29,6 +30,7 @@ export function PreviewLocalServerCard({ server, onOpen }: Props) {
         type="button"
         variant="secondary"
         size="xs"
+        disabled={disabled}
         aria-label={gt`Open ${{ address }}`}
         onClick={onOpen}
       >

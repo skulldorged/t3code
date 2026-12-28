@@ -20,6 +20,7 @@ interface Props {
   onOpenUrl: (url: string) => void;
   /** Focuses the chrome row's address field. */
   onFocusUrl?: () => void;
+  openDisabled: boolean;
 }
 
 /**
@@ -33,6 +34,7 @@ export function PreviewEmptyState({
   onRemoveRecent,
   onOpenUrl,
   onFocusUrl,
+  openDisabled,
 }: Props) {
   const gt = useGT();
   const servers = useDiscoveredLocalServers({
@@ -66,6 +68,7 @@ export function PreviewEmptyState({
               <PreviewLocalServerCard
                 key={`${server.host}:${server.port}`}
                 server={server}
+                disabled={openDisabled}
                 onOpen={() => onOpenUrl(server.requestedUrl)}
               />
             ))}
@@ -78,6 +81,7 @@ export function PreviewEmptyState({
                 <PreviewRecentUrlCard
                   key={entry.url}
                   entry={entry}
+                  disabled={openDisabled}
                   onOpen={() => onOpenUrl(entry.url)}
                   onRemove={() => onRemoveRecent(entry.url)}
                 />

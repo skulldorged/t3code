@@ -412,78 +412,87 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
       />
       <CollapsiblePanel>
         {/* A new question starts at the top, not at the previous question's scroll offset. */}
-        <ComposerBanner.Scroll key={activeQuestion.id}>
-          <div className="flex min-w-0 flex-col gap-1 wrap-anywhere">
-            <ComposerRequestCard.Body>
-              <div id={questionTextId}>
-                <ChatMarkdown
-                  text={activeQuestion.question}
-                  cwd={cwd}
-                  threadRef={threadRef}
-                  lineBreaks
-                  className={cn("text-foreground", questionTextAlign)}
-                />
-              </div>
-            </ComposerRequestCard.Body>
-            <ComposerRequestCard.Well
-              density="options"
-              ref={optionsRef}
-              role="group"
-              aria-labelledby={questionTextId}
-            >
-              {activeQuestion.options.map((option, index) => {
-                const optionValue = option.value ?? option.label;
-                const isOptimisticallySelected =
-                  optimisticSingleSelect?.questionId === activeQuestion.id &&
-                  optimisticSingleSelect.optionValue === optionValue;
-                const isSelected =
-                  isOptimisticallySelected || draftSelectedOptions?.[index] === true;
-                return (
-                  // The preview sits outside the row: it can hold links, and a click on a single-select option advances.
-                  <div key={`${activeQuestion.id}:${optionValue}`}>
-                    <QuestionOptionRow
-                      textAlign={questionTextAlign}
-                      label={option.label}
-                      description={
-                        option.description && option.description !== option.label
-                          ? option.description
-                          : null
-                      }
-                      multiSelect={activeQuestion.multiSelect === true}
-                      selected={isSelected}
-                      shortcutKey={index < 9 ? index + 1 : null}
-                      shortcutPrefix={shortcutBadgePrefix}
-                      disabled={disabled || isResponding}
-                      onSelect={() => handleOptionSelection(activeQuestion.id, optionValue)}
+        <ComposerBanner.ScrollGroup key={activeQuestion.id} className="gap-1">
+          {/* The options get their room first. A longer question shrinks to this height, at most half of the group, and scrolls; `basis-[content]` keeps a shorter one at its own. */}
+          <div className="flex h-[min(5rem,20dvh)] shrink-999 basis-[content] flex-col">
+            <ComposerBanner.Scroll className="flex flex-col">
+              <div className="min-w-0 wrap-anywhere">
+                <ComposerRequestCard.Body>
+                  <div id={questionTextId}>
+                    <ChatMarkdown
+                      text={activeQuestion.question}
+                      cwd={cwd}
+                      threadRef={threadRef}
+                      lineBreaks
+                      className={cn("text-foreground", questionTextAlign)}
                     />
-                    {option.preview ? (
-                      <ChatMarkdown
-                        text={option.preview}
-                        cwd={cwd}
-                        threadRef={threadRef}
-                        lineBreaks
-                        className="ps-8.5 pe-2 pb-1.5 text-meta text-foreground/70"
-                      />
-                    ) : null}
                   </div>
-                );
-              })}
-              {canWriteAnswer ? (
-                <QuestionOptionRow
-                  textAlign={questionTextAlign}
-                  label={gt`Let me write an answer`}
-                  description={customAnswerActive ? progress.customAnswer.trim() : null}
-                  multiSelect={activeQuestion.multiSelect === true}
-                  selected={customAnswerActive}
-                  shortcutKey={writeOptionKey}
-                  shortcutPrefix={shortcutBadgePrefix}
-                  disabled={responseDisabled}
-                  onSelect={handleWriteAnswer}
-                />
-              ) : null}
-            </ComposerRequestCard.Well>
+                </ComposerRequestCard.Body>
+              </div>
+            </ComposerBanner.Scroll>
           </div>
-        </ComposerBanner.Scroll>
+          <ComposerBanner.Scroll className="flex flex-col">
+            <div className="min-w-0 wrap-anywhere">
+              <ComposerRequestCard.Well
+                density="options"
+                ref={optionsRef}
+                role="group"
+                aria-labelledby={questionTextId}
+              >
+                {activeQuestion.options.map((option, index) => {
+                  const optionValue = option.value ?? option.label;
+                  const isOptimisticallySelected =
+                    optimisticSingleSelect?.questionId === activeQuestion.id &&
+                    optimisticSingleSelect.optionValue === optionValue;
+                  const isSelected =
+                    isOptimisticallySelected || draftSelectedOptions?.[index] === true;
+                  return (
+                    // The preview sits outside the row: it can hold links, and a click on a single-select option advances.
+                    <div key={`${activeQuestion.id}:${optionValue}`}>
+                      <QuestionOptionRow
+                        textAlign={questionTextAlign}
+                        label={option.label}
+                        description={
+                          option.description && option.description !== option.label
+                            ? option.description
+                            : null
+                        }
+                        multiSelect={activeQuestion.multiSelect === true}
+                        selected={isSelected}
+                        shortcutKey={index < 9 ? index + 1 : null}
+                        shortcutPrefix={shortcutBadgePrefix}
+                        disabled={disabled || isResponding}
+                        onSelect={() => handleOptionSelection(activeQuestion.id, optionValue)}
+                      />
+                      {option.preview ? (
+                        <ChatMarkdown
+                          text={option.preview}
+                          cwd={cwd}
+                          threadRef={threadRef}
+                          lineBreaks
+                          className="ps-8.5 pe-2 pb-1.5 text-meta text-foreground/70"
+                        />
+                      ) : null}
+                    </div>
+                  );
+                })}
+                {canWriteAnswer ? (
+                  <QuestionOptionRow
+                    textAlign={questionTextAlign}
+                    label={gt`Let me write an answer`}
+                    description={customAnswerActive ? progress.customAnswer.trim() : null}
+                    multiSelect={activeQuestion.multiSelect === true}
+                    selected={customAnswerActive}
+                    shortcutKey={writeOptionKey}
+                    shortcutPrefix={shortcutBadgePrefix}
+                    disabled={responseDisabled}
+                    onSelect={handleWriteAnswer}
+                  />
+                ) : null}
+              </ComposerRequestCard.Well>
+            </div>
+          </ComposerBanner.Scroll>
+        </ComposerBanner.ScrollGroup>
         <ComposerRequestCard.Footer>
           <span className="min-w-0 truncate text-dim-foreground">{hint}</span>
           <ComposerRequestCard.Spacer />

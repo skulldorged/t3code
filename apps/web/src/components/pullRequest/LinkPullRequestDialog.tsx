@@ -352,6 +352,13 @@ function LinkPullRequestDialog({ open, threadRef, onOpenChange }: LinkPullReques
                 }}
               />
             </InputGroup>
+            <p
+              aria-live="polite"
+              aria-atomic="true"
+              className={validation === null ? "sr-only" : "text-destructive text-meta"}
+            >
+              {validation}
+            </p>
             {resolved !== null && "link" in resolved ? (
               <LinkPullRequestPreview
                 environmentId={threadRef.environmentId}
@@ -359,9 +366,9 @@ function LinkPullRequestDialog({ open, threadRef, onOpenChange }: LinkPullReques
                 link={resolved.link}
               />
             ) : null}
-            {(validation ?? submitError) ? (
+            {validation === null && submitError ? (
               <p role="alert" className="text-destructive text-meta">
-                {validation ?? submitError}
+                {submitError}
               </p>
             ) : null}
           </div>
