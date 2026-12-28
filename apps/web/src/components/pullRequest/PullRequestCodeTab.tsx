@@ -2104,6 +2104,7 @@ function PullRequestCodeTab({
         >
           {/* The viewer must own its scroll element to position virtual rows within it. */}
           <StyledDiffCodeView<ReviewAnnotationGroup>
+            key={scopeKey}
             surface="cards"
             className="@container h-full overflow-auto [--surface-top-inset:0px] [scrollbar-gutter:stable]"
             containerRef={(node) => {

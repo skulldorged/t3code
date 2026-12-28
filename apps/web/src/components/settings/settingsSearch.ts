@@ -1139,7 +1139,10 @@ const SETTINGS_SEARCH_ITEMS = [
     id: "skills-in-slash-menu",
     title: msg("Show skills in slash menu"),
     to: "/settings/chat",
-    searchTerms: [msg("command menu dollar $ slash / dollar $ always appear")],
+    searchTerms: [
+      msg("Composer"),
+      msg("command menu dollar $ slash / dollar $ always appear"),
+    ],
   },
   {
     id: "composer-rich-text",
@@ -1192,6 +1195,7 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Provider update checks"),
     to: "/settings/maintenance",
     searchTerms: [
+      msg("Updates"),
       msg(
         "installed cli versions newer available codex claude cursor grok fx kiro opencode copilot",
       ),
@@ -1204,6 +1208,7 @@ const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/maintenance",
     scope: "project-defaults",
     searchTerms: [
+      msg("Updates"),
       msg(
         "resume running active interrupted work restart reboot machine crash desktop update automatically machine restart selected environments update older servers",
       ),
@@ -1604,12 +1609,14 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Default browser profile"),
     to: "/settings/browser",
     targetId: "browser-profiles",
+    searchTerms: [msg("Browsing")],
   },
   {
     id: "browser-default-viewport",
     title: msg("Default browser viewport"),
     to: "/settings/browser",
     searchTerms: [
+      msg("Browsing"),
       msg("preview size width height device desktop mobile rotate fill fits panel device toolbar"),
     ],
   },
@@ -1617,13 +1624,13 @@ const SETTINGS_SEARCH_ITEMS = [
     id: "browser-default-zoom",
     title: msg("Default browser zoom"),
     to: "/settings/browser",
-    searchTerms: [msg("preview page scale tabs percent")],
+    searchTerms: [msg("Browsing"), msg("preview page scale tabs percent")],
   },
   {
     id: "browser-default-appearance",
     title: msg("Default browser appearance"),
     to: "/settings/browser",
-    searchTerms: [msg("preview color scheme light dark system os")],
+    searchTerms: [msg("Browsing"), msg("preview color scheme light dark system os")],
   },
   {
     id: "browser-recording-frame-rate",
@@ -1650,6 +1657,7 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Open links in"),
     to: "/settings/browser",
     searchTerms: [
+      msg("Browsing"),
       msg(
         "links default browser in-app browser external open hold cmd ctrl click default browser either way",
       ),
@@ -1660,6 +1668,7 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Search engine"),
     to: "/settings/browser",
     searchTerms: [
+      msg("Browsing"),
       msg("Custom search URL"),
       msg("address bar duckduckgo google bing brave kagi ecosia custom url"),
     ],
@@ -1677,6 +1686,7 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Auto-show floating preview"),
     to: "/settings/browser",
     searchTerms: [
+      msg("Browsing"),
       msg("agent opens browser device simulator pop into view hide unless agent says otherwise"),
     ],
   },

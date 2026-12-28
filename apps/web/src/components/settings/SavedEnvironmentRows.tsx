@@ -251,6 +251,8 @@ export function SavedBackendListRow({
       (lastDescriptor === undefined ? null : { environment: lastDescriptor }),
   );
   const routeCount = connectionRoutes(environment.entry).length;
+  const lastKnownVersion =
+    serverVersion === null ? null : gt`Last known host version ${{ version: serverVersion }}`;
   const subtitleText = diagnosis
     ? environmentTransportLabel(environment, connectedTarget, messages)
     : resumingServerUpdate
@@ -264,7 +266,7 @@ export function SavedBackendListRow({
     (serverUpdateState.status === "idle" || serverUpdateState.status === "failed");
 
   const statusTooltip = `${environmentTransportLabel(environment, connectedTarget, messages)}
-${serverVersion ? `${gt`Version ${{ version: serverVersion }}`}\n` : ""}${
+${serverVersion ? `${isConnected ? gt`Version ${{ version: serverVersion }}` : gt`Last known host version ${{ version: serverVersion }}`}\n` : ""}${
     unsupported
       ? (connectionErrorText(environment.connection, messages) ??
         connectionStatusText(environment.connection, messages))
@@ -273,7 +275,7 @@ ${serverVersion ? `${gt`Version ${{ version: serverVersion }}`}\n` : ""}${
         : gt`Switched off`
   }${
     versionMismatch
-      ? `\n${gt`Update available: ${{ serverVersion: versionMismatch.serverVersion }} → ${{ clientVersion: versionMismatch.clientVersion }}`}`
+      ? `\n${isConnected ? gt`Update available: ${{ serverVersion: versionMismatch.serverVersion }} → ${{ clientVersion: versionMismatch.clientVersion }}` : lastKnownVersion}`
       : ""
   }`;
 

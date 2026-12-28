@@ -120,6 +120,7 @@ export function shouldRedirectInputToComposer(event: Event): boolean {
   // Never persist or send secret-request, editable, or interactive typing through the composer.
   if (eventPathContainsSelector(event, TYPE_TO_FOCUS_BLOCKED_SELECTOR)) return false;
   const doc = eventDocument(event);
+  if (doc.fullscreenElement) return false;
   if (openLayerMatches(TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR, doc)) return false;
   if (doc.querySelector('[data-chat-column-maximized-away="true"]')) return false;
   return true;

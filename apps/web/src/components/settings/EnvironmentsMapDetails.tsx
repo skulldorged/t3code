@@ -748,7 +748,11 @@ function NodeDetails({
                 <EnvironmentTransportLabel environment={environment} />
                 <span>{connectionStatusTitle(environment.connection, m)}</span>
                 {environment.serverConfig ? (
-                  <span>{environment.serverConfig.environment.serverVersion}</span>
+                  <span>
+                    {environment.connection.phase === "connected"
+                      ? environment.serverConfig.environment.serverVersion
+                      : gt`Last known host version ${{ version: environment.serverConfig.environment.serverVersion }}`}
+                  </span>
                 ) : null}
               </span>
             }
