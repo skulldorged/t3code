@@ -292,7 +292,7 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
       view.document.removeEventListener("pointerdown", onPointerDown, true);
       view.removeEventListener("keydown", onKeyDown, true);
     };
-  }, [view]);
+  }, [composerFormRef, view]);
 
   const deleteKey = isMacPlatform(navigator.platform) ? "⌘⌫" : "Ctrl ⌫";
 
