@@ -2543,6 +2543,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
                     hasPersistentGutter={minimapHasPersistentGutter}
                     hitStrip={minimapHitStrip}
                     stripMap={minimapStripMap}
+                    onMarksRegroup={scheduleMinimapRefresh}
                     onSelect={(item) => {
                       navigateTimeline();
                       const key = rows[item.rowIndex]?.id;

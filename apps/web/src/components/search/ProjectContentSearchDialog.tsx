@@ -5,7 +5,7 @@ import type { ProjectContentMatch } from "@t3tools/contracts/project";
 
 import { T, useGT, useMessages, plural, part } from "gt-react";
 import { CaseSensitiveIcon, RegexIcon, WholeWordIcon } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import { createStore, useStore } from "zustand";
 
 import { useFormattingLocale } from "~/i18n/I18nProvider";
@@ -23,6 +23,7 @@ import { readEnvironmentScope } from "~/state/session";
 
 import { PierreEntryIcon } from "../chat/PierreEntryIcon";
 import { CommandPaletteContent } from "../CommandPaletteContent";
+import { Input } from "../ui/input";
 import { ScrollArea } from "../ui/scroll-area";
 import { Toggle } from "../ui/toggle";
 import { HighlightedSearchLine } from "./HighlightedSearchLine";
@@ -93,6 +94,31 @@ const createSearchSelection = () => createStore(() => ({ index: 0, scrollIntoVie
 
 type SearchSelection = ReturnType<typeof createSearchSelection>;
 
+const resultElementId = (resultsId: string, resultIndex: number) => `${resultsId}-${resultIndex}`;
+
+/** The part of the input that follows the highlighted result. */
+function ContentSearchInput({
+  selection,
+  resultsId,
+  hasResults,
+  ...props
+}: ComponentProps<typeof Input> & {
+  readonly selection: SearchSelection;
+  readonly resultsId: string;
+  readonly hasResults: boolean;
+}) {
+  const selectedIndex = useStore(selection, ({ index }) => index);
+  return (
+    <Input
+      {...props}
+      nativeInput
+      size="lg"
+      aria-controls={hasResults ? resultsId : undefined}
+      aria-activedescendant={hasResults ? resultElementId(resultsId, selectedIndex) : undefined}
+    />
+  );
+}
+
 function ContentSearchMatchRow(props: {
   readonly match: ProjectContentMatch;
   readonly resultIndex: number;
@@ -101,6 +127,7 @@ function ContentSearchMatchRow(props: {
   readonly theme: ReturnType<typeof useRenderedAppearance>;
   readonly canOpenMatches: boolean;
   readonly selection: SearchSelection;
+  readonly resultId: string;
   readonly onOpenMatch: (match: ProjectContentMatch) => void;
 }) {
   const isSelected = useStore(props.selection, ({ index }) => index === props.resultIndex);
@@ -111,6 +138,10 @@ function ContentSearchMatchRow(props: {
   return (
     <button
       type="button"
+      id={props.resultId}
+      role="option"
+      aria-selected={isSelected}
+      tabIndex={-1}
       ref={shouldScroll ? scrollSelectedRowIntoView : undefined}
       className={cn(
         "flex h-7 w-full min-w-0 scroll-mt-2 items-center gap-3 px-3 text-left font-mono text-meta rounded-control hover:bg-(--search-hit-fill) disabled:pointer-events-none",
@@ -145,6 +176,7 @@ function OpenContentSearchDialog(props: {
   const gt = useGT();
   const formatCount = new Intl.NumberFormat(useFormattingLocale()).format;
   const messages = useMessages();
+  const resultsId = useId();
   const { resolvedTheme } = useTheme();
   const renderedAppearance = useRenderedAppearance();
   const [query, setQuery] = useState("");
@@ -270,6 +302,13 @@ function OpenContentSearchDialog(props: {
       }
       inputProps={{
         iconSize: "sm",
+        render: (
+          <ContentSearchInput
+            selection={selection}
+            resultsId={resultsId}
+            hasResults={matches.length > 0}
+          />
+        ),
         className: "pe-30",
         disabled: !search.canReadFiles,
         placeholder: gt`Search in ${{ project: target.projectName }}`,
@@ -341,9 +380,14 @@ function OpenContentSearchDialog(props: {
         </div>
       ) : (
         <ScrollArea className="min-h-0 flex-1" scrollFade>
-          <div className="py-2">
+          <div
+            id={resultsId}
+            role="listbox"
+            aria-label={gt`Search project contents`}
+            className="py-2"
+          >
             {groups.map((group) => (
-              <section className="pb-2" key={group.path}>
+              <section role="group" aria-label={group.path} className="pb-2" key={group.path}>
                 <div className="sticky top-0 z-10 flex h-8 items-center gap-2 px-3 text-meta">
                   <PierreEntryIcon
                     pathValue={group.path}
@@ -363,6 +407,7 @@ function OpenContentSearchDialog(props: {
                 </div>
                 {group.matches.map(({ match, resultIndex }) => (
                   <ContentSearchMatchRow
+                    resultId={resultElementId(resultsId, resultIndex)}
                     key={`${match.path}:${match.lineNumber}:${resultIndex}`}
                     match={match}
                     resultIndex={resultIndex}

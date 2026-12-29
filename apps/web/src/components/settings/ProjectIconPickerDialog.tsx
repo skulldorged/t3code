@@ -155,8 +155,13 @@ function LucideIconPane({
           autoComplete="off"
           onChange={(event) => setQuery(event.currentTarget.value)}
           onKeyDown={(event) => {
-            if (event.key !== "Escape" || event.nativeEvent.isComposing || event.keyCode === 229)
+            if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+            // Edit group embeds the picker in a form, which Enter would submit.
+            if (event.key === "Enter") {
+              event.preventDefault();
               return;
+            }
+            if (event.key !== "Escape") return;
             if (!query && !event.repeat) return;
             event.stopPropagation();
             setQuery("");
@@ -401,10 +406,7 @@ export function ProjectIconPicker({
         />
       ) : (
         <div className="space-y-1.5">
-          <label
-            htmlFor="project-monogram"
-            className="block text-meta text-muted-foreground"
-          >
+          <label htmlFor="project-monogram" className="block text-meta text-muted-foreground">
             <T>Letters</T>
           </label>
           <Input

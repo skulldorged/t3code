@@ -807,7 +807,11 @@ function SubagentTimelineLink(props: {
           !props.event && "max-sm:hidden",
         )}
       >
-        {props.event ? props.event.timestamp : <SubagentElapsed environmentId={props.parentRef.environmentId} agent={timing} />}
+        {props.event ? (
+          props.event.timestamp
+        ) : (
+          <SubagentElapsed environmentId={props.parentRef.environmentId} agent={timing} />
+        )}
       </span>
       {props.event ? null : <SubagentStatusGlyph status={liveStatus} />}
     </>
@@ -1040,6 +1044,7 @@ export function ThreadMoveRow(props: {
   return (
     <TimelineSystemDivider
       icon={MonitorUpIcon}
+      centerDetail
       // A read-only view has no environment of its own to name as the destination.
       label={from !== null && arrives === null ? gt`Thread moved from` : gt`Thread moved`}
       detail={

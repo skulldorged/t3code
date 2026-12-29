@@ -18,6 +18,8 @@ export const ModelListRow = memo(function ModelListRow(props: {
   slug: string;
   name: string;
   subProvider?: string | undefined;
+  /** Off under a heading that already names the sub-provider. */
+  showSubProvider: boolean;
   instanceId: ProviderInstanceId;
   driverKind: ProviderDriverKind;
   providerDisplayName: string;
@@ -43,7 +45,10 @@ export const ModelListRow = memo(function ModelListRow(props: {
     name: props.name,
     subProvider: props.subProvider,
   };
-  const providerLabel = getProviderRowLabel(props.providerDisplayName, props.subProvider);
+  const providerLabel = getProviderRowLabel(
+    props.providerDisplayName,
+    props.showSubProvider ? props.subProvider : undefined,
+  );
 
   const row = (
     <ComboboxItem
@@ -61,7 +66,7 @@ export const ModelListRow = memo(function ModelListRow(props: {
         <div className="flex min-w-0 items-center gap-2">
           <div
             className={cn(
-              "min-w-0 truncate text-label group-data-highlighted:text-foreground",
+              "line-clamp-2 min-w-0 text-label wrap-break-word group-data-highlighted:text-foreground",
               props.isSelected
                 ? "text-foreground"
                 : "text-(--model-picker-label,var(--foreground))",
@@ -69,7 +74,7 @@ export const ModelListRow = memo(function ModelListRow(props: {
             // Names the row in full on hover only when it is cut off.
             onPointerEnter={(event) => {
               const name = event.currentTarget;
-              name.title = name.scrollWidth > name.clientWidth ? getDisplayModelName(model) : "";
+              name.title = name.scrollHeight > name.clientHeight ? getDisplayModelName(model) : "";
             }}
           >
             {getDisplayModelName(model)}

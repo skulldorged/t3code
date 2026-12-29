@@ -1245,6 +1245,12 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                     slug={model.slug}
                     name={model.name}
                     subProvider={model.subProvider}
+                    showSubProvider={
+                      model.subProvider === undefined ||
+                      !subProviderSectionByKey.has(
+                        modelPickerSubProviderSectionKey(model.instanceId, model.subProvider),
+                      )
+                    }
                     instanceId={model.instanceId}
                     driverKind={model.driverKind}
                     providerDisplayName={model.instanceDisplayName}

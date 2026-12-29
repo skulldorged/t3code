@@ -19,7 +19,6 @@ import { Button } from "../ui/button";
 import { Kbd } from "../ui/kbd";
 import { type PromptStashEntry } from "../../promptStashStore";
 import { BackgroundThreadContext } from "./backgroundThread";
-import { ComposerBanner } from "./ComposerBanner";
 import { modelMentionKey, modelMentionKeysAtom } from "./ModelMentionChip";
 
 const SNIPPET_MAX_CHARS = 90;
@@ -178,6 +177,13 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
     onClose();
   });
 
+  const handleDelete = (entry: PromptStashEntry) => {
+    const index = entries.findIndex(({ id }) => id === entry.id);
+    const neighbor = entries[index + 1] ?? entries[index - 1];
+    setHighlightedId(neighbor?.id ?? null);
+    onDelete(entry);
+  };
+
   const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (backgroundThread || !paneFocusedRef.current) return;
     if (event.isComposing || event.keyCode === 229) return;
@@ -256,7 +262,7 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
       event.stopPropagation();
       if (event.repeat) return;
       suppressHeldKey("Backspace", composerFormRef.current);
-      onDelete(highlightedEntry);
+      handleDelete(highlightedEntry);
     }
   });
 
@@ -427,7 +433,7 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
                   className="relative z-10"
                   aria-label={gt`Delete stashed prompt`}
                   onPointerDown={(event) => event.preventDefault()}
-                  onClick={() => onDelete(entry)}
+                  onClick={() => handleDelete(entry)}
                 >
                   <XIcon aria-hidden />
                 </Button>
