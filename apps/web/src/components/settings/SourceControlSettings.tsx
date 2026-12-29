@@ -54,7 +54,10 @@ import { useSearchableSetting, sourceControlHostSettingsSearchId } from "./setti
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { sourceControlInstallHintText } from "@t3tools/client-runtime/contract-labels";
 import { isSourceControlProviderOffered } from "@t3tools/client-runtime/operations/projects";
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+import {
+  sourceControlClients,
+  sourceControlProviderName,
+} from "@t3tools/client-runtime/source-control-clients";
 import { sourceControlIcon } from "~/sourceControlPresentation";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
@@ -144,6 +147,7 @@ function itemSummary({
   readonly version: string | null;
   readonly resolve: MessageResolver;
 }) {
+  const name = sourceControlProviderName(item.kind, item.label);
   const toolVersion = version
     ? auth && item.executable
       ? `${item.executable} ${version}`
@@ -155,7 +159,7 @@ function itemSummary({
     return (
       <span>
         <T>
-          Support for <Var>{item.label}</Var> is coming soon.
+          Support for <Var>{name}</Var> is coming soon.
         </T>
       </span>
     );
@@ -209,7 +213,7 @@ function itemSummary({
         <span>
           {optionLabel(auth.detail) ?? (
             <T>
-              Every <Var>{item.label}</Var> host is turned off.
+              Every <Var>{name}</Var> host is turned off.
             </T>
           )}
         </span>
@@ -234,7 +238,7 @@ function itemSummary({
       return (
         <span>
           <T>
-            Could not verify <Var>{item.label}</Var>. <Var>{authDetail}</Var>
+            Could not verify <Var>{name}</Var>. <Var>{authDetail}</Var>
           </T>
         </span>
       );
@@ -267,6 +271,7 @@ function DiscoveryItemRow({
 }) {
   const messages = useMessages();
   const gt = useGT();
+  const name = sourceControlProviderName(item.kind, item.label);
   const version = optionLabel(item.version);
   const auth = isProviderDiscoveryItem(item) ? item.auth : null;
   const authAccount = auth ? optionLabel(auth.account) : null;
@@ -287,7 +292,7 @@ function DiscoveryItemRow({
         leading={sourceControlItemIcon(item)}
         title={
           <span className="flex min-w-0 flex-wrap items-center gap-2">
-            <span className="truncate">{item.label}</span>
+            <span className="truncate">{name}</span>
             {version ? <code className="text-meta text-dim-foreground">{version}</code> : null}
             {chip.variant === "warning" ? (
               <Badge variant="warning">{chip.label}</Badge>
@@ -310,7 +315,7 @@ function DiscoveryItemRow({
               variant="ghost-muted"
               onClick={() => setIsExpanded((open) => !open)}
               aria-expanded={isExpanded}
-              aria-label={gt`Toggle ${{ label: item.label }} details`}
+              aria-label={gt`Toggle ${{ label: name }} details`}
             >
               <ChevronDownIcon
                 className={cn("size-3.5 transition-transform", isExpanded && "rotate-180")}
@@ -326,7 +331,7 @@ function DiscoveryItemRow({
                   checked={offered.checked}
                   disabled={offered.disabled}
                   onCheckedChange={offered.onChange}
-                  aria-label={gt`Offer ${{ label: item.label }} when adding or publishing a project`}
+                  aria-label={gt`Offer ${{ label: name }} when adding or publishing a project`}
                 />
               }
               label={

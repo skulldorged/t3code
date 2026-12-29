@@ -4372,10 +4372,54 @@
       }
     ]
   ],
-  "6b76175b7c5c7080": [["others", "plural", { "one": [["tooltip"], " i ", ["others"], " więcej powiązanych; ogólnie otwarty"], "other": [["tooltip"], " i ", ["others"], " więcej powiązanych; ogólnie otwarty"] }]],
-  "0e697d50e6e5b9ae": [["others", "plural", { "one": [["tooltip"], " i ", ["others"], " więcej powiązanych; ogólnie roboczy"], "other": [["tooltip"], " i ", ["others"], " więcej powiązanych; ogólnie roboczy"] }]],
-  "4cbc54dbe086dd0b": [["others", "plural", { "one": [["tooltip"], " i ", ["others"], " więcej powiązanych; ogólnie zamknięty"], "other": [["tooltip"], " i ", ["others"], " więcej powiązanych; ogólnie zamknięty"] }]],
-  "72d4dd9bec240b93": [["others", "plural", { "one": [["tooltip"], " i ", ["others"], " więcej powiązanych; ogólnie scalony"], "other": [["tooltip"], " i ", ["others"], " więcej powiązanych; ogólnie scalony"] }]],
+  "6b76175b7c5c7080": [
+    [
+      "others",
+      "plural",
+      {
+        "one": [["tooltip"], " i jeszcze ", ["others"], " powiązany; ogólnie otwarty"],
+        "few": [["tooltip"], " i jeszcze ", ["others"], " powiązane; ogólnie otwarty"],
+        "many": [["tooltip"], " i jeszcze ", ["others"], " powiązanych; ogólnie otwarty"],
+        "other": [["tooltip"], " i jeszcze ", ["others"], " powiązanych; ogólnie otwarty"]
+      }
+    ]
+  ],
+  "0e697d50e6e5b9ae": [
+    [
+      "others",
+      "plural",
+      {
+        "one": [["tooltip"], " i jeszcze ", ["others"], " powiązany; ogólnie roboczy"],
+        "few": [["tooltip"], " i jeszcze ", ["others"], " powiązane; ogólnie roboczy"],
+        "many": [["tooltip"], " i jeszcze ", ["others"], " powiązanych; ogólnie roboczy"],
+        "other": [["tooltip"], " i jeszcze ", ["others"], " powiązanych; ogólnie roboczy"]
+      }
+    ]
+  ],
+  "4cbc54dbe086dd0b": [
+    [
+      "others",
+      "plural",
+      {
+        "one": [["tooltip"], " i jeszcze ", ["others"], " powiązany; ogólnie zamknięty"],
+        "few": [["tooltip"], " i jeszcze ", ["others"], " powiązane; ogólnie zamknięty"],
+        "many": [["tooltip"], " i jeszcze ", ["others"], " powiązanych; ogólnie zamknięty"],
+        "other": [["tooltip"], " i jeszcze ", ["others"], " powiązanych; ogólnie zamknięty"]
+      }
+    ]
+  ],
+  "72d4dd9bec240b93": [
+    [
+      "others",
+      "plural",
+      {
+        "one": [["tooltip"], " i jeszcze ", ["others"], " powiązany; ogólnie scalony"],
+        "few": [["tooltip"], " i jeszcze ", ["others"], " powiązane; ogólnie scalony"],
+        "many": [["tooltip"], " i jeszcze ", ["others"], " powiązanych; ogólnie scalony"],
+        "other": [["tooltip"], " i jeszcze ", ["others"], " powiązanych; ogólnie scalony"]
+      }
+    ]
+  ],
   "7c626c1b827282e6": [["term", "select", { "cr": "zgłoszenie zmian", "mr": "MR", "other": "PR" }], " otwarty"],
   "67f48ea219837606": [["term", "select", { "cr": "zgłoszenie zmian", "mr": "MR", "other": "PR" }], " #", ["number"], " - Otwarty"],
   "439345325a9ae520": [["term", "select", { "cr": "zgłoszenie zmian", "mr": "MR", "other": "PR" }], " roboczy"],
@@ -8804,7 +8848,7 @@
   "89db2c7440f09a28": "Napraw uwagi w tym wątku",
   "de362c885cc0eb94": "Napraw uwagi w wątku",
   "1e4cf3ff5b623253": [["pending"], " z ", ["total"], " uruchomionych"],
-  "d9d94f6262580527": [["actionRequired"], " z ", ["total"], " oczekuje na działania"],
+  "d9d94f6262580527": [["actionRequired"], " z ", ["total"], " ", ["actionRequired", "plural", { "few": "oczekują", "other": "oczekuje" }], " na działania"],
   "65188586054eb059": [["failed"], " z ", ["total"], " nieudanych"],
   "6ec90227c1607200": "Wszystkie sprawdzenia zakończyły się powodzeniem",
   "e8338a248a07409e": [["passed"], " of ", ["total"]],
@@ -10121,7 +10165,7 @@
   "a7c420e54506ca34": "Trackery zgłoszeń",
   "6098c24bf1ab71d1": "Nie udało się wczytać trackerów zgłoszeń",
   "81166a3a6d78cf1e": ["Najpierw wpisz ", ["field"], "."],
-  "0b0f57c90ecf9e63": "Credential rejected",
+  "0b0f57c90ecf9e63": "Poświadczenie odrzucone",
   "0d38cd39d91bbb34": ["Przełącz szczegóły: ", ["tracker"]],
   "97b38194c60f3fc7": ["Odłącz ", ["tracker"]],
   "0aa4351f9b03a0f4": ["Wybierz jeden lub więcej ", ["scope"], " ", ["tracker"], " dla każdego projektu. Ich zgłoszenia wyświetlają się obok zgłoszeń samego repozytorium, a agenci zakładają nowe zgłoszenia w pierwszym z nich, chyba że zostaną poproszeni o inny."],
@@ -10633,7 +10677,6 @@
   "7e4d1ce9725c2327": "Śledź repozytorium lub folder w dowolnym miejscu na komputerze tego projektu.",
   "477d4252dc7c3df4": "Ścieżka folderu",
   "d00aa47a947923ee": "Wczytywanie folderów…",
-  "a4203e75586b0b84": [{ "i": 1, "v": "v" }, " więcej. Pisz dalej, aby zawęzić listę."],
   "f08b0edca3adb547": "To połączenie nie może przeglądać folderów. Podaj ścieżkę bezwzględną.",
   "0aed6e958d5fffcd": "Nie udało się zapisać reguły grupowania",
   "15acc9e2fc4d0919": ["Reguła grupowania dla ", ["path"], " na ", ["environment"]],
@@ -11982,7 +12025,7 @@
   "795283fe03fcfac4": "Dociera do repozytoriów w kontach i organizacjach, które zainstalowały aplikację.",
   "834dced9a4651f60": "Zainstaluj w organizacji",
   "d15cc7522e8d9637": "Zarządzaj na GitHubie",
-  "0e943684150dec45": "Coming soon",
+  "0e943684150dec45": "Wkrótce",
   "214c118a304a620f": "Ready",
   "70a1cf200c5e035f": "Brak uwierzytelnienia",
   "ac897ec82d4062d7": "Available",
@@ -12140,9 +12183,6 @@
   "3c0300c97b7abfeb": [{ "i": 1, "v": "v" }, ": nic nie wymagało czyszczenia."],
   "9e2be427e443b069": "Dziedzicz",
   "d292627e33bc2cc2": "Niestandardowe",
-  "a899361f5deb3476": "Dowolne lokalne pliki",
-  "8c92f29a2b29adb5": "Niezacommitowane zmiany",
-  "deb572d6e83f3818": "Edytowane pliki śledzone",
   "cf62e8a37ffda890": "Approve",
   "10c82918d40284e7": "Button",
   "d359c0e820b71a1f": "Punkt końcowy trace'ów",
@@ -14672,5 +14712,41 @@
   "bb1270b2126e33f3": ["W środowiskach: ", ["count"]],
   "7411bdeb7cecff5d": ["Wylogować wszystkich pozostałych klientów na ", ["environment"], "?"],
   "a3ba97233cdeb61c": ["Wylogować wszystkich pozostałych klientów w środowiskach (", ["count"], ")?"],
-  "5effc6199cade99e": ["Połączenia z innych komputerów przestaną działać: ", ["machines"], "."]
+  "5effc6199cade99e": ["Połączenia z innych komputerów przestaną działać: ", ["machines"], "."],
+  "522bf49a1beaa703": [{ "i": 1, "v": "v" }, " więcej. Pisz dalej, aby zawęzić listę."],
+  "e3e4e4e98806b070": "Wprowadź wartość.",
+  "cb1afbe8d2d7f549": "Zapisano",
+  "679d363a6d7ea46a": "Folder bazowy",
+  "eff7084a512aa140": ["Dodawanie projektu zaczyna się w tym folderze. Zostaw puste, aby użyć ", ["path"], "."],
+  "f40146e8bbf3761e": "Brak",
+  "3eb70b43b74b6b09": "Własne",
+  "20a81e67862a0c7b": "Instrukcje tytułów",
+  "3a8efe91af5691da": "Uwzględnia pliki ignorowane, poza node_modules.",
+  "1076a32182269155": "Zachowuje edycje i pliki nieśledzone. Usuwa pliki ignorowane, w tym .env.",
+  "57b6da999c6ba69d": "Usuwa pliki nieśledzone i ignorowane, w tym .env.",
+  "9a3b1725b04145eb": "Wył.",
+  "5558452323257b22": "Od razu",
+  "69753ecd20aba656": [["count", "plural", { "one": ["Po ", ["count"], " dniu"], "few": ["Po ", ["count"], " dniach"], "many": ["Po ", ["count"], " dniach"], "other": ["Po ", ["count"], " dnia"] }]],
+  "e7431ee50141e23a": "Aby zmienić, wybierz Wszystkie projekty",
+  "9b0330fdb23be18a": ["Model niedostępny na: ", ["environments"], "."],
+  "9c8ace2d70d93be6": [["variable"], " jest ustawiona na serwerze i zastępuje ten wybór."],
+  "db250ece72d9837f": ["Wybrane konto jest wylogowane, więc używane jest aktywne konto ", ["cli"], "."],
+  "693ea2b78c273b2a": "Zainstalowano",
+  "a61bfb1d0cb752e3": ["Połączono jako ", ["account"]],
+  "8a5d555e3af13dd3": ["Różnie · połączono na ", ["environment"]],
+  "2e62b451b5a37d4a": ["Różnie · niepołączone na ", ["environment"]],
+  "29da9c9ab2dbdeee": ["Różnie · poświadczenie odrzucone na ", ["environment"]],
+  "0dcc336eb6d2a321": "Nie można zweryfikować",
+  "69a884e0636c4ba8": ["Zalogowano jako ", ["account"]],
+  "29e7d3a9c617a433": ["Różnie · zalogowano na ", ["environment"]],
+  "946cb715a86c34dd": ["Różnie · niezalogowany na ", ["environment"]],
+  "abdb9c15ec34be59": ["Różnie · wyłączone na ", ["environment"]],
+  "1c65d18c199f142a": ["Różnie · nie można zweryfikować ", ["environment"]],
+  "7a6e8954f57e1303": ["Różnie · niedostępne na ", ["environment"]],
+  "49d1d39add4e2ca7": ["Sprawdzanie ", ["environment"], "…"],
+  "57cdf8a072906efa": ["Różnie · nie sprawdzono ", ["environment"]],
+  "b6a3887f9f88accc": ["Różnie · połączono na ", ["count"], " z ", ["total"]],
+  "48f84d1e9a268072": ["Różnie · zalogowano na ", ["count"], " z ", ["total"]],
+  "e093287cf174e3bb": "Brak uprawnień do zmiany",
+  "2b2a670d42a82cb0": "Wyłączone"
 }

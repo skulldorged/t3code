@@ -1,3 +1,4 @@
+import { type StoreApi, useStore } from "zustand";
 import type { ChatComposerProps } from "./ChatComposer";
 import type { PromptUltrathink } from "./TraitsPicker";
 import type { ProviderInstanceEntry } from "../../providerInstances";
@@ -78,8 +79,7 @@ export function ComposerControlsBar(props: {
   keybindings: ChatComposerProps["keybindings"];
   modelOptionsByInstance: ReadonlyMap<ProviderInstanceId, ReadonlyArray<AppModelOption>>;
   terminalOpen: boolean;
-  modelPickerOpen: boolean;
-  onModelPickerOpenChange: (open: boolean) => void;
+  modelPickerOpen: StoreApi<boolean>;
   modelPickerIconClassName: string | undefined;
   getModelDisabledReason: ChatComposerProps["getModelDisabledReason"];
 }) {
@@ -124,10 +124,10 @@ export function ComposerControlsBar(props: {
     modelOptionsByInstance,
     terminalOpen,
     modelPickerOpen,
-    onModelPickerOpenChange,
     modelPickerIconClassName,
     getModelDisabledReason,
   } = props;
+  const pickerOpen = useStore(modelPickerOpen);
   const accessMatchesDefault = compatibleRuntimeMode === defaultRuntimeMode;
   const {
     accessDisplay,
@@ -219,12 +219,12 @@ export function ComposerControlsBar(props: {
         ) : undefined
       }
       terminalOpen={terminalOpen}
-      open={modelPickerOpen}
+      open={pickerOpen}
       instanceIndicatorBackground="var(--chat-composer-surface)"
       {...(modelPickerIconClassName
         ? { activeProviderIconClassName: modelPickerIconClassName }
         : {})}
-      onOpenChange={onModelPickerOpenChange}
+      onOpenChange={modelPickerOpen.setState}
       getModelDisabledReason={getModelDisabledReason}
       onOpenProviderSetup={onOpenProviderSetup}
       {...(onAddProvider ? { onAddProvider } : {})}
