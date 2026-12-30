@@ -35,6 +35,7 @@ import {
   shortcutLabelForCommand,
 } from "../keybindings";
 import { isEditableFocused } from "../lib/editableFocus";
+import { isKeyForDialog } from "../lib/openModal";
 import { isPreviewFocused } from "../lib/previewFocus";
 import { isTerminalFocused } from "../lib/terminalFocus";
 import { isModelPickerOpen } from "../modelPickerVisibility";
@@ -250,12 +251,14 @@ function registerPullRequestsEscapeCommand(router: AnyRouter): () => void {
     {
       observe: (event, consumed) => {
         if (consumed || event.repeat || event.isComposing || event.key !== "Escape") return;
+        if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
         const page = router.state.location.pathname;
         if (
           (page !== "/pull-requests" && page !== "/issues") ||
           isCommandPaletteOpen() ||
           isModalDialogOpen() ||
-          isLayoutDragActive()
+          isLayoutDragActive() ||
+          isKeyForDialog(event)
         )
           return;
         const focusedKind = selectFocusedTab(useLayoutStore.getState().layout)?.content.kind;
