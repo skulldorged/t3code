@@ -223,6 +223,7 @@ interface FilePreviewPanelProps {
   threadRef: ScopedThreadRef;
   /** Shown over the chat to read one file: Markdown opens rendered and the explorer closed. */
   dialog?: boolean;
+  savePosition?: RefObject<(() => void) | null>;
   /** The composer comments go to; without one (a threadless surface) there are none. */
   composerDraftTarget?: ScopedThreadRef | DraftId | undefined;
   keybindings: ResolvedKeybindingsConfig;
@@ -835,6 +836,7 @@ interface FileRevealState {
   restoreFrameId: number | null;
   /** Where the view settled on the revealed line, while it is still there. */
   revealedScrollTop: number | null;
+  savedBeforeClose: boolean;
 }
 
 // A file pane tab unmounts while another tab of its pane shows, so its offset outlives the panel.
@@ -882,6 +884,7 @@ function useFileLineReveal(
   positionKey: string | null,
   revealLine: number | null,
   revealRequestId: number,
+  savePosition: FilePreviewPanelProps["savePosition"],
 ): {
   onPostRenderFor: (scroller: "virtualizer" | "codeView", complete?: boolean) => FilePostRender;
   snapshotScroll: () => void;
@@ -903,7 +906,10 @@ function useFileLineReveal(
 
       const stateKey = positionKey ?? relativePath;
       const existingState = revealStatesByPath.get(stateKey);
-      const saved = existingState ? undefined : codeScrollPositions.get(positionKey);
+      const saved =
+        existingState?.latestRequestId === revealRequestId
+          ? undefined
+          : codeScrollPositions.get(positionKey);
       const state: FileRevealState = existingState ?? {
         frameId: null,
         cancelGuard: null,
@@ -914,6 +920,7 @@ function useFileLineReveal(
         detachScrollListener: null,
         restoreFrameId: null,
         revealedScrollTop: null,
+        savedBeforeClose: false,
       };
       if (!existingState) revealStatesByPath.set(stateKey, state);
 
@@ -932,6 +939,7 @@ function useFileLineReveal(
       const scrollContainer = fileContainer.closest<HTMLElement>(".file-preview-virtualizer");
 
       if (phase === "unmount") {
+        if (savePosition) savePosition.current = null;
         cancelPendingReveal();
         state.detachScrollListener?.();
         state.detachScrollListener = null;
@@ -940,10 +948,14 @@ function useFileLineReveal(
         if (state.revealedScrollTop !== null && state.revealedScrollTop === state.scrollTop) {
           state.handledRequestId = null;
         }
-        codeScrollPositions.set(positionKey, {
-          scrollTop: state.scrollTop,
-          handledRequestId: state.handledRequestId,
-        });
+        // Closing the dialog can reset its scroll before this runs; keep what was saved on the way out.
+        if (!state.savedBeforeClose) {
+          codeScrollPositions.set(positionKey, {
+            scrollTop: state.scrollTop,
+            handledRequestId: state.handledRequestId,
+          });
+        }
+        state.savedBeforeClose = false;
         state.revealedScrollTop = null;
         state.scrollContainer = null;
         return;
@@ -955,10 +967,35 @@ function useFileLineReveal(
 
       if (!(instance instanceof VirtualizedFile)) return;
 
+      if (savePosition && scrollContainer) {
+        savePosition.current = () => {
+          if (
+            state.restoreFrameId !== null ||
+            state.revealedScrollTop === scrollContainer.scrollTop
+          ) {
+            return;
+          }
+          if (revealLine !== null && state.handledRequestId !== revealRequestId) return;
+          state.savedBeforeClose = true;
+          codeScrollPositions.set(positionKey, {
+            scrollTop: scrollContainer.scrollTop,
+            handledRequestId: revealRequestId,
+          });
+        };
+      }
+
       if (state.latestRequestId !== revealRequestId) {
         cancelPendingReveal();
         state.latestRequestId = revealRequestId;
         state.handledRequestId = null;
+        // A panel already showing the file must also take the dialog's reading position.
+        if (saved?.handledRequestId === revealRequestId && scrollContainer) {
+          state.handledRequestId = revealRequestId;
+          state.scrollTop = saved.scrollTop;
+          state.revealedScrollTop = null;
+          state.scrollContainer = null;
+          scrollContainer.scrollTop = 0;
+        }
       }
 
       if (scrollContainer && state.scrollContainer !== scrollContainer) {
@@ -1742,6 +1779,7 @@ function FilePreviewPanelContent({
   onAttachFile,
   threadRef,
   dialog = false,
+  savePosition,
   composerDraftTarget,
   keybindings,
   availableEditors,
@@ -2095,6 +2133,7 @@ function FilePreviewPanelContent({
     positionKey,
     revealLine,
     revealRequestId,
+    savePosition,
   );
   // Mounting the file read under the workspace mutation id refetches it after each mutation.
   useAtomMount(
