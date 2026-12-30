@@ -192,6 +192,9 @@ export const TimelineWakeUpsRailInteractionCtx = createContext<{
   onCollapse: (foldId: string) => void;
 }>(null!);
 
+/** Rows, and entries of expanded tool groups, that the current text selection covers. */
+export const SelectedTimelineRowIdsCtx = createContext<ReadonlyArray<string>>([]);
+
 export interface WorkGroupViewState {
   scrollPositions: Map<string, WorkGroupScrollAnchor>;
   expandedEntries: Set<string>;
