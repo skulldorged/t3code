@@ -160,11 +160,12 @@ export function PullRequestReviewForm({
         aria-label={gt`Review summary`}
         onValueChange={(next) => setSummary(reviewKey, next)}
         onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing || event.keyCode === 229 || event.repeat) return;
+          if (event.nativeEvent.isComposing || event.keyCode === 229) return;
           // Approving takes no words, so the chord submits an empty summary too.
-          if (isCommentSubmitShortcut(event, body, pending || speech.preparing, true)) {
+          if (isCommentSubmitShortcut(event)) {
             event.preventDefault();
             event.stopPropagation();
+            if (event.repeat || pending || speech.preparing) return;
             speech.submitAfterDictation((text) => void submit(text));
           }
         }}

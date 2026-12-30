@@ -34,7 +34,7 @@ import { toastManager } from "../ui/toast";
 import { PullRequestEditButton } from "./PullRequestEditButton";
 import { Input } from "../ui/input";
 import { Textarea } from "../ui/textarea";
-import { isCommentSubmitShortcut } from "../diffs/commentSubmitShortcut";
+import { isCommentCancelShortcut, isCommentSubmitShortcut } from "../diffs/commentSubmitShortcut";
 import { COMMENT_CARD_CLASS, CommentCardHead } from "../diffs/DiffCommentAnnotation";
 import { Badge } from "../ui/badge";
 import {
@@ -85,27 +85,22 @@ const keepOpenEditors = (key: string, change: Partial<OpenEditors>) => {
 /** Inset under the code like the thread diff's comments, on the same raised card. */
 const CARD_CLASS = `mx-2.5 mt-1.5 mb-2 p-2.5 text-sm ${COMMENT_CARD_CLASS}`;
 
-function submitKeys(input: {
-  readonly value: string;
-  readonly pending: boolean;
-  readonly allowEmpty?: boolean;
-  readonly onSubmit: () => void;
-  readonly onCancel?: (() => void) | undefined;
-}) {
+function submitKeys(input: { readonly onSubmit: () => void; readonly onCancel: () => void }) {
   return (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
     // Unclaimed, an IME Escape would reach the pull requests page and leave it.
     if (event.nativeEvent.isComposing || event.keyCode === 229) {
       event.stopPropagation();
       return;
     }
-    if (event.key === "Escape" && input.onCancel) {
+    if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      input.onCancel();
+      if (isCommentCancelShortcut(event)) input.onCancel();
     }
-    if (isCommentSubmitShortcut(event, input.value, input.pending, input.allowEmpty)) {
+    if (isCommentSubmitShortcut(event)) {
       event.preventDefault();
-      input.onSubmit();
+      event.stopPropagation();
+      if (!event.repeat) input.onSubmit();
     }
   };
 }
@@ -589,8 +584,6 @@ export function ReviewThreadCard({
                 onChange={(event) => setReply(event.target.value)}
                 onKeyDown={(event) =>
                   submitKeys({
-                    value: reply,
-                    pending,
                     onSubmit: () => void send(reply),
                     onCancel: () => setReply(""),
                   })(event)
@@ -799,9 +792,6 @@ export function ReviewThreadCard({
                       aria-label={gt`Reply to this conversation`}
                       onValueChange={setReply}
                       onKeyDown={submitKeys({
-                        value: reply,
-                        pending,
-                        allowEmpty: speech.blocksSubmission,
                         onSubmit: () => speech.submitAfterDictation((text) => void send(text)),
                         onCancel: () =>
                           speech.state.phase === "idle" ? setReplying(false) : speech.cancel(),

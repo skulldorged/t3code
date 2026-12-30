@@ -20,7 +20,7 @@ import { markdownProseDirection } from "~/textDirection";
 import { useNowMinute } from "~/hooks/useNowMinute";
 import { formatElapsedDurationLabel } from "@t3tools/client-runtime/relative-time";
 
-import { isCommentSubmitShortcut } from "./commentSubmitShortcut";
+import { isCommentCancelShortcut, isCommentSubmitShortcut } from "./commentSubmitShortcut";
 
 interface DiffCommentSecondaryAction {
   readonly label: string;
@@ -224,6 +224,7 @@ export function DiffCommentAnnotation({
         }
         event.preventDefault();
         event.stopPropagation();
+        if (!isCommentCancelShortcut(event)) return;
         if (speech && speech.state.phase !== "idle") speech.cancel();
         else onCancel();
       }}
@@ -253,9 +254,10 @@ export function DiffCommentAnnotation({
             event.stopPropagation();
             return;
           }
-          if (isCommentSubmitShortcut(event, trimmedText, pending, speech?.blocksSubmission)) {
+          if (isCommentSubmitShortcut(event)) {
             event.preventDefault();
-            submit(speech, onComment);
+            event.stopPropagation();
+            if (!event.repeat) submit(speech, onComment);
           }
         }}
       />
