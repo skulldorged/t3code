@@ -32,6 +32,7 @@ import {
   UsersRoundIcon,
 } from "lucide-react";
 import { msg, T, useGT, useMessages, plural, part, select as gtSelect, mSource } from "gt-react";
+import { useLocation } from "@tanstack/react-router";
 import { type ElementType, useRef, useState } from "react";
 
 import { useClientSettings } from "~/hooks/useSettings";
@@ -138,8 +139,15 @@ export function PullRequestSearchInput({
   onSubmit: (value: string) => boolean | void;
 }) {
   const gt = useGT();
+  // Typing replaces the current entry. Back and Forward can change the query without a blur.
+  const index = useLocation({ select: (location) => location.state.__TSR_index });
+  const [draftIndex, setDraftIndex] = useState(index);
   const [draft, setDraft] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  if (draftIndex !== index) {
+    setDraftIndex(index);
+    setDraft(null);
+  }
   const submit = (next: string) => {
     if (onSubmit(next) === true) setDraft("");
   };

@@ -546,7 +546,7 @@ function AutomationMessageRow({
     >
       <div
         className={cn(
-          "min-w-0 max-w-[80%] rounded-pane surface-bubble text-foreground",
+          "min-w-0 max-w-[80%] rounded-pane surface-bubble text-foreground [--code-block-backdrop:var(--message-surface)]",
           BUBBLE_CHIP_CLASS_NAME,
           expanded && "w-full",
         )}
@@ -1312,7 +1312,10 @@ function UserTimelineRow({
           BUBBLE_CHIP_CLASS_NAME,
           userMessage.attribution === "guest"
             ? guestBubbleClassName(false)
-            : !mediaOnly && !fileCardsOnly && !audioOnly && "surface-bubble",
+            : !mediaOnly &&
+                !fileCardsOnly &&
+                !audioOnly &&
+                "surface-bubble [--code-block-backdrop:var(--message-surface)]",
           !folded && !mediaOnly && !fileCardsOnly && !audioOnly && "px-3.5 py-2.5",
           folded && expanded && "w-full",
         )}

@@ -6,6 +6,7 @@ import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import type { ServerProvider } from "@t3tools/contracts/server";
+import { DEFAULT_RESOLVED_KEYBINDINGS } from "@t3tools/shared/keybindings";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { useNavigate } from "@tanstack/react-router";
 import { useGT } from "gt-react";
@@ -68,6 +69,7 @@ export function NoProjectsComposer({
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const { resolvedTheme } = useTheme();
   const serverConfig = useEnvironment(environmentId)?.serverConfig ?? null;
+  const scriptKeybindings = serverConfig?.keybindings ?? DEFAULT_RESOLVED_KEYBINDINGS;
   const canOperateThread = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const providerStatuses =
     useAtomValue(serverEnvironment.providersValueAtom(environmentId)) ?? EMPTY_PROVIDERS;
@@ -224,6 +226,7 @@ export function NoProjectsComposer({
           resolvedTheme={resolvedTheme}
           settings={settings}
           keybindings={keybindings}
+          scriptKeybindings={scriptKeybindings}
           getShortcutContext={getNoProjectsShortcutContext}
           terminalOpen={false}
           gitCwd={null}

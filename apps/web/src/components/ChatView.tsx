@@ -2356,8 +2356,11 @@ export default function ChatView(props: ChatViewProps) {
     sendInFlightRef,
   });
 
-  const { focusComposer: focusComposerStable, scheduleComposerFocus: scheduleComposerFocusStable } =
-    useComposerFocus(composerRef, layoutPaneFocusedRef);
+  const {
+    focusComposer: focusComposerStable,
+    restoreComposerFocus,
+    scheduleComposerFocus: scheduleComposerFocusStable,
+  } = useComposerFocus(composerRef, layoutPaneFocusedRef);
   const canInterruptRunningThread =
     canOperateThread && deriveCanInterruptRunningThread(activeThread !== undefined, activeRuntime);
   const onInterrupt = async () => {
@@ -2814,7 +2817,7 @@ export default function ChatView(props: ChatViewProps) {
     );
   });
   const focusOpenedThreadComposer = useStableCallback(() => {
-    if (!isCoveredByModal(composerOverlayElement)) focusComposerStable();
+    if (!isCoveredByModal(composerOverlayElement)) restoreComposerFocus();
   });
   useFocusComposerOnThreadOpen(
     activeThreadRef,
@@ -5094,6 +5097,7 @@ export default function ChatView(props: ChatViewProps) {
                               resolvedTheme={resolvedTheme}
                               settings={settings}
                               keybindings={keybindings}
+                              scriptKeybindings={scriptKeybindings}
                               getShortcutContext={getShortcutContextStable}
                               terminalOpen={Boolean(terminalUiState.terminalOpen)}
                               gitCwd={gitCwd}

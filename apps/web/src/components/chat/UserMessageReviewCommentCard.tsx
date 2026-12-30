@@ -37,7 +37,7 @@ export default function UserMessageReviewCommentCard({
   const sectionTitle = resolveReviewCommentSectionTitle(comment);
 
   return (
-    <div className="space-y-2 rounded-card border border-transparent surface-card p-3">
+    <div className="space-y-2 rounded-card border border-transparent surface-card p-3 [--code-block-backdrop:var(--card-fill)]">
       <div className="space-y-1">
         <div className="text-label text-foreground">
           {formatWorkspaceRelativePath(comment.filePath, ctx.workspaceRoot)}

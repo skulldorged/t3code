@@ -29,6 +29,7 @@ function ScrollArea({
   scrollFadePadding = true,
   scrollbarGutter = false,
   hideScrollbars = false,
+  persistentHorizontalScrollbar = false,
   chainVerticalScroll = false,
   observeContent = false,
   radius = "inherit",
@@ -45,6 +46,8 @@ function ScrollArea({
   scrollFadePadding?: boolean;
   scrollbarGutter?: boolean;
   hideScrollbars?: boolean;
+  /** Shows the horizontal scrollbar at rest while content overflows sideways, even with `hideScrollbars`. */
+  persistentHorizontalScrollbar?: boolean;
   chainVerticalScroll?: boolean;
   observeContent?: boolean;
   radius?: "inherit" | "none";
@@ -151,21 +154,31 @@ function ScrollArea({
         )}
         data-slot="scroll-area-viewport"
       >
-        {observeContent ? (
-          // Base UI only observes content resizes through Content; minWidth overrides its fit-content default.
-          <ScrollAreaPrimitive.Content style={{ minWidth: 0 }}>
+        {observeContent || persistentHorizontalScrollbar ? (
+          // Base UI only observes content resizes through Content. Its fit-content default is needed
+          // to notice sideways growth; elsewhere minWidth overrides it.
+          <ScrollAreaPrimitive.Content
+            style={persistentHorizontalScrollbar ? undefined : { minWidth: 0 }}
+          >
             {children}
           </ScrollAreaPrimitive.Content>
         ) : (
           children
         )}
       </ScrollAreaPrimitive.Viewport>
-      {!hideScrollbars && (
-        <>
-          {orientation !== "horizontal" && <ScrollBar orientation="vertical" />}
-          {orientation !== "vertical" && <ScrollBar orientation="horizontal" />}
-          {orientation === "both" && <ScrollAreaPrimitive.Corner data-slot="scroll-area-corner" />}
-        </>
+      {!hideScrollbars && orientation !== "horizontal" && <ScrollBar orientation="vertical" />}
+      {((!hideScrollbars && orientation !== "vertical") || persistentHorizontalScrollbar) && (
+        <ScrollBar
+          orientation="horizontal"
+          className={
+            persistentHorizontalScrollbar
+              ? "opacity-100 [--app-scrollbar-thumb:color-mix(in_srgb,var(--muted-foreground)_60%,transparent)] [--app-scrollbar-thumb-hover:color-mix(in_srgb,var(--muted-foreground)_80%,transparent)]"
+              : undefined
+          }
+        />
+      )}
+      {!hideScrollbars && orientation === "both" && (
+        <ScrollAreaPrimitive.Corner data-slot="scroll-area-corner" />
       )}
     </ScrollAreaPrimitive.Root>
   );

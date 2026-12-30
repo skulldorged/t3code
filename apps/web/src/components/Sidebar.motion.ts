@@ -34,8 +34,12 @@ function progress(animation: Animation) {
     : (animation.effect?.getComputedTiming().progress ?? 0);
 }
 
-function entryOpacity(animation: Animation) {
-  return Math.max(0, (progress(animation) - ENTRY_FADE_START) / (1 - ENTRY_FADE_START));
+const rowId = (row: HTMLElement) =>
+  row.querySelector<HTMLElement>("[data-sidebar-row]")?.dataset.sidebarRow;
+
+function entryOpacity({ animation, from }: { animation: Animation; from: number }) {
+  const fade = Math.max(0, (progress(animation) - ENTRY_FADE_START) / (1 - ENTRY_FADE_START));
+  return from + (1 - from) * fade;
 }
 
 function crossingRows(order: readonly HTMLElement[], previousIndex: Map<HTMLElement, number>) {
@@ -60,7 +64,6 @@ function crossingRows(order: readonly HTMLElement[], previousIndex: Map<HTMLElem
   }
   return new Set(retained.filter((node) => !ordered.has(node)));
 }
-
 /** Position the list so all direct children's offsetTop share an origin. */
 export function createSidebarListMotion(parent: HTMLUListElement) {
   let positions: Map<HTMLElement, RowPosition> | null = null;
@@ -69,8 +72,11 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
     "(prefers-reduced-motion: reduce)",
   );
   const running = new Map<HTMLElement, { animation: Animation; offset: number }>();
-  const entering = new Map<HTMLElement, { animation: Animation; travel: number }>();
-  const exiting = new Map<HTMLElement, Animation>();
+  const entering = new Map<HTMLElement, { animation: Animation; travel: number; from: number }>();
+  const exiting = new Map<
+    HTMLElement,
+    { animation: Animation; from: number; id: string | undefined }
+  >();
   // The scroll clamp's part of a row's offset, added on top of its own motion so an app
   // scroll can drop it alone.
   const shifted = new Map<HTMLElement, { animation: Animation; shift: number }>();
@@ -114,8 +120,10 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
   };
   const clearFades = () => {
     for (const entry of entering.values()) entry.animation.cancel();
-    for (const animation of exiting.values()) animation.cancel();
-    for (const node of exiting.keys()) node.remove();
+    for (const [clone, exit] of exiting) {
+      exit.animation.cancel();
+      clone.remove();
+    }
     entering.clear();
     exiting.clear();
   };
@@ -151,15 +159,16 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
     });
     parent.append(clone);
     const entry = entering.get(node);
+    const from = entry ? entryOpacity(entry) : 1;
     const animation = clone.animate(
       [
-        { opacity: entry ? entryOpacity(entry.animation) : 1, transform: "translateY(0px)" },
+        { opacity: from, transform: "translateY(0px)" },
         { opacity: 0, offset: EXIT_FADE_END },
         { opacity: 0, transform: `translateY(${travel}px)` },
       ],
       motionTiming,
     );
-    exiting.set(clone, animation);
+    exiting.set(clone, { animation, from, id: rowId(node) });
     animation.addEventListener(
       "finish",
       () => {
@@ -168,6 +177,22 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
       },
       { once: true },
     );
+  };
+
+  // Reopening a group mounts new rows while the clones of the old ones still fade. Each returning
+  // row replaces its clone and continues from the clone's opacity.
+  const takeOverExits = (arriving: readonly HTMLElement[]) => {
+    const opacities = new Map<HTMLElement, number>();
+    const rows = new Map(arriving.map((node) => [rowId(node), node]));
+    for (const [clone, exit] of exiting) {
+      const row = exit.id === undefined ? undefined : rows.get(exit.id);
+      if (row === undefined) continue;
+      opacities.set(row, exit.from * Math.max(0, 1 - progress(exit.animation) / EXIT_FADE_END));
+      exit.animation.cancel();
+      clone.remove();
+      exiting.delete(clone);
+    }
+    return opacities;
   };
 
   const cancel = (node: HTMLElement) => {
@@ -320,8 +345,15 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
         }
         return undefined;
       };
+      let resumed: ReadonlyMap<HTMLElement, number> = new Map();
       if (!shouldAnimate) clearFades();
       else {
+        // Before this update adds its own clones: a row that changes place still fades out and in.
+        if (exiting.size > 0) {
+          resumed = takeOverExits(
+            nextOrder.filter((node) => !positions!.has(node) || crossing.has(node)),
+          );
+        }
         for (const [node, position] of next) {
           const previousTop = positions!.get(node)?.top;
           if (
@@ -369,17 +401,19 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
                 index,
                 (n) => positions!.has(n) && !crossing.has(n),
               );
-              const travel = delta === undefined ? -rowTravel(position.height) : delta - shift;
+              const from = resumed.get(node) ?? 0;
+              const travel =
+                (delta === undefined ? -rowTravel(position.height) : delta - shift) * (1 - from);
               if (!passesViewport(position.top, travel, position.height)) continue;
               const animation = node.animate(
                 [
-                  { opacity: 0, transform: `translateY(${travel}px)` },
-                  { opacity: 0, offset: ENTRY_FADE_START },
+                  { opacity: from, transform: `translateY(${travel}px)` },
+                  { opacity: from, offset: ENTRY_FADE_START },
                   { opacity: 1, transform: "translateY(0px)" },
                 ],
                 motionTiming,
               );
-              entering.set(node, { animation, travel });
+              entering.set(node, { animation, travel, from });
               animation.addEventListener(
                 "finish",
                 () => {

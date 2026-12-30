@@ -2536,6 +2536,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
                 />
                 {timelineScrollNode ? (
                   <TimelineMinimap
+                    environmentId={activeThreadEnvironmentId}
                     scrollNode={timelineScrollNode}
                     ref={minimapRef}
                     items={minimapItems}

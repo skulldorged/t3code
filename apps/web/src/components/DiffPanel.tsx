@@ -2203,9 +2203,12 @@ export default function DiffPanel({
             ) : (
               <div className="min-h-0 flex-1 scroll-pt-[var(--surface-top-inset,0px)] overflow-auto p-2 pt-under-header-2">
                 <div className="space-y-2">
-                  <p className="text-caption text-dim-foreground">
-                    {renderablePatch?.kind === "raw" ? renderablePatch.reason : null}
-                  </p>
+                  {/* A failed edit records the provider's message when it has no patch. */}
+                  {toolCallSelection && toolCallItem?.status === "failed" ? null : (
+                    <p className="text-caption text-dim-foreground">
+                      {renderablePatch?.kind === "raw" ? renderablePatch.reason : null}
+                    </p>
+                  )}
                   <pre
                     className={cn(
                       "max-h-[72vh] rounded-control surface-well p-3 font-mono text-caption leading-relaxed text-muted-foreground",
