@@ -25,6 +25,12 @@ export function dismissSheet(): void {
   native.dismissSheet();
 }
 
+/** See T3UIKit.reducesMotion. */
+export function reducesMotion(): boolean {
+  native ??= new T3UIKit();
+  return native.reducesMotion();
+}
+
 /** See T3UIKit.bottomBarLine. */
 export function bottomBarLine(): number | undefined {
   native ??= new T3UIKit();

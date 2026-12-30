@@ -270,12 +270,14 @@ function tabAudioState(overlay: DesktopPreviewOverlay | null): TabAudioState {
 function PanelTabStrip({
   notched,
   noDrag,
+  touchPanY,
   ref,
   onKeyDown,
   children,
 }: {
   notched: boolean;
   noDrag: boolean;
+  touchPanY: boolean;
   ref: Ref<HTMLDivElement>;
   onKeyDown?: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
   children: ReactNode;
@@ -303,7 +305,13 @@ function PanelTabStrip({
       data-right-panel-tab-list
       onKeyDown={onKeyDown}
     >
-      <div className="flex h-full w-max min-w-full items-center gap-1 in-data-dragging-selection:overflow-x-clip">
+      <div
+        className={cn(
+          "flex h-full w-max min-w-full items-center gap-1 in-data-dragging-selection:overflow-x-clip",
+          // Native horizontal panning cancels a finger drag even when there's nothing to scroll.
+          touchPanY && "touch-pan-y touch-pinch-zoom",
+        )}
+      >
         {children}
       </div>
     </ScrollArea>
@@ -1345,6 +1353,11 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       notched={notched}
       // A scrolling strip in the title bar leaves the drag region, so trackpad scrolls reach it.
       noDrag={ownsDesktopTitleBar && tabScrollState.hasOverflow}
+      touchPanY={
+        props.onMoveSurfaces !== undefined &&
+        props.surfaces.length > 1 &&
+        !tabScrollState.hasOverflow
+      }
       ref={attachTabList}
       onKeyDown={(event) => {
         if (!hasSelection || event.key !== "Escape" || event.defaultPrevented) return;

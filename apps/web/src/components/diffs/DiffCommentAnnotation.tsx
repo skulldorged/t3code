@@ -184,7 +184,7 @@ export function DiffCommentAnnotation({
         </div>
         <p
           dir={markdownProseDirection(displayedText)}
-          className="min-w-0 px-2.5 pt-1.5 pb-2.5 whitespace-pre-wrap text-body leading-5"
+          className="min-w-0 px-2.5 pt-1.5 pb-2.5 wrap-anywhere whitespace-pre-wrap text-body leading-5"
         >
           {displayedText}
         </p>

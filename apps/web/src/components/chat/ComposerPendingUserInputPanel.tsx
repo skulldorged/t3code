@@ -44,6 +44,7 @@ export interface PendingUserInputPrimaryAction {
 
 interface PendingUserInputPanelProps {
   actionsInComposer?: boolean;
+  embedded?: boolean;
   pendingUserInputs: PendingUserInput[];
   cwd: string | undefined;
   threadRef: ScopedThreadRef;
@@ -67,6 +68,7 @@ interface PendingUserInputPanelProps {
 
 export const ComposerPendingUserInputPanel = memo(function ComposerPendingUserInputPanel({
   actionsInComposer = false,
+  embedded = false,
   pendingUserInputs,
   cwd,
   threadRef,
@@ -91,6 +93,7 @@ export const ComposerPendingUserInputPanel = memo(function ComposerPendingUserIn
     <ComposerPendingUserInputCard
       key={activePrompt.requestId}
       actionsInComposer={actionsInComposer}
+      embedded={embedded}
       prompt={activePrompt}
       questionCount={countPendingUserInputQuestions(pendingUserInputs)}
       cwd={cwd}
@@ -113,6 +116,7 @@ export const ComposerPendingUserInputPanel = memo(function ComposerPendingUserIn
 
 const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard({
   actionsInComposer,
+  embedded,
   prompt,
   questionCount,
   cwd,
@@ -131,6 +135,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
   onWriteAnswer,
 }: {
   actionsInComposer: boolean;
+  embedded: boolean;
   prompt: PendingUserInput;
   questionCount: number;
   cwd: string | undefined;
@@ -459,7 +464,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
                         }
                         multiSelect={activeQuestion.multiSelect === true}
                         selected={isSelected}
-                        shortcutKey={index < 9 ? index + 1 : null}
+                        shortcutKey={index < 9 && !embedded ? index + 1 : null}
                         shortcutPrefix={shortcutBadgePrefix}
                         disabled={disabled || isResponding}
                         onSelect={() => handleOptionSelection(activeQuestion.id, optionValue)}

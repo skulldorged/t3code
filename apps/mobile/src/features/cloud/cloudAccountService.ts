@@ -1,6 +1,10 @@
 import type { getClerkInstance } from "@clerk/expo";
 import { selfHostedAuth } from "./selfHostedAuth";
-import { createCloudAccountService, ManagedRelay } from "@t3tools/client-runtime/relay";
+import {
+  createCloudAccountService,
+  ManagedRelay,
+  type ManagedRelaySessionInput,
+} from "@t3tools/client-runtime/relay";
 import {
   reportAtomCommandResult,
   runAtomCommand,
@@ -43,11 +47,13 @@ export function deactivateCloudRelayAccount(): void {
 export function activateCloudRelayAccount(
   accountId: string,
   tokenProvider: () => Promise<string | null>,
+  readSignIn?: ManagedRelaySessionInput["readSignIn"],
 ): void {
   setAgentAwarenessRelayTokenProvider(tokenProvider, accountId);
   managedRelaySessionOwnership.setOwner("ui", {
     accountId,
     readClerkToken: tokenProvider,
+    ...(readSignIn ? { readSignIn } : {}),
   });
   void refreshBackgroundManagedRelayAuth();
 }
@@ -56,6 +62,19 @@ function clerkTokenReader(clerk: ClerkInstance): () => Promise<string | null> {
   return async () =>
     clerk.session ? await clerk.session.getToken(resolveRelayClerkTokenOptions()) : null;
 }
+
+/** The plain session token only says who is signed in. Fresh, so a sign-out elsewhere shows. */
+const signInReader = (clerk: ClerkInstance) => {
+  // Self-hosted sign-in has no separate session to read: its token refresh already shows a sign-out.
+  if (clerk === selfHostedAuth) return undefined;
+  const clerkSource = clerk as Exclude<ClerkInstance, typeof selfHostedAuth>;
+  return () => {
+    const { session } = clerkSource;
+    return session
+      ? { id: session.id, readToken: () => session.getToken({ skipCache: true }) }
+      : null;
+  };
+};
 
 const cleanUpCloudAccount = async (
   clerk: ClerkInstance,
@@ -109,7 +128,7 @@ export const cloudAccountService = createCloudAccountService<ClerkInstance>({
     await restoreCloudComposerDrafts(accountId);
   },
   activate: ({ source, accountId, isAccountTransition }) => {
-    activateCloudRelayAccount(accountId, clerkTokenReader(source));
+    activateCloudRelayAccount(accountId, clerkTokenReader(source), signInReader(source));
     // Issued after cleanup so the sheet never lists the previous account's environments.
     if (isAccountTransition) requestConnectOnboarding(accountId);
   },
