@@ -334,7 +334,7 @@ export function startAppServices(): AppRouter {
     void ensureClientSettingsHydrated().then(writeConnectionLabel, () => undefined);
   }
   void whenLocaleReady().then(() => startDocumentTitle(router));
-  startKeybindingsUpdateToasts();
+  startKeybindingsUpdateToasts(router);
   startThreadNotifications(appAtomRegistry, router);
   startShellThreadsPublisher(appAtomRegistry);
   startHostEnvironmentLookup();

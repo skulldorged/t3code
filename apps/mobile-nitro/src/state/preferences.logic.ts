@@ -24,7 +24,13 @@ import {
 } from "@t3tools/contracts/settings";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { MOBILE_THEME_IDS, type MobileThemeId } from "@t3tools/shared/mobileTheme";
+import {
+  MOBILE_THEME_IDS,
+  type MobileThemeId,
+  readSavedMobileThemes,
+} from "@t3tools/shared/mobileTheme";
+import type { ThemeDefinition } from "@t3tools/shared/themePalettes";
+
 import { NAVIGATION_TAB_ORDER, type NavigationTab } from "../navigation/navigationTabs.ts";
 
 // apps/mobile's lib/appearancePreferences.ts & lib/terminalPreferences.ts.
@@ -159,8 +165,11 @@ export function resolveCodeSurfaceMetrics(codeFontSize: number): ResolvedCodeSur
 export const ThemePreference = Schema.Literals(["auto", "light", "dark"]);
 export type ThemePreference = typeof ThemePreference.Type;
 
-/** apps/mobile's color themes, including Android Material You. */
-export const ThemeId = Schema.Literals(MOBILE_THEME_IDS);
+/** apps/mobile's color themes, including Android Material You and those added on this device. */
+export const ThemeId = Schema.Union([
+  Schema.Literals(MOBILE_THEME_IDS),
+  Schema.TemplateLiteral(["custom:", Schema.String]),
+]);
 export type ThemeId = MobileThemeId;
 
 export const MobileFontId = Schema.Literals(["system", "dm-sans"]);
@@ -249,6 +258,12 @@ const Preferences = Schema.Struct({
   lightThemeId: ThemeId,
   darkThemeId: ThemeId,
   surfaceStyle: SurfaceStyle,
+  /** Themes added on this device; the theme ids name them as `custom:<id>`. */
+  customThemes: Schema.Array(
+    Schema.declare(
+      (value): value is ThemeDefinition => typeof value === "object" && value !== null,
+    ),
+  ),
   toolCallVisibility: ToolCallVisibility,
   /** `null` follows the platform default (`system` on iOS, `dm-sans` on Android). */
   fontId: Schema.NullOr(MobileFontId),
@@ -274,12 +289,13 @@ const Preferences = Schema.Struct({
   pullRequestNewestFirst: Schema.Boolean,
   pullRequestSavedViews: Schema.Array(PullRequestSavedView),
   issueSavedViews: Schema.Array(IssueSavedView),
-  sidebarThreadGroupTint: Schema.Boolean,
   workingShelfEnabled: Schema.Boolean,
   boringSidebarEnabled: Schema.Boolean,
   foldBackgroundUpdates: Schema.Boolean,
   /** Set once the Labs page's experimental-features notice is dismissed. */
   labsWarningAccepted: Schema.Boolean,
+  /** Shows the hidden Labs section. Typing its phrase into settings search sets this. */
+  hiddenSettingsUnlocked: Schema.Boolean,
   useLastProjectForNewThreads: Schema.Boolean,
   lastThreadProject: Schema.NullOr(ThreadProjectRef),
   /** The model and options last picked for a new chat, which the next one starts on. */
@@ -336,6 +352,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   lightThemeId: "t3-code",
   darkThemeId: "t3-code",
   surfaceStyle: DEFAULT_CLIENT_SETTINGS.surfaceStyle,
+  customThemes: [],
   toolCallVisibility: "showAll",
   fontId: null,
   monoFontId: "system",
@@ -357,11 +374,11 @@ export const DEFAULT_PREFERENCES: Preferences = {
   pullRequestNewestFirst: true,
   pullRequestSavedViews: [],
   issueSavedViews: [],
-  sidebarThreadGroupTint: false,
   workingShelfEnabled: true,
   boringSidebarEnabled: false,
   foldBackgroundUpdates: false,
   labsWarningAccepted: false,
+  hiddenSettingsUnlocked: false,
   useLastProjectForNewThreads: true,
   lastThreadProject: null,
   lastModelSelection: null,
@@ -477,6 +494,7 @@ export function decodePreferences(raw: string | undefined): Preferences {
     lightThemeId: fieldOr(ThemeId, record.lightThemeId, DEFAULT_PREFERENCES.lightThemeId),
     darkThemeId: fieldOr(ThemeId, record.darkThemeId, DEFAULT_PREFERENCES.darkThemeId),
     surfaceStyle: fieldOr(SurfaceStyle, record.surfaceStyle, DEFAULT_PREFERENCES.surfaceStyle),
+    customThemes: readSavedMobileThemes(record.customThemes),
     toolCallVisibility: fieldOr(
       ToolCallVisibility,
       record.toolCallVisibility,
@@ -549,10 +567,6 @@ export function decodePreferences(raw: string | undefined): Preferences {
       Array.isArray(record.issueSavedViews) && record.issueSavedViews.length > 0
         ? record.issueSavedViews.filter(cachedSchemaIs(IssueSavedView))
         : DEFAULT_PREFERENCES.issueSavedViews,
-    sidebarThreadGroupTint: boolOr(
-      record.sidebarThreadGroupTint,
-      DEFAULT_PREFERENCES.sidebarThreadGroupTint,
-    ),
     workingShelfEnabled: boolOr(
       record.workingShelfEnabled,
       DEFAULT_PREFERENCES.workingShelfEnabled,
@@ -568,6 +582,10 @@ export function decodePreferences(raw: string | undefined): Preferences {
     labsWarningAccepted: boolOr(
       record.labsWarningAccepted,
       DEFAULT_PREFERENCES.labsWarningAccepted,
+    ),
+    hiddenSettingsUnlocked: boolOr(
+      record.hiddenSettingsUnlocked,
+      DEFAULT_PREFERENCES.hiddenSettingsUnlocked,
     ),
     useLastProjectForNewThreads: boolOr(
       record.useLastProjectForNewThreads,

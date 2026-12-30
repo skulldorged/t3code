@@ -4,7 +4,10 @@ import {
   type MobileFontId,
   type MobileMonoFontId,
 } from "./fontFamilies";
-import { MOBILE_THEME_IDS } from "@t3tools/shared/themePalettes";
+import {
+  MOBILE_THEME_IDS,
+  type MobileThemeId as GeneratedMobileThemeId,
+} from "@t3tools/shared/themePalettes";
 import {
   DEFAULT_MOBILE_THEME_ID,
   type MobileThemeAppearance,
@@ -14,7 +17,7 @@ import {
 
 export type MobileUniwindThemeName =
   | MobileThemeAppearance
-  | `${Exclude<MobileThemeId, typeof DEFAULT_MOBILE_THEME_ID | "material-you">}-${MobileThemeAppearance}`;
+  | `${Exclude<GeneratedMobileThemeId, typeof DEFAULT_MOBILE_THEME_ID>}-${MobileThemeAppearance}`;
 
 export interface MobileThemeRuntimeState {
   readonly baseFontSize: number;
@@ -48,9 +51,12 @@ export function getMobileUniwindThemeName(
   themeId: MobileThemeId,
   appearance: MobileThemeAppearance,
 ): MobileUniwindThemeName {
-  return themeId === DEFAULT_MOBILE_THEME_ID || themeId === "material-you"
+  // Other themes, such as custom ones, have no generated stylesheet; their variables are scoped
+  // over the default one.
+  const generated = MOBILE_THEME_IDS.find((id) => id === themeId && id !== DEFAULT_MOBILE_THEME_ID);
+  return generated === undefined || generated === DEFAULT_MOBILE_THEME_ID
     ? appearance
-    : `${themeId}-${appearance}`;
+    : `${generated}-${appearance}`;
 }
 
 export function createMobileThemeRuntimeOperations(

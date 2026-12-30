@@ -4,6 +4,7 @@ import { DEFAULT_CLIENT_SETTINGS, type SurfaceStyle } from "@t3tools/contracts/s
 import { resolveMobileSurfaceStyleTokens } from "@t3tools/shared/mobileSurfaceStyle";
 import {
   DEFAULT_MOBILE_THEME_ID,
+  findCustomMobileTheme,
   PROJECT_ICON_COLORS,
   flattenThemeColor,
   getMobileThemeVariables,
@@ -13,6 +14,7 @@ import {
   themeColorWithAlpha,
   themeColorWithContrast,
 } from "@t3tools/shared/mobileTheme";
+import type { ThemeDefinition } from "@t3tools/shared/themePalettes";
 import { useSyncExternalStore } from "react";
 import { Platform } from "nitro-ui-core";
 import { Appearance } from "nitro-ui-renderer";
@@ -165,11 +167,13 @@ function withVisibleSelection(variables: MobileThemeVariables): MobileThemeVaria
 function buildTheme(
   themeId: ThemeId,
   appearance: MobileThemeAppearance,
+  customThemes: ReadonlyArray<ThemeDefinition>,
   surfaceStyle: SurfaceStyle,
 ) {
   const baseVariables = getMobileThemeVariables(
     themeId === "material-you" ? DEFAULT_MOBILE_THEME_ID : themeId,
     appearance,
+    customThemes,
   );
   const systemPalettes = themeId === "material-you" ? readSystemColorPalettes() : null;
   const resolved =
@@ -272,15 +276,34 @@ export type Theme = ReturnType<typeof buildTheme>;
 
 const cache = new Map<string, Theme>();
 
+const customCache = new WeakMap<ThemeDefinition, Map<string, Theme>>();
+
+/** Themes are kept by id, and added ones by their definition, which an edit replaces. */
 export function themeFor(
   themeId: ThemeId,
   appearance: MobileThemeAppearance,
-  surfaceStyle = DEFAULT_CLIENT_SETTINGS.surfaceStyle,
+  customThemes: ReadonlyArray<ThemeDefinition>,
+  surfaceStyle: SurfaceStyle = DEFAULT_CLIENT_SETTINGS.surfaceStyle,
 ): Theme {
+  const custom = findCustomMobileTheme(themeId, customThemes);
+  if (custom !== undefined) {
+    let themes = customCache.get(custom);
+    if (themes === undefined) {
+      themes = new Map();
+      customCache.set(custom, themes);
+    }
+    const customKey = `${appearance}:${surfaceStyle}`;
+    let theme = themes.get(customKey);
+    if (theme === undefined) {
+      theme = buildTheme(themeId, appearance, customThemes, surfaceStyle);
+      themes.set(customKey, theme);
+    }
+    return theme;
+  }
   const key = `${themeId}:${appearance}:${surfaceStyle}`;
   let theme = cache.get(key);
   if (theme === undefined) {
-    theme = buildTheme(themeId, appearance, surfaceStyle);
+    theme = buildTheme(themeId, appearance, customThemes, surfaceStyle);
     cache.set(key, theme);
   }
   return theme;
@@ -324,7 +347,8 @@ export function useTheme(): Theme {
     appearance === "dark" ? preferences.darkThemeId : preferences.lightThemeId,
   );
   const surfaceStyle = useAtomValue(preferencesAtom, (preferences) => preferences.surfaceStyle);
-  return themeFor(themeId, appearance, surfaceStyle);
+  const customThemes = useAtomValue(preferencesAtom, (preferences) => preferences.customThemes);
+  return themeFor(themeId, appearance, customThemes, surfaceStyle);
 }
 
 /** apps/mobile's projectMonogramColor: a stable hue from the project's name. */

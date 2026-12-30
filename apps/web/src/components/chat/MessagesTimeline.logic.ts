@@ -52,6 +52,7 @@ import {
   type ToolGroupSummaryKind,
   type ViewedImage,
   liveThoughtLine,
+  collapseWorkEntryWhitespace,
   workEntryHiddenByToolCallVisibility,
   workEntryIsFoldableTrailingActivity,
   formatSystemNoticeDisplayText,
@@ -166,7 +167,7 @@ function workEntryIsActiveTurnActivity(entry: WorkLogEntry): boolean {
 // Undefined leaves the label to the row, which knows the workspace root to shorten paths with.
 function singleToolCallLabel(entry: WorkLogEntry, resolve: MessageResolver): string | undefined {
   if (entry.itemType === "reasoning") {
-    return entry.detail?.trim().replace(/\s+/g, " ") || resolve(msg("Thought"));
+    return collapseWorkEntryWhitespace(entry.detail ?? "") || resolve(msg("Thought"));
   }
   const toolPresentation = resolveWorkEntryToolPresentation(entry, "completed", resolve);
   if (toolPresentation) return toolPresentation.displayName;
@@ -219,7 +220,7 @@ export function workEntryDisplayLabel(
     );
   }
   if (entry.itemType === "reasoning" || entry.tone === "thinking") {
-    const thought = entry.detail?.trim().replace(/\s+/g, " ");
+    const thought = collapseWorkEntryWhitespace(entry.detail ?? "");
     return thought || entry.label;
   }
   const toolPresentation = resolveWorkEntryToolPresentation(entry, undefined, resolve);
@@ -322,7 +323,7 @@ export function liveWorkEntryLabel(
   const status = liveActivityToolStatus(entry.toolLifecycleStatus, active);
   if (entry.itemType === "reasoning") {
     return (
-      entry.detail?.trim().replace(/\s+/g, " ") ||
+      collapseWorkEntryWhitespace(entry.detail ?? "") ||
       (status === "inProgress" ? resolve(msg("Thinking")) : resolve(msg("Thought")))
     );
   }

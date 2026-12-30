@@ -3284,12 +3284,13 @@ export default function ChatView(props: ChatViewProps) {
       pendingHandoffSelection.instanceId,
       providerStatuses,
     );
-  const pendingHandoff = resolvePendingHandoff(
-    useThreadStructureValue(routeThreadDetailRef, selectPendingHandoffSource),
-    usablePendingHandoffSelection,
-    providerStatuses,
-    freshSessionPending,
-  );
+  const hasPendingHandoff =
+    resolvePendingHandoff(
+      useThreadStructureValue(routeThreadDetailRef, selectPendingHandoffSource),
+      usablePendingHandoffSelection,
+      providerStatuses,
+      freshSessionPending,
+    ) !== null;
   // A send in flight is already taking the merged context along.
   const mergeBackPending =
     !isSendBusy &&
@@ -3325,7 +3326,7 @@ export default function ChatView(props: ChatViewProps) {
   // the fresh session armed by /clear inherits it.
   const resumeCompactionDeadlineMs =
     activeContextWindow &&
-    pendingHandoff === null &&
+    !hasPendingHandoff &&
     !freshSessionPending &&
     resolveIdleCompaction(
       settings,

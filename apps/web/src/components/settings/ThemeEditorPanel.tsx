@@ -1,4 +1,13 @@
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import {
+  getManagedEditorColors,
+  hasValidSimpleEditorColors,
+  isThemeEditorColor,
+  THEME_EDITOR_COLOR_FAMILY_BY_ROLE,
+  THEME_EDITOR_ROLE_GROUPS,
+  THEME_EDITOR_SIMPLE_ROLES,
+  type ThemeEditorColorFamily,
+} from "@t3tools/client-runtime/theme-editor";
 import { foldSearchText } from "@t3tools/shared/path";
 import {
   CrosshairIcon,
@@ -25,13 +34,11 @@ import {
   applyThemeColorPreview,
   THEME_COLOR_ROLES,
   THEME_FILE_VERSION,
-  createVividThemeColors,
   getCustomThemes,
   getStandardThemeColors,
   getThemeColorsForMode,
   getThemeModes,
   installCustomTheme,
-  isThemeColor,
   parseThemeFile,
   removeCustomTheme,
   themeIdFromName,
@@ -69,10 +76,8 @@ import {
   showThemeInspectorHover,
   type ThemeElementInspection,
 } from "./themeInspector";
-import { mSource, msg, T, useGT, useMessages, plural, part, type Msg } from "gt-react";
+import { mSource, T, useGT, useMessages, plural, part } from "gt-react";
 import type { MessageResolver } from "../../i18n/messages";
-
-const THEME_EDITOR_SIMPLE_ROLES: ReadonlyArray<ThemeColorRole> = ["canvas", "accent"];
 
 // The strip under the two guided picks previews the palette they derive.
 const THEME_EDITOR_DERIVED_STRIP_ROLES: ReadonlyArray<ThemeColorRole> = [
@@ -87,205 +92,6 @@ const THEME_EDITOR_DERIVED_STRIP_ROLES: ReadonlyArray<ThemeColorRole> = [
   "warning",
   "error",
 ];
-
-type ThemeEditorColorFamily = Readonly<{
-  id: string;
-  label: string | Msg;
-  role: ThemeColorRole;
-  roles: ReadonlyArray<ThemeColorRole>;
-}>;
-
-const THEME_EDITOR_ROLE_GROUPS: ReadonlyArray<{
-  id: string;
-  title: string;
-  families: ReadonlyArray<ThemeEditorColorFamily>;
-}> = [
-  {
-    id: "foundation",
-    title: msg("Foundation"),
-    families: [
-      {
-        id: "background",
-        label: msg("Background"),
-        role: "canvas",
-        roles: ["canvas", "chrome", "toolbar"],
-      },
-      { id: "surface", label: msg("Surface"), role: "surface", roles: ["surface"] },
-      {
-        id: "raised-surface",
-        label: msg("Raised surface"),
-        role: "surfaceRaised",
-        roles: ["surfaceRaised"],
-      },
-      {
-        id: "overlay",
-        label: msg("Overlay"),
-        role: "surfaceOverlay",
-        roles: ["surfaceOverlay"],
-      },
-      {
-        id: "text",
-        label: msg("Text"),
-        role: "text",
-        roles: ["text", "toolbarForeground", "toolbarControlForeground"],
-      },
-      {
-        id: "muted-text",
-        label: msg("Muted text"),
-        role: "mutedForeground",
-        roles: [
-          "textMuted",
-          "mutedForeground",
-          "placeholder",
-          "secondaryLabel",
-          "iconMuted",
-          "sidebarMutedForeground",
-        ],
-      },
-      {
-        id: "border",
-        label: msg("Border"),
-        role: "border",
-        roles: ["border", "toolbarBorder", "sidebarBorder"],
-      },
-      {
-        id: "input",
-        label: msg({ context: "theme color for text fields" })`Input`,
-        role: "input",
-        roles: ["input"],
-      },
-    ],
-  },
-  {
-    id: "sidebar",
-    title: msg("Sidebar"),
-    families: [
-      {
-        id: "sidebar-background",
-        label: msg("Sidebar background"),
-        role: "sidebar",
-        roles: ["sidebar", "sidebarForeground"],
-      },
-      {
-        id: "sidebar-controls",
-        label: msg("Sidebar controls"),
-        role: "sidebarControlSurface",
-        roles: ["sidebarControlSurface"],
-      },
-      {
-        id: "sidebar-selection",
-        label: msg("Sidebar selection"),
-        role: "sidebarRowSelected",
-        roles: ["sidebarRowHover", "sidebarRowActive", "sidebarRowSelected"],
-      },
-    ],
-  },
-  {
-    id: "brand-content",
-    title: msg("Brand & content"),
-    families: [
-      {
-        id: "accent",
-        label: msg("Accent"),
-        role: "accent",
-        roles: [
-          "accent",
-          "accentForeground",
-          "focus",
-          "update",
-          "updateForeground",
-          "updateSurface",
-          "terminalCursor",
-        ],
-      },
-      {
-        id: "subtle-surface",
-        label: msg("Subtle surface"),
-        role: "secondary",
-        roles: ["secondary", "secondaryForeground", "muted", "toolbarControl"],
-      },
-      {
-        id: "highlight-surface",
-        label: msg("Highlight surface"),
-        role: "accentSurface",
-        roles: ["accentSurface", "accentSurfaceForeground", "toolbarControlHover"],
-      },
-      {
-        id: "action",
-        label: msg("Action"),
-        role: "messageAction",
-        roles: ["messageAction", "messageActionForeground", "messageActionHover"],
-      },
-      {
-        id: "message-surface",
-        label: msg("Message surface"),
-        role: "messageSurface",
-        roles: ["messageSurface", "messageForeground"],
-      },
-      {
-        id: "code-surface",
-        label: msg("Code surface"),
-        role: "codeBackground",
-        roles: ["codeBackground", "codeForeground"],
-      },
-      {
-        id: "terminal-background",
-        label: msg("Terminal background"),
-        role: "terminalBackground",
-        roles: [
-          "terminalBackground",
-          "terminalForeground",
-          "terminalSelection",
-          "terminalScrollbar",
-          "terminalScrollbarHover",
-        ],
-      },
-    ],
-  },
-  {
-    id: "search",
-    title: msg("Search"),
-    families: [
-      {
-        id: "search-matches",
-        label: msg("Search matches"),
-        role: "searchMatchBackground",
-        roles: ["searchMatchBackground", "searchMatchForeground"],
-      },
-      {
-        id: "current-match",
-        label: msg("Current match"),
-        role: "searchMatchActiveBackground",
-        roles: ["searchMatchActiveBackground", "searchMatchActiveForeground"],
-      },
-    ],
-  },
-  {
-    id: "status",
-    title: msg("Status"),
-    families: [
-      {
-        id: "error",
-        label: msg("Error"),
-        role: "error",
-        roles: ["error", "errorForeground", "errorSurface"],
-      },
-      {
-        id: "warning",
-        label: msg("Warning"),
-        role: "warning",
-        roles: ["warning", "warningForeground", "warningSurface"],
-      },
-    ],
-  },
-];
-
-const THEME_EDITOR_COLOR_FAMILIES = THEME_EDITOR_ROLE_GROUPS.flatMap((group) => group.families);
-const THEME_EDITOR_COLOR_FAMILY_BY_ROLE = new Map(
-  THEME_EDITOR_COLOR_FAMILIES.flatMap((family) =>
-    family.roles.map((role) => [role, family] as const),
-  ),
-);
 
 function getThemeEditorColorFamily(role: ThemeColorRole): ThemeEditorColorFamily | null {
   return THEME_EDITOR_COLOR_FAMILY_BY_ROLE.get(role) ?? null;
@@ -308,26 +114,6 @@ function getThemeEditorColorsByAppearance(): ThemeEditorColorsByAppearance {
     light: getThemeEditorDefaults("light"),
     dark: getThemeEditorDefaults("dark"),
   };
-}
-
-function isThemeEditorColor(value: string): boolean {
-  return isThemeColor(value.trim());
-}
-
-function hasValidSimpleEditorColors(colors: ThemeEditorColors): boolean {
-  return isThemeEditorColor(colors.canvas) && isThemeEditorColor(colors.accent);
-}
-
-function getManagedEditorColors(
-  appearance: ThemeAppearance,
-  colors: ThemeEditorColors,
-): ThemeEditorColors {
-  const defaults = getStandardThemeColors(appearance);
-  return createVividThemeColors(
-    appearance,
-    isThemeEditorColor(colors.canvas) ? colors.canvas : defaults.canvas,
-    isThemeEditorColor(colors.accent) ? colors.accent : defaults.accent,
-  );
 }
 
 const PANEL_MARGIN = 8;
@@ -1144,7 +930,7 @@ export function ThemeEditorPanel({
         {THEME_EDITOR_SIMPLE_ROLES.map((role) => {
           const label = role === "canvas" ? gt`Background` : gt`Accent`;
           const value = activeColors[role];
-          const swatchValue = isThemeColor(value) ? value : "#000000";
+          const swatchValue = isThemeEditorColor(value) ? value : "#000000";
           return (
             <div
               className={cn(
@@ -1171,11 +957,13 @@ export function ThemeEditorPanel({
                     <span
                       className={cn(
                         "size-full rounded-item border group-focus-visible:ring-2 group-focus-visible:ring-inset group-focus-visible:ring-ring",
-                        isThemeColor(value)
+                        isThemeEditorColor(value)
                           ? "border-foreground/12"
                           : "border-dashed border-destructive/70",
                       )}
-                      style={isThemeColor(value) ? { backgroundColor: swatchValue } : undefined}
+                      style={
+                        isThemeEditorColor(value) ? { backgroundColor: swatchValue } : undefined
+                      }
                     />
                   </button>
                 }

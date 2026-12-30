@@ -1332,7 +1332,7 @@ function EditableFileSurface({
             startLine: entry.startLine,
             endLine: entry.endLine,
             text: entry.text,
-            contents: nextContents,
+            contents: editedText,
           }),
           ...(entry.createdAt !== undefined ? { createdAt: entry.createdAt } : {}),
         });
