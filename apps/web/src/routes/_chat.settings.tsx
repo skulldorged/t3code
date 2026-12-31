@@ -173,9 +173,11 @@ function SettingsContentLayout({ children }: { children: ReactNode }) {
               <AppRouteModalClose />
             </div>
           </header>
+          {/* Switches render a `position: fixed` input. Uncontained, it escapes the masked scroller
+              and Chromium 136 and older paint the mask itself, a black pane. */}
           <div
             key={`${contentScopeKey}:${restoreSignal}`}
-            className="min-h-0 flex flex-1 flex-col max-md:overflow-hidden"
+            className="contain-layout min-h-0 flex flex-1 flex-col max-md:overflow-hidden"
           >
             <SettingsScopeBoundary pathname={pathname}>{children}</SettingsScopeBoundary>
           </div>

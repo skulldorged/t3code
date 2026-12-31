@@ -60,7 +60,7 @@ import {
   deriveContentSideInsets,
   type NativeLayoutMetrics,
 } from "../../lib/reserved-regions";
-import { htmlRenderFromToolItem } from "@t3tools/shared/toolOutput";
+import { htmlRenderFromToolItem, sentMessageFromToolItem } from "@t3tools/shared/toolOutput";
 import type { AssistantCitation } from "@t3tools/contracts/assistantCitations";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import type {
@@ -194,6 +194,7 @@ import {
 import {
   environmentThreadDetails,
   environmentThreadShells,
+  threadActiveAgentCountAtom,
   threadEnvironment,
 } from "../../state/threads";
 import { appAtomRegistry } from "../../state/atom-registry";
@@ -682,6 +683,7 @@ function ThreadDetailBody(
     : false;
   const queuedCount = useThreadQueuedCount(props.selectedThreadDetailRef);
   const hasSubagents = useThreadHasSubagents(props.selectedThreadDetailRef);
+  const activeAgentCount = useAtomValue(threadActiveAgentCountAtom(props.selectedThreadDetailRef));
   const defaultComposerEditorRef = useRef<ComposerEditorHandle>(null);
   const composerEditorRef = props.draftMode?.editorRef ?? defaultComposerEditorRef;
   const isProviderSubagent = isProviderNativeSubagentThread(props.selectedThread.source);
@@ -1156,7 +1158,8 @@ function ThreadDetailBody(
           (item.type === "proposed_plan" ||
             (item.type === "dynamic_tool" &&
               item.status === "completed" &&
-              htmlRenderFromToolItem(item) !== undefined))
+              (sentMessageFromToolItem(item) !== undefined ||
+                htmlRenderFromToolItem(item) !== undefined)))
         );
       }),
     [jumpMessageId],
@@ -1877,6 +1880,7 @@ function ThreadDetailBody(
     detailRef: props.selectedThreadDetailRef,
     workspaceRoot: props.threadCwd,
     childThreadInputs,
+    activeAgentCount,
     onOpenAgents: hasSubagents
       ? () => {
           Keyboard.dismiss();

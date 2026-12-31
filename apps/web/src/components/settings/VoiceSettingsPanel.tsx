@@ -665,7 +665,7 @@ function CleanupModelRow() {
                   settingLabel={gt`Cleanup model`}
                   getModelDisabledReason={modelDisabledReason}
                   onInstanceModelChange={(instanceId, model) =>
-                    setModel(pickModelSelection(selection, instanceId, model))
+                    setModel(pickModelSelection(selection, instanceId, model, instanceEntries))
                   }
                 />
                 <TraitsPicker
@@ -1349,7 +1349,7 @@ function TranscriptionTest(props: {
         stacked={showTranscript}
         testControls={
           <div className="order-last flex min-w-0 max-w-full basis-full items-center gap-1 @min-[28rem]/model:order-none @min-[28rem]/model:basis-auto">
-            {speech.available ? (
+            {speech.available && !speech.destinationDisconnected ? (
               speech.state.phase !== "idle" ? (
                 <ComposerSpeechButton
                   state={speech.state}

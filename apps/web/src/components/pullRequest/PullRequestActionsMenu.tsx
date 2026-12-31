@@ -5,7 +5,10 @@ import {
   maintainerEditsChoiceInForce,
   type MaintainerEditsChoice,
 } from "@t3tools/client-runtime/pull-request-editing";
-import type { ChangeRequestTerminology } from "@t3tools/client-runtime/source-control-clients";
+import {
+  changeRequestSigil,
+  type ChangeRequestTerminology,
+} from "@t3tools/client-runtime/source-control-clients";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
@@ -558,7 +561,7 @@ export function PullRequestActionsMenu({
         <MenuItem
           onClick={() =>
             copyReference(
-              `#${reference.number}`,
+              `${changeRequestSigil(detail.provider)}${reference.number}`,
               resolve(
                 msg`Failed to copy ${select(
                   { term: changeRequestTermKind(terminology) },

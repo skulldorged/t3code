@@ -30,7 +30,6 @@ import { GitActionsControl } from "../GitActionsControl";
 import { Menu, MenuItem, MenuItemLabel, MenuPopup, MenuTrigger } from "../ui/menu";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { stackedThreadToast, toastManager } from "../ui/toast";
-import { useDiffTotalFormat } from "./DiffStatLabel";
 import { ThreadDetailsControl, ThreadDetailsMoreButton } from "./ThreadDetailsControl";
 import {
   THREAD_DETAILS_PANEL_ICON_CLASS,
@@ -57,6 +56,10 @@ interface ThreadRepositorySectionsProps {
   /** Says so when no repository is listed, instead of leaving the section blank. */
   explainsEmpty: boolean;
   showActions: boolean;
+  workspaceMutationId: string | null;
+  onOpenChanges:
+    | ((repositoryPath: string | null, scope: "branch" | "unstaged") => void)
+    | undefined;
 }
 
 const RepositorySection = memo(function RepositorySection(props: {
@@ -68,6 +71,8 @@ const RepositorySection = memo(function RepositorySection(props: {
   overflow: boolean;
   owner: { readonly threadId?: ThreadId; readonly projectId?: ProjectId };
   showActions: boolean;
+  workspaceMutationId: string | null;
+  onOpenChanges: ThreadRepositorySectionsProps["onOpenChanges"];
   onRemove: (key: string) => void;
   onRowElement: (key: string, element: HTMLButtonElement | null) => void;
 }) {
@@ -83,10 +88,10 @@ const RepositorySection = memo(function RepositorySection(props: {
     reportFailure: false,
   });
   const summary = repositorySectionSummary(status.data);
+  const showChanges = props.onOpenChanges !== undefined && summary?.isRepository === true;
   const ignoreNextRowClickRef = useRef(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const gt = useGT();
-  const formatDiffTotal = useDiffTotalFormat();
   const detail =
     summary === null
       ? (status.error ?? "")
@@ -101,16 +106,12 @@ const RepositorySection = memo(function RepositorySection(props: {
       : !summary.isRepository
         ? gt`Not a Git repository`
         : (summary.branch ?? gt`Detached HEAD`);
-  const hasDiff = summary?.isRepository === true && summary.changedFiles > 0;
   const hasPr = summary?.isRepository === true && summary.pullRequest !== null;
   const hasMenu = props.showActions || props.removable;
   const rowAriaLabel = [
     props.name,
     subtitle,
     hasPr && summary?.pullRequest ? `#${summary.pullRequest.number}` : null,
-    hasDiff && summary
-      ? gt`${{ additions: summary.insertions }} additions, ${{ deletions: summary.deletions }} deletions`
-      : null,
   ]
     .filter(Boolean)
     .join(", ");
@@ -162,31 +163,12 @@ const RepositorySection = memo(function RepositorySection(props: {
               <span className="min-w-0 flex-1 truncate" dir={textDirection(props.name)}>
                 {props.name}
               </span>
-              {hasDiff && summary ? (
-                <span
-                  aria-hidden="true"
-                  className="flex shrink-0 items-baseline gap-1.5 font-mono tabular-nums"
-                >
-                  <span
-                    className={
-                      summary.insertions > 0 ? "text-diff-addition" : "text-muted-foreground"
-                    }
-                  >
-                    +{formatDiffTotal(summary.insertions)}
-                  </span>
-                  <span
-                    className={
-                      summary.deletions > 0 ? "text-diff-deletion" : "text-muted-foreground"
-                    }
-                  >
-                    -{formatDiffTotal(summary.deletions)}
-                  </span>
-                </span>
-              ) : null}
             </span>
             {subtitle || hasPr ? (
               <span className="flex min-w-0 items-baseline gap-1.5 leading-4 text-muted-foreground">
-                <span dir="ltr" className="min-w-0 truncate">{subtitle}</span>
+                <span dir="ltr" className="min-w-0 truncate">
+                  {subtitle}
+                </span>
                 {hasPr && summary?.pullRequest ? (
                   <span className="ms-auto shrink-0 tabular-nums">
                     #{summary.pullRequest.number}
@@ -201,7 +183,7 @@ const RepositorySection = memo(function RepositorySection(props: {
           {subtitle ? <span className="block text-muted-foreground">{subtitle}</span> : null}
         </TooltipPopup>
       </Tooltip>
-      {hasMenu ? (
+      {hasMenu || showChanges ? (
         <GitActionsControl
           displayMode="panel"
           compactNonRepo
@@ -209,8 +191,11 @@ const RepositorySection = memo(function RepositorySection(props: {
           target={{ key: props.sectionKey, cwd: props.cwd, name: props.name }}
           threadRef={props.threadRef}
           owner={props.owner}
+          repositoryPath={props.sectionKey}
+          workspaceMutationId={props.workspaceMutationId}
           showActions={props.showActions}
-          showChanges={false}
+          showChanges={showChanges}
+          {...(props.onOpenChanges ? { onOpenChanges: props.onOpenChanges } : {})}
           menuOpen={menuOpen}
           onMenuOpenChange={setMenuOpen}
           menuFooter={
@@ -374,6 +359,8 @@ export function ThreadRepositorySections(props: ThreadRepositorySectionsProps) {
       overflow={index >= THREAD_REPOSITORY_SECTIONS_VISIBLE}
       owner={owner}
       showActions={props.showActions}
+      workspaceMutationId={props.workspaceMutationId}
+      onOpenChanges={props.onOpenChanges}
       onRemove={remove}
       onRowElement={handleRowElement}
     />

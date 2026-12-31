@@ -250,7 +250,7 @@ const config: ExpoConfig = {
   platforms: ["ios", "android"],
   scheme: [variant.scheme, iosBundleIdentifier],
   // Release builds stamp their version: iOS needs a numeric one, Android takes the release's own.
-  version: repoEnv.T3CODE_IOS_VERSION ?? repoEnv.T3CODE_MOBILE_VERSION ?? "2.6.3",
+  version: repoEnv.T3CODE_IOS_VERSION ?? repoEnv.T3CODE_MOBILE_VERSION ?? "2.6.4",
   runtimeVersion: {
     // Skip costly fingerprinting on dev launches; preview and production OTAs require matching native projects.
     policy: runtimeVersionPolicy,
@@ -501,6 +501,7 @@ const config: ExpoConfig = {
     "./plugins/withAndroidGradleHeap.cjs",
     "./plugins/withAndroidEdgeToEdgeBars.cjs",
     "./plugins/withAndroidInputBackground.cjs",
+    "./plugins/withAndroidScrollView.cjs",
     "./plugins/withAndroidLayoutDirection.cjs",
     "./plugins/withAndroidModernPopupMenu.cjs",
     "./plugins/withAndroidModernAlertDialog.cjs",

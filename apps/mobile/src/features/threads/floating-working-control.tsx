@@ -21,6 +21,7 @@ import { SymbolView } from "../../components/ui/AppSymbol";
 import { ControlPill } from "../../components/ui/ControlPill";
 import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../../native/native-glass";
 import type { FloatingStatusAction, FloatingWorkingStatus } from "./floating-working-status";
+import { SubagentStatusDot } from "./SubagentStatusDot";
 import { ShimmeringWorkContent } from "./thread-work-log";
 
 const CONTROL_HEIGHT = 44;

@@ -9,7 +9,7 @@ import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { useAtomValue } from "@effect/atom-react";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { msg, T, useGT, useMessages, Var, select } from "gt-react";
-import { useRef, useState, useLayoutEffect } from "react";
+import { useId, useRef, useState, useLayoutEffect } from "react";
 import { usePullRequestPreviewTarget } from "~/lib/openPullRequestLink";
 import { cn } from "~/lib/utils";
 import { useProjects } from "~/state/entities";
@@ -177,6 +177,7 @@ function LinkPullRequestDialog({ open, threadRef, onOpenChange }: LinkPullReques
     update();
     return observeResize(content, update);
   }, []);
+  const validationId = useId();
   const [reference, setReference] = useState("");
   const [dirty, setDirty] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -313,6 +314,7 @@ function LinkPullRequestDialog({ open, threadRef, onOpenChange }: LinkPullReques
               <InputGroupInput
                 ref={inputRef}
                 size="sm"
+                aria-describedby={validation !== null ? validationId : undefined}
                 aria-invalid={validation !== null || submitError !== null}
                 aria-label={gt`${select(
                   { term: changeRequestTermKind(terminology) },
@@ -353,6 +355,7 @@ function LinkPullRequestDialog({ open, threadRef, onOpenChange }: LinkPullReques
               />
             </InputGroup>
             <p
+              id={validationId}
               aria-live="polite"
               aria-atomic="true"
               className={validation === null ? "sr-only" : "text-destructive text-meta"}

@@ -20,7 +20,7 @@ import {
   XIcon,
 } from "lucide-react";
 import { Select, T, useGT, useMessages, Var, select, plural, part } from "gt-react";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { useOpenLink } from "~/browser/useOpenLink";
 import { cn } from "~/lib/utils";
@@ -591,7 +591,8 @@ const timelineScrollTopByScopeKey = new Map<string, number>();
 // Opened and closed review bodies, by row key: their height decides where a scroll position lands.
 const timelineDisclosureByScopeKey = new Map<string, Map<string, boolean>>();
 
-export function PullRequestTimelineTab({
+// Memoized: the panel re-renders whenever its header folds, also while this tab is hidden.
+export const PullRequestTimelineTab = memo(function PullRequestTimelineTab({
   scrollerRef,
   detail,
   environmentId,
@@ -743,4 +744,4 @@ export function PullRequestTimelineTab({
       ListFooterComponent={<div className="h-3" />}
     />
   );
-}
+});

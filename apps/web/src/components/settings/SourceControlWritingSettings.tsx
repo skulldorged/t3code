@@ -583,6 +583,7 @@ export function SourceControlWritingSettingsSection() {
                           mixedWriterModel ? null : activeSelection,
                           instanceId,
                           model,
+                          writerEntries,
                         ),
                       });
                     }}

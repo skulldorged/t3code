@@ -10,7 +10,8 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { useMessages } from "../../i18n/messages.ts";
 import { useIsFocused } from "../../lib/screenState.ts";
 import { chooseVoiceDestination } from "../../state/voice.ts";
-import { alert, confirmAlert } from "../../ui/uikit.ts";
+import { openAppLink } from "../../navigation/rootNavigation.ts";
+import { alert, confirmAlert, showAlert } from "../../ui/uikit.ts";
 import { resolvePendingVoiceSend } from "../voice/voiceInputPresentation.ts";
 import { prewarmVoiceDestination, voicePrewarmConnectionAtom } from "../../state/voice.ts";
 import {
@@ -52,6 +53,7 @@ export function useDictation(
 ): Dictation {
   const m = useMessages();
   const global = useGlobalVoiceInput();
+  const { disconnectedDestination } = global;
   const isFocused = useIsFocused();
   const draftRef = useRef(draft);
   useLayoutEffect(() => {
@@ -66,7 +68,9 @@ export function useDictation(
 
   const isOwner = global.ownerKey === draft.ownerKey;
   const state = isOwner ? global.state : IDLE_STATE;
-  const isAvailable = global.isBusy ? isOwner : global.isAvailable || !!draft.recordingHandler;
+  const isAvailable = global.isBusy
+    ? isOwner
+    : global.isAvailable || disconnectedDestination !== null || !!draft.recordingHandler;
   const micVisible = global.isAvailable && isFocused && !draft.recordingHandler;
   const prewarmConnection = useAtomValue(voicePrewarmConnectionAtom);
   useEffect(() => {
@@ -91,6 +95,17 @@ export function useDictation(
         );
       };
       if (!canStart(captured)) return;
+      if (!captured.recordingHandler && disconnectedDestination !== null) {
+        // Never another machine or this device: the person chose where their audio goes.
+        void showAlert(
+          m(msg`${{ environment: disconnectedDestination }} is not connected.`),
+          m(msg("Reconnect it, or choose another place to transcribe in Voice settings.")),
+          [{ title: m(msg("Cancel")), style: "cancel" }, { title: m(msg("Voice settings")) }],
+        ).then((choice) => {
+          if (choice === 1) openAppLink({ kind: "settings", screen: { name: "Voice" } });
+        });
+        return;
+      }
       const startSession = () => {
         const current = draftRef.current;
         if (!canStart(current)) return;

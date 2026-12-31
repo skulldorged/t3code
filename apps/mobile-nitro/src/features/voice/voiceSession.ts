@@ -29,6 +29,7 @@ import { appAtomRegistry } from "../../state/registry.ts";
 import {
   availableServerVoiceOptionsAtom,
   dictationEnabledAtom,
+  disconnectedVoiceDestinationAtom,
   getNativeVoice,
   voiceRouteAtom,
 } from "../../state/voice.ts";
@@ -536,6 +537,7 @@ export function useGlobalVoiceInput() {
   const enabled = useAtomValue(dictationEnabledAtom);
   const route = useAtomValue(voiceRouteAtom);
   const serverVoiceOptions = useAtomValue(availableServerVoiceOptionsAtom);
+  const disconnectedDestination = useAtomValue(disconnectedVoiceDestinationAtom);
   const snapshot = useSyncExternalStore(
     globalVoiceSession.subscribe,
     globalVoiceSession.getSnapshot,
@@ -551,6 +553,7 @@ export function useGlobalVoiceInput() {
     isTranscriberAvailable,
     serverVoiceOptions,
     isAvailable,
+    disconnectedDestination,
     canRetry: !snapshot.rawAudio && isAvailable,
     isBusy: voiceInputBlocksSubmission(snapshot.state),
     session: globalVoiceSession,
