@@ -143,6 +143,7 @@ import {
   TYPOGRAPHY_ADVANCED_STORAGE_KEY,
 } from "../appearanceFonts";
 import { isPressMove } from "~/lib/pressPointer";
+import { shallow } from "zustand/shallow";
 
 const MIN_DRAWER_HEIGHT = 180;
 const MAX_DRAWER_HEIGHT_RATIO = 0.75;
@@ -376,7 +377,8 @@ function terminalFontOptions(family: string, size: number): { family?: string; s
   return trimmed.length > 0 ? { family: trimmed, size } : { size };
 }
 
-export function terminalThemeFromApp(mountElement?: HTMLElement | null): GhosttyTheme {
+/** The CSS values a terminal theme is made from, cheap to compare before converting them. */
+function readTerminalThemeInputs(mountElement?: HTMLElement | null) {
   const drawerSurface =
     mountElement?.closest("[data-thread-terminal-drawer]") ??
     document.querySelector("[data-thread-terminal-drawer]") ??
@@ -402,41 +404,74 @@ export function terminalThemeFromApp(mountElement?: HTMLElement | null): Ghostty
     drawerStyles.color,
     normalizeComputedColor(bodyStyles.color, fallbackForeground),
   );
-  const terminalBackground = readThemeColor(
-    themeStyles,
-    "--terminal-background",
-    readThemeColor(rootThemeStyles, "--terminal-background", background),
-  );
-  const terminalForeground = readThemeColor(
-    themeStyles,
-    "--terminal-foreground",
-    readThemeColor(rootThemeStyles, "--terminal-foreground", foreground),
-  );
-  const terminalCursor = readThemeColor(
-    themeStyles,
-    "--terminal-cursor",
-    isDark ? "rgb(203, 203, 203)" : "rgb(55, 55, 55)",
-  );
-  const terminalSelection = readThemeColor(
-    themeStyles,
-    "--terminal-selection-background",
-    isDark ? "rgba(203, 203, 203, 0.25)" : "rgba(62, 62, 62, 0.2)",
-  );
+  return {
+    isDark,
+    background: readThemeColor(
+      themeStyles,
+      "--terminal-background",
+      readThemeColor(rootThemeStyles, "--terminal-background", background),
+    ),
+    foreground: readThemeColor(
+      themeStyles,
+      "--terminal-foreground",
+      readThemeColor(rootThemeStyles, "--terminal-foreground", foreground),
+    ),
+    cursor: readThemeColor(
+      themeStyles,
+      "--terminal-cursor",
+      isDark ? "rgb(203, 203, 203)" : "rgb(55, 55, 55)",
+    ),
+    selectionBackground: readThemeColor(
+      themeStyles,
+      "--terminal-selection-background",
+      isDark ? "rgba(203, 203, 203, 0.25)" : "rgba(62, 62, 62, 0.2)",
+    ),
+  };
+}
+
+function terminalThemeFromInputs({
+  isDark,
+  background,
+  foreground,
+  cursor,
+  selectionBackground,
+}: ReturnType<typeof readTerminalThemeInputs>): GhosttyTheme {
   return {
     background: parseTerminalColor(
-      terminalBackground,
+      background,
       isDark ? { r: 18, g: 18, b: 18 } : { r: 255, g: 255, b: 255 },
     ),
     foreground: parseTerminalColor(
-      terminalForeground,
+      foreground,
       isDark ? { r: 241, g: 241, b: 241 } : { r: 33, g: 33, b: 33 },
     ),
     cursor: parseTerminalColor(
-      terminalCursor,
+      cursor,
       isDark ? { r: 203, g: 203, b: 203 } : { r: 55, g: 55, b: 55 },
     ),
     palette: TERMINAL_PALETTES[isDark ? "dark" : "light"],
-    selectionBackground: terminalSelection,
+    selectionBackground,
+  };
+}
+
+export function terminalThemeFromApp(mountElement?: HTMLElement | null): GhosttyTheme {
+  return terminalThemeFromInputs(readTerminalThemeInputs(mountElement));
+}
+
+/**
+ * The mount's current theme, and a `sync` that re-themes a surface only when a color changed.
+ * Root class and style also change for scroll locks and the like, which leave the colors alone.
+ */
+export function trackTerminalTheme(mount: HTMLElement) {
+  let inputs = readTerminalThemeInputs(mount);
+  return {
+    theme: terminalThemeFromInputs(inputs),
+    sync: (surface: GhosttyTerminalSurface) => {
+      const nextInputs = readTerminalThemeInputs(mount);
+      if (shallow(inputs, nextInputs)) return;
+      inputs = nextInputs;
+      surface.setTheme(terminalThemeFromInputs(nextInputs));
+    },
   };
 }
 
@@ -842,9 +877,10 @@ function TerminalSessionViewport({
 
     const setup = async (): Promise<(() => void) | null> => {
       const setupFont = terminalFontRef.current;
+      const trackedTheme = trackTerminalTheme(mount);
       const terminalOptions = withLiveVisibility(visibleRef, {
         host: webGhosttyHost,
-        theme: terminalThemeFromApp(mount),
+        theme: trackedTheme.theme,
         font: terminalFontOptions(setupFont.family, setupFont.size),
         onData: (data) => handleData(data),
         onBinary: (data) =>
@@ -871,7 +907,7 @@ function TerminalSessionViewport({
       }
       terminal.setVisible(visibleRef.current);
       // Re-read theme changes during WASM loading, before the observer was installed.
-      terminal.setTheme(terminalThemeFromApp(mount));
+      trackedTheme.sync(terminal);
       setupTerminal = terminal;
       terminalRef.current = terminal;
       terminal.input.setAttribute("data-workspace-focus-default", "");
@@ -1361,9 +1397,7 @@ function TerminalSessionViewport({
       }
 
       const themeObserver = new MutationObserver(() => {
-        const activeTerminal = terminalRef.current;
-        if (!activeTerminal) return;
-        activeTerminal.setTheme(terminalThemeFromApp(containerRef.current));
+        if (terminalRef.current) trackedTheme.sync(terminalRef.current);
       });
       themeObserver.observe(document.documentElement, {
         attributes: true,

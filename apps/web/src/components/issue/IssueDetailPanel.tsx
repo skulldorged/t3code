@@ -527,7 +527,7 @@ export function IssueDetailPanel({
   const openLink = useOpenLink(threadRef);
   const [editingBody, setEditingBody] = useState(false);
   const [titleDraft, setTitleDraft] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState({ title: false, body: false });
   const [changingState, setChangingState] = useState(false);
   const listPanelRef = useContext(PullRequestMarkdownPanelContext);
   const panelRef = threadRef ?? listPanelRef;
@@ -658,9 +658,16 @@ export function IssueDetailPanel({
   };
 
   const save = async (patch: { title?: string; body?: string }) => {
-    setSaving(true);
+    const fields = { title: patch.title !== undefined, body: patch.body !== undefined };
+    setSaving((current) => ({
+      title: current.title || fields.title,
+      body: current.body || fields.body,
+    }));
     const result = await update({ environmentId, input: { ...reference, ...patch } });
-    setSaving(false);
+    setSaving((current) => ({
+      title: current.title && !fields.title,
+      body: current.body && !fields.body,
+    }));
     if (result._tag === "Failure") {
       toastManager.add({
         type: "error",
@@ -673,11 +680,6 @@ export function IssueDetailPanel({
       return;
     }
     refreshIssueLists(environmentId);
-    // A title editor reopened during the save started from the title it replaced.
-    const savedTitle = patch.title;
-    if (savedTitle !== undefined) {
-      setTitleDraft((current) => (current === detail.title ? savedTitle : current));
-    }
     // The disabled input drops focus to body while saving; don't steal it if the user moved on.
     const active = document.activeElement;
     const focusHeld = active === document.body || active === titleSaveFocusRef.current;
@@ -835,7 +837,7 @@ export function IssueDetailPanel({
             canEdit={canEdit}
             draft={titleDraft}
             onDraftChange={setTitleDraft}
-            saving={saving}
+            saving={saving.title}
             label={gt`Issue title`}
             onSave={(next, closeTitleEditor) => {
               const title = next.trim();
@@ -904,7 +906,6 @@ export function IssueDetailPanel({
         </div>
 
         <PullRequestSection
-          key={`description:${detail.url}`}
           openKey={`${scrollKey}:description`}
           title={gt`Description`}
           keepMounted
@@ -931,7 +932,7 @@ export function IssueDetailPanel({
                   threadRef={threadRef}
                   label={gt`Description`}
                   completionScope={null}
-                  saving={saving}
+                  saving={saving.body}
                   allowEmpty
                   onSave={(next) => void save({ body: next })}
                   onCancel={cancelDescriptionEdit}

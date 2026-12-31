@@ -2775,6 +2775,8 @@ export default function ChatView(props: ChatViewProps) {
     return result;
   };
 
+  const threadFindEnabled = isServerThread && serverConfig?.threadFind === true;
+  const isThreadFindActive = useThreadFindOpen(activeThreadRef, threadFindEnabled);
   const {
     showScrollToBottom,
     timelineLiveFollowEnabled,
@@ -2805,6 +2807,7 @@ export default function ChatView(props: ChatViewProps) {
     timelineEntries,
     timelineAnchorMessageId,
     setTimelineAnchor,
+    liveFollowPaused: isThreadFindActive,
   });
 
   // Moving between panes keeps the workspace control the user chose in the pane it enters.
@@ -3739,8 +3742,6 @@ export default function ChatView(props: ChatViewProps) {
   const timelineSlashCommands = activeProviderStatus
     ? resolveProviderSlashCommandsForCwd(activeProviderStatus, gitCwd)
     : EMPTY_PROVIDER_SLASH_COMMANDS;
-  const threadFindEnabled = isServerThread && serverConfig?.threadFind === true;
-  const isThreadFindActive = useThreadFindOpen(activeThreadRef, threadFindEnabled);
   const openThreadFindStable = useStableCallback((threadRef: ScopedThreadRef) => {
     if (threadFindEnabled && scopedThreadKey(threadRef) === activeThreadKey) {
       openThreadFind(activeThreadKey);
@@ -4824,7 +4825,7 @@ export default function ChatView(props: ChatViewProps) {
               </ThreadWorkspaceMutationIdProvider>
 
               <ScrollToEndButton
-                visible={showScrollToBottom && !isThreadFindActive}
+                visible={showScrollToBottom}
                 bottom={scrollToEndClearance + 4}
                 summary={scrollToEndSummary}
                 pendingApprovalCount={visiblePendingApprovalCount}
@@ -5064,7 +5065,7 @@ export default function ChatView(props: ChatViewProps) {
                                                 : projectCloneSendBlockReason))
                               }
                               isPreparingWorktree={isPreparingWorktree && !sendQueuesBehindSetup}
-                              scrollToEndShown={showScrollToBottom && !isThreadFindActive}
+                              scrollToEndShown={showScrollToBottom}
                               bannerItems={trayBannerItems}
                               resumeCompactionTokens={resumeCompactionTokens}
                               keepFullHistory={keepFullHistory}

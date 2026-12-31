@@ -837,6 +837,13 @@ interface FileRevealState {
   /** Where the view settled on the revealed line, while it is still there. */
   revealedScrollTop: number | null;
   savedBeforeClose: boolean;
+  /** The last resolved line, kept because every scroll that mounts rows asks for it again. */
+  resolved: {
+    readonly contents: string;
+    readonly line: number;
+    readonly complete: boolean | undefined;
+    readonly target: number | null;
+  } | null;
 }
 
 // A file pane tab unmounts while another tab of its pane shows, so its offset outlives the panel.
@@ -921,6 +928,7 @@ function useFileLineReveal(
         restoreFrameId: null,
         revealedScrollTop: null,
         savedBeforeClose: false,
+        resolved: null,
       };
       if (!existingState) revealStatesByPath.set(stateKey, state);
 
@@ -939,6 +947,7 @@ function useFileLineReveal(
       const scrollContainer = fileContainer.closest<HTMLElement>(".file-preview-virtualizer");
 
       if (phase === "unmount") {
+        state.resolved = null;
         if (savePosition) savePosition.current = null;
         cancelPendingReveal();
         state.detachScrollListener?.();
@@ -962,7 +971,21 @@ function useFileLineReveal(
       }
 
       const contents = instance.file?.contents;
-      const targetLine = resolveRevealLine(contents, revealLine, complete);
+      if (revealLine === null || contents === undefined) {
+        state.resolved = null;
+      } else if (
+        state.resolved?.line !== revealLine ||
+        state.resolved.complete !== complete ||
+        state.resolved.contents !== contents
+      ) {
+        state.resolved = {
+          contents,
+          line: revealLine,
+          complete,
+          target: resolveRevealLine(contents, revealLine, complete),
+        };
+      }
+      const targetLine = state.resolved?.target ?? null;
       updateFileLinkReveal(fileContainer, targetLine);
 
       if (!(instance instanceof VirtualizedFile)) return;
