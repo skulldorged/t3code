@@ -521,7 +521,6 @@ function OpenCommandPaletteDialog(props: {
   const [hasSelectedText, setHasSelectedText] = useState(false);
   const setHighlightedItemValue = (value: string | null) => highlight.setState({ value });
   const [opener] = useState(() => commandPaletteFocus.openerRef.current);
-  const [interactedSearchQuery, setInteractedSearchQuery] = useState<string | null>(null);
   const resultListRef = useRef<LegendListRef | null>(null);
   // A pushed view drops the typed highlight until the user moves it again.
   const highlightClearedRef = useRef(viewStack.length > 0);
@@ -660,18 +659,11 @@ function OpenCommandPaletteDialog(props: {
   });
   const currentView = viewStack.at(-1)?.view ?? null;
   const threadSearchQuery = currentView === null && !isActionsOnly ? deferredQuery : "";
-  const [previousThreadSearchQuery, setPreviousThreadSearchQuery] = useState(threadSearchQuery);
-  if (previousThreadSearchQuery !== threadSearchQuery) {
-    setPreviousThreadSearchQuery(threadSearchQuery);
-    if (interactedSearchQuery !== null) {
-      setInteractedSearchQuery(null);
-    }
-  }
-  const markSearchInteracted = () => {
-    if (threadSearchQuery.length > 0 && interactedSearchQuery !== threadSearchQuery) {
-      setInteractedSearchQuery(threadSearchQuery);
-    }
-  };
+  const [heldSearch, setHeldSearch] = useState<{
+    query: string;
+    phraseValues: ReadonlySet<string>;
+  } | null>(null);
+  if (heldSearch !== null && heldSearch.query !== threadSearchQuery) setHeldSearch(null);
   const [browseGeneration, setBrowseGeneration] = useState(0);
   const [browseNavigation] = useState(createBrowseNavigationCoordinator);
   const [pendingBrowseItemValue, setPendingBrowseItemValue] = useState<string | null>(null);
@@ -1215,8 +1207,7 @@ function OpenCommandPaletteDialog(props: {
     activeThread: activeThread ?? null,
     threadSearchQuery,
     includeAllThreads: searchesAllThreads,
-    hasInteractedWithResults:
-      threadSearchQuery.length > 0 && interactedSearchQuery === threadSearchQuery,
+    hasInteractedWithResults: heldSearch?.query === threadSearchQuery,
   });
   const pushPaletteView = useStableCallback((view: CommandPaletteView): void => {
     viewGeneration.current += 1;
@@ -2390,11 +2381,21 @@ function OpenCommandPaletteDialog(props: {
             )
           : allThreadItems,
       threadMessageItems: isLinkedThreadSearch ? [] : threadMessageItems,
+      heldPhraseValues: heldSearch?.phraseValues,
       leadingMessageValue,
       now: searchNow,
     },
     messages,
   );
+  const markSearchInteracted = () => {
+    if (!threadSearchQuery || heldSearch !== null) return;
+    // The combobox keeps the highlighted index. A new phrase above it would change what Enter opens.
+    const phrases = searchedGroups.find((group) => group.value === "threads-message-phrases");
+    setHeldSearch({
+      query: threadSearchQuery,
+      phraseValues: new Set(phrases?.items.map((item) => item.value)),
+    });
+  };
   // Jump shortcuts number the project rows as shown, so a pin cannot move a number to another row.
   const filteredGroups = searchedGroups.map((group) => {
     if (group.value !== NEW_THREAD_IN_GROUP) return group;

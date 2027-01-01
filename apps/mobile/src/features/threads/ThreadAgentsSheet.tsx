@@ -4,12 +4,10 @@ import { LegendList } from "@legendapp/list/react-native";
 import { scopeThreadShell, type EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
   deriveThreadSubagentsOverview,
-  deriveThreadTurnSubagents,
   hasAnyThreadSubagents,
   subagentThreadTarget,
   type SubagentThreadTarget,
   type ThreadSubagentOverviewRow,
-  type ThreadTurnSubagents,
 } from "@t3tools/client-runtime/state/thread-subagents";
 import type { SubagentWorkflowGroup } from "@t3tools/client-runtime/state/subagentRuntime";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
@@ -257,8 +255,10 @@ function useMountThreadFamily(target: AgentsTarget | null, scope: "badge" | "she
   );
 }
 
-/** This turn's agents, without the archived children the agents sheet leaves out. */
-export function useThreadTurnSubagents(target: AgentsTarget | null): ThreadTurnSubagents | null {
+/** The thread's agents and how many work now, counting workflow agents and leaving out archived children. */
+export function useThreadAgentCounts(
+  target: AgentsTarget | null,
+): { readonly total: number; readonly live: number } | null {
   const excludedChildIds = useAtomValue(
     target === null
       ? NO_EXCLUDED_CHILDREN
@@ -274,11 +274,16 @@ export function useThreadTurnSubagents(target: AgentsTarget | null): ThreadTurnS
       ? EMPTY_DESCENDANT_SUBAGENTS_ATOM
       : environmentThreadShells.descendantSubagentsAtom(target),
   );
-  if (subagentsSource === null) return null;
-  return deriveThreadTurnSubagents(subagentsSource, {
-    shells: descendantShells,
-    excludedChildIds,
-  });
+  return useMemo(() => {
+    if (target === null || subagentsSource === null) return null;
+    const overview = deriveThreadSubagentsOverview({
+      currentThreadId: target.threadId,
+      projection: subagentsSource,
+      shells: descendantShells,
+      excludedChildIds,
+    });
+    return { total: overview.totalCount, live: overview.liveCount };
+  }, [descendantShells, excludedChildIds, subagentsSource, target]);
 }
 
 function useThreadActivity(target: AgentsTarget) {
@@ -294,7 +299,7 @@ function useThreadActivity(target: AgentsTarget) {
     enabled: config?.environment.capabilities.serverBrowser === true,
   });
   return {
-    turn: useThreadTurnSubagents(target),
+    agents: useThreadAgentCounts(target),
     sideChats: useSideChats(target),
     childRequests: useChildThreadInputs(target),
     guestShare: useThreadGuestShare(ref),
@@ -308,8 +313,8 @@ export function useThreadActivityAction(target: AgentsTarget): AppBarAction | nu
   const navigation = useNavigation();
   const activity = useThreadActivity(target);
   const needsAttention = activity.childRequests.length > 0;
-  const subagentCount = activity.turn?.subagents.length ?? 0;
-  const liveCount = activity.turn?.liveCount ?? 0;
+  const subagentCount = activity.agents?.total ?? 0;
+  const liveCount = activity.agents?.live ?? 0;
   const sideChatCount = activity.sideChats.length;
   const previewCount = activity.deviceCount + activity.browserCount;
   if (
@@ -690,6 +695,7 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
   return (
     <View collapsable={false} className="flex-1 bg-sheet">
       <SheetHeader
+        closeOnRight
         title={gt`Thread activity`}
         subtitle={subtitle}
         onClose={() => navigation.goBack()}

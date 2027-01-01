@@ -39,7 +39,6 @@ import {
   environmentProjects,
   environmentThreadDetails,
   environmentThreadShells,
-  threadActiveAgentCountAtom,
   threadFamilies,
 } from "../../state/threads.ts";
 import { Button } from "../../ui/Button.tsx";
@@ -97,6 +96,25 @@ function useMountThreadFamily(threadRef: ScopedThreadRef | null, scope: "badge" 
       ? NO_FAMILY_MOUNT_ATOM
       : threadFamilies.mountAtom(threadRef.environmentId, threadRef.threadId, scope),
   );
+}
+
+/** The thread's agents and how many work now, counting workflow agents and leaving out archived children. */
+export function useThreadAgentCounts(
+  threadRef: ScopedThreadRef,
+): { readonly total: number; readonly live: number } | null {
+  const excludedChildIds = useAtomValue(environmentThreadShells.excludedSubagentIdsAtom(threadRef));
+  const subagentsSource = useAtomValue(environmentThreadDetails.subagentsSourceAtom(threadRef));
+  const descendantShells = useAtomValue(environmentThreadShells.descendantSubagentsAtom(threadRef));
+  return useMemo(() => {
+    if (subagentsSource === null) return null;
+    const overview = deriveThreadSubagentsOverview({
+      currentThreadId: threadRef.threadId,
+      projection: subagentsSource,
+      shells: descendantShells,
+      excludedChildIds,
+    });
+    return { total: overview.totalCount, live: overview.liveCount };
+  }, [descendantShells, excludedChildIds, subagentsSource, threadRef.threadId]);
 }
 
 export function useThreadHasSubagents(threadRef: ScopedThreadRef | null): boolean {
@@ -590,6 +608,10 @@ export function ThreadAgentsScreen(props?: { readonly inspector?: ThreadAgentsIn
   return (
     <View layout={{ flex: 1 }} style={{ background: theme.screen }}>
       <NavigationBar
+        actions={{
+          items: [{ id: "inspector-close", title: m(msg("Close")), systemImage: "xmark" }],
+          onSelect: () => navigation.goBack(),
+        }}
         title={{
           text: m(msg("Thread activity")),
           ...(running > 0

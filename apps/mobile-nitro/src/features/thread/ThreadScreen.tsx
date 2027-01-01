@@ -185,8 +185,13 @@ import { useThreadTitleMenu } from "./useThreadTitleMenu.ts";
 import { LinkedThreadScreen } from "./LinkedThreadScreen.tsx";
 import { threadLinkStep } from "./messageLinks.ts";
 import { ProviderSubagentBar } from "./ProviderSubagentBar.tsx";
+import { QueuedPill } from "./QueueSheet.tsx";
 import { PendingApprovalCard } from "./RequestCards.tsx";
-import { ThreadAgentsScreen, useThreadHasSubagents } from "./ThreadAgentsScreen.tsx";
+import {
+  ThreadAgentsScreen,
+  useThreadAgentCounts,
+  useThreadHasSubagents,
+} from "./ThreadAgentsScreen.tsx";
 import {
   ThreadInspectorPreviewContext,
   type ThreadInspectorPreviewTarget,
@@ -233,7 +238,6 @@ import {
   worktreeSetupHandedOff,
 } from "./WorktreeSetupCard.tsx";
 import { resolveWorktreeSetupAnchorIndex } from "./worktreeSetupState.ts";
-import { QueuedPill } from "./QueueSheet.tsx";
 
 // UIKit reuses a cell only for items of its type. One type per entry kind hands a scrolled-in
 // message a cell that already holds a message tree, so React updates it instead of rebuilding
@@ -875,7 +879,7 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
     if (canUseInspectorColumn) toggleInspectorMode("browser");
     else openBrowserPreviewScreen();
   };
-  const turnActivity = useAtomValue(environmentThreadDetails.turnSubagentsAtom(threadRef));
+  const agentCounts = useThreadAgentCounts(threadRef);
   const sideChatCount = useAtomValue(
     environmentThreadShells.sideChatsAtom(threadRef),
     (chats) => chats.length,
@@ -884,8 +888,8 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
     environmentThreadShells.childThreadInputsAtom(threadRef),
     (children) => children.length > 0,
   );
-  const subagentCount = turnActivity?.subagents.length ?? 0;
-  const liveSubagentCount = turnActivity?.liveCount ?? 0;
+  const subagentCount = agentCounts?.total ?? 0;
+  const liveSubagentCount = agentCounts?.live ?? 0;
   const previewCount = browserTabCount + devicePreviewCount;
   const hasThreadActivity =
     needsChildAttention ||
@@ -1660,6 +1664,7 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
     useAtomValue(environmentThreadDetails.quietThreadAtom(threadRef))?.projection ?? null;
   const { environmentId, threadId } = threadRef;
   const activeAgentCount = useAtomValue(threadActiveAgentCountAtom(threadRef));
+  const workflowAgents = useAtomValue(environmentThreadDetails.workflowAgentCountsAtom(threadRef));
   const theme = useTheme();
   const m = useMessages();
   const locale = useLocale();
@@ -1873,6 +1878,7 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
         cutOffRun: cutOffRun(hasMoreHistory ? items[0]?.item : undefined, projection?.runs ?? []),
         hasSubagents,
         activeAgentCount,
+        workflowAgents,
         environmentId,
         childThreadInputs,
       },
@@ -2203,6 +2209,7 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
     childThreadInputs,
     hasSubagents,
     activeAgentCount,
+    workflowAgents,
     historyError,
     historyLoading,
     items,

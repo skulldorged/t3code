@@ -74,6 +74,14 @@ const pathSuffixes = (paths: ReadonlyArray<string>): ReadonlyArray<string> | nul
   }
   return null;
 };
+export const clearedIssueSelection = {
+  selectedEnvironmentId: undefined,
+  selectedProjectId: undefined,
+  selectedHost: undefined,
+  tracker: undefined,
+  scope: undefined,
+  key: undefined,
+} as const satisfies Partial<Record<keyof IssuesSearch, undefined>>;
 
 /**
  * One choice per project: projects on one repository can read different Linear teams. Projects

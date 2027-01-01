@@ -477,6 +477,7 @@ const threadVisitTracker = createThreadVisitTracker({
 const COMPOSER_HEIGHT_SETTLE_MS = 220;
 // Android's default long-press timeout, when a TextView starts its selection.
 const ANDROID_LONG_PRESS_MS = 400;
+const NO_WORKFLOW_AGENTS_ATOM = Atom.make(undefined);
 const NO_RUN_STOP_ATOM = Atom.make<RunStopPresentation | null>(null).pipe(
   Atom.withLabel("mobile-thread-run-stop:empty"),
 );
@@ -687,6 +688,11 @@ function ThreadDetailBody(
   const queuedCount = useThreadQueuedCount(props.selectedThreadDetailRef);
   const hasSubagents = useThreadHasSubagents(props.selectedThreadDetailRef);
   const activeAgentCount = useAtomValue(threadActiveAgentCountAtom(props.selectedThreadDetailRef));
+  const workflowAgents = useAtomValue(
+    props.selectedThreadDetailRef === null
+      ? NO_WORKFLOW_AGENTS_ATOM
+      : environmentThreadDetails.workflowAgentCountsAtom(props.selectedThreadDetailRef),
+  );
   const defaultComposerEditorRef = useRef<ComposerEditorHandle>(null);
   const composerEditorRef = props.draftMode?.editorRef ?? defaultComposerEditorRef;
   const isProviderSubagent = isProviderNativeSubagentThread(props.selectedThread.source);
@@ -1893,6 +1899,7 @@ function ThreadDetailBody(
     workspaceRoot: props.threadCwd,
     childThreadInputs,
     activeAgentCount,
+    workflowAgents,
     onOpenAgents: hasSubagents
       ? () => {
           Keyboard.dismiss();

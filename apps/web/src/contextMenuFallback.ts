@@ -196,6 +196,7 @@ export function showContextMenuFallback<T extends string>(
           break;
         case " ":
         case "Enter":
+          if (event.repeat) break;
           // Keyboard activation must not depend on the opening pointer gesture's frame.
           canDismissFromPointer = true;
           buttons[index]?.click();
@@ -204,6 +205,7 @@ export function showContextMenuFallback<T extends string>(
           if (level === 0) return;
         // Fall through to cancel this submenu only.
         case "Escape":
+          if (event.key === "Escape" && event.repeat) break;
           closeMenu(level);
           break;
         case "Tab":

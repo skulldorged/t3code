@@ -11,6 +11,7 @@ const escapedWorkspaceRoot = workspaceRoot.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"
 const generatedDeviceStreamRoot = path.join(__dirname, ".generated", "device-stream");
 const generatedPreviewStreamRoot = path.join(__dirname, ".generated", "preview-stream");
 const generatedAgentDesktopStreamRoot = path.join(__dirname, ".generated", "agentdesktop-stream");
+const generatedBuildInfoRoot = path.join(__dirname, ".generated", "build-info");
 
 config.watchFolders = [...new Set([...(config.watchFolders ?? []), workspaceRoot])];
 config.resolver = {
@@ -29,6 +30,7 @@ config.resolver = {
     "@t3tools/mobile-device-stream": generatedDeviceStreamRoot,
     "@t3tools/mobile-preview-stream": generatedPreviewStreamRoot,
     "@t3tools/mobile-agent-desktop-stream": generatedAgentDesktopStreamRoot,
+    "@t3tools/mobile-build-info": generatedBuildInfoRoot,
   },
 };
 

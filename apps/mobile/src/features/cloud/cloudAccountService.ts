@@ -32,12 +32,14 @@ import { removeCloudEnvironments } from "./cloud-drafts";
 import { clearConnectOnboardingRequest, requestConnectOnboarding } from "./connectOnboarding";
 import { managedRelaySessionOwnership } from "./managedRelaySessionOwnership";
 import { resolveRelayClerkTokenOptions } from "./publicConfig";
+import { relaySessionRestore } from "./relaySessionRestore";
 
 type ClerkInstance =
   | Pick<ReturnType<typeof getClerkInstance>, "addListener" | "session">
   | typeof selfHostedAuth;
 
 export function deactivateCloudRelayAccount(): void {
+  relaySessionRestore.forget();
   setAgentAwarenessRelayTokenProvider(null);
   invalidateBackgroundManagedRelayAuth();
   managedRelaySessionOwnership.clear();
@@ -52,7 +54,7 @@ export function activateCloudRelayAccount(
   setAgentAwarenessRelayTokenProvider(tokenProvider, accountId);
   managedRelaySessionOwnership.setOwner("ui", {
     accountId,
-    readClerkToken: tokenProvider,
+    readClerkToken: relaySessionRestore.remember(accountId, tokenProvider),
     ...(readSignIn ? { readSignIn } : {}),
   });
   void refreshBackgroundManagedRelayAuth();
@@ -116,6 +118,7 @@ export const cloudAccountService = createCloudAccountService<ClerkInstance>({
     managedRelaySessionOwnership.releaseOwner("ui");
     void refreshBackgroundManagedRelayAuth();
   },
+  onAccountObserved: relaySessionRestore.observe,
   // A not-yet-presented onboarding request belongs to the account that left.
   onSignOutTransition: clearConnectOnboardingRequest,
   cleanUp: ({ source, accountId, wasActive }) => cleanUpCloudAccount(source, accountId, wasActive),

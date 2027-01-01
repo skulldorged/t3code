@@ -76,6 +76,7 @@ import { type MessageResolver, type Unresolved } from "~/i18n/messages";
 import { resolveFilterOptions } from "../pullRequest/pullRequestListOptions";
 import { IssueFiltersMenu } from "./IssueListFilterPickers";
 import {
+  clearedIssueSelection,
   issueFilterProjects,
   issueListTargets,
   issueProjectKeys,
@@ -429,14 +430,6 @@ export function IssuesPage() {
     writeIssueListPreferences(issueListPreferences(next));
     void navigate({ to: "/issues", search: next, replace: true });
   };
-  const clearedSelection = {
-    selectedEnvironmentId: undefined,
-    selectedProjectId: undefined,
-    selectedHost: undefined,
-    tracker: undefined,
-    scope: undefined,
-    key: undefined,
-  } as const;
 
   // One shared panel for the page, with a fixed sentinel ref, as the pull-request page does.
   const rightPanelRef = capableEnvironments.length === 0 ? null : ISSUES_PANEL_REF;
@@ -493,7 +486,7 @@ export function IssuesPage() {
             scope: surface.scope,
             key: surface.key,
           }
-        : clearedSelection,
+        : clearedIssueSelection,
     );
 
   const { prefetch: prefetchEntry, reads: intentReads } = useIssueIntentPrefetch((target) =>
@@ -600,7 +593,7 @@ export function IssuesPage() {
     if (rightPanelRef === null) return;
     if (rightPanelState.isOpen) {
       useRightPanelStore.getState().close(rightPanelRef);
-      updateSearch(clearedSelection);
+      updateSearch(clearedIssueSelection);
       return;
     }
     if (panelSurface === null) return;
@@ -1116,6 +1109,7 @@ export function IssuesPage() {
                       ...(reference.host === undefined ? {} : { host: reference.host }),
                       environmentId: panelEnvironmentId,
                     });
+                    selectSurfaceInUrl(null);
                   }}
                   onSelectIssue={({ host, ...reference }) =>
                     selectEntry({
