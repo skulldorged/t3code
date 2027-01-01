@@ -935,7 +935,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
             </span>
           ) : null}
           {mcpSignIn}
-          {createdThread ? (
+          {createdThread && canOpenThreads ? (
             <button
               type="button"
               className="shrink-0 rounded-sm text-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"

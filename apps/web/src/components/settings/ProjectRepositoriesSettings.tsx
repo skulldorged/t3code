@@ -506,7 +506,7 @@ function CheckoutRepositories({
           )}
           canBrowse={access.canReadFiles}
           busy={isSaving || listQuery.isPending}
-          onAdd={(folder) => void addFolder(folder)}
+          onAdd={addFolder}
           onClose={onCloseAdd}
         />
       ) : null}
@@ -520,10 +520,13 @@ function AddTrackedFolderDialog(props: {
   readonly platform: string;
   readonly canBrowse: boolean;
   readonly busy: boolean;
-  readonly onAdd: (folder: ProjectTrackedFolder) => void;
+  readonly onAdd: (folder: ProjectTrackedFolder) => Promise<void>;
   readonly onClose: () => void;
 }) {
   const inputId = useId();
+  // `props.busy` is also true while the folder list refreshes, which must not lock the path field.
+  const [submitting, setSubmitting] = useState(false);
+  const busy = submitting || props.busy;
   const m = useMessages();
   // Repositories next to the project folder are the common case, so the listing starts there.
   const [query, setQuery] = useState(
@@ -567,7 +570,9 @@ function AddTrackedFolderDialog(props: {
           className="flex min-h-0 flex-col"
           onSubmit={(event) => {
             event.preventDefault();
-            if (folder && !props.busy) props.onAdd(folder);
+            if (!folder || busy) return;
+            setSubmitting(true);
+            void props.onAdd(folder).finally(() => setSubmitting(false));
           }}
         >
           <DialogHeader>
@@ -588,6 +593,7 @@ function AddTrackedFolderDialog(props: {
                 spellCheck={false}
                 placeholder="/path/to/repository"
                 value={query}
+                readOnly={submitting}
                 onChange={(event) => setQuery(event.currentTarget.value)}
               />
             </div>
@@ -598,6 +604,7 @@ function AddTrackedFolderDialog(props: {
                 <ContentButton
                   variant="action-row"
                   className="w-full"
+                  disabled={submitting}
                   onClick={() => setQuery(parentPath)}
                 >
                   <FolderIcon className="size-4 shrink-0 text-muted-foreground" />
@@ -609,6 +616,7 @@ function AddTrackedFolderDialog(props: {
                   key={entry.fullPath}
                   variant="action-row"
                   className="w-full"
+                  disabled={submitting}
                   onClick={() =>
                     setQuery(appendBrowsePathSegment(browsePath.directoryPath, entry.name))
                   }
@@ -652,7 +660,7 @@ function AddTrackedFolderDialog(props: {
             <Button type="button" variant="secondary" onClick={props.onClose}>
               <T>Cancel</T>
             </Button>
-            <Button type="submit" disabled={folder === null || props.busy}>
+            <Button type="submit" disabled={folder === null || busy}>
               <T>Add folder</T>
             </Button>
           </DialogFooter>

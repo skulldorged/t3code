@@ -591,7 +591,14 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
                         disabled={
                           showingAccessibilityDetails || imageUnavailable || editStatus.saving
                         }
-                        onClick={() => (editing ? cancelEdit() : setEditing(true))}
+                        onClick={() => {
+                          if (editing) {
+                            cancelEdit();
+                            return;
+                          }
+                          zoomableImageRef.current?.rememberPan();
+                          setEditing(true);
+                        }}
                       />
                     }
                     label={gt`Draw on image`}

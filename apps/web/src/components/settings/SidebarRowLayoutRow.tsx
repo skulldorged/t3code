@@ -58,6 +58,7 @@ import {
 } from "@t3tools/client-runtime/thread-row-preview-threads";
 
 import { observeResize } from "~/lib/observeResize";
+import { isPressMove } from "~/lib/pressPointer";
 import { cn } from "~/lib/utils";
 import { localSidebarRowLayoutSetAt } from "../../hooks/useDefaultTheme";
 import { updateClientSettings, useClientSettings } from "../../hooks/useSettings";
@@ -1402,7 +1403,12 @@ function PreviewWidthHandle(props: {
   onReset: () => void;
 }) {
   const gt = useGT();
-  const dragRef = useRef<{ x: number; width: number } | null>(null);
+  const dragRef = useRef<{
+    pointerId: number;
+    pointerType: string;
+    x: number;
+    width: number;
+  } | null>(null);
   return (
     <div
       role="separator"
@@ -1413,18 +1419,21 @@ function PreviewWidthHandle(props: {
       // Hidden until pointed at, like the sidebar's own resize edge.
       className="absolute inset-y-0 -end-2 w-3 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:start-1/2 after:w-px after:-translate-x-1/2 after:bg-primary after:opacity-0 hover:after:opacity-100 focus-visible:after:opacity-100"
       onPointerDown={(event) => {
+        if (event.button !== 0) return;
         event.currentTarget.setPointerCapture(event.pointerId);
-        dragRef.current = { x: event.clientX, width: props.width };
+        dragRef.current = {
+          pointerId: event.pointerId,
+          pointerType: event.pointerType,
+          x: event.clientX,
+          width: props.width,
+        };
       }}
       onPointerMove={(event) => {
         const drag = dragRef.current;
-        if (drag) props.onWidthChange(drag.width + event.clientX - drag.x);
+        if (drag && isPressMove(drag, event)) props.onWidthChange(drag.width + event.clientX - drag.x);
       }}
-      onPointerUp={() => {
-        dragRef.current = null;
-      }}
-      onPointerCancel={() => {
-        dragRef.current = null;
+      onLostPointerCapture={(event) => {
+        if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null;
       }}
       onDoubleClick={props.onReset}
       onKeyDown={(event) => {

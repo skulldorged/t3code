@@ -220,7 +220,7 @@ export function ProjectPickerRows({
           if (!model.canPinProjectGroup(group) || !isProjectPinShortcut(event, keybindings)) return;
           event.preventDefault();
           event.stopPropagation();
-          model.toggleProjectGroupPin(group);
+          if (!event.repeat) model.toggleProjectGroupPin(group);
         }}
         {...(onFocusEntry ? { onFocus: () => onFocusEntry(entry) } : {})}
         action={

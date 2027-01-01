@@ -23,7 +23,7 @@ import { Fragment, use, useState, type KeyboardEvent } from "react";
 import { cn } from "~/lib/utils";
 import { environmentThreadDetails, environmentThreadShells } from "../../state/threads";
 import { InlineButton } from "../ui/button";
-import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
+import { SideThreadsOpenContext, useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
 import { preloadPullRequestDetailPanel } from "./rightPanelSurfacePreload";
 import { TimelineRowCtx, type TimelineWorkEntry, WorkGroupViewCtx } from "./timelineRowContext";
 import { ToolActivityIconView } from "./TimelineToolActivityIcon";
@@ -65,6 +65,7 @@ export function TimelineWakeRow({
     setExpanded(next);
     syncLayout();
   };
+  const canOpenThreads = use(SideThreadsOpenContext);
   const childThreadId = notificationChildThreadId(item.source);
   // Several pull requests read as a count on the line; the name still lists each one.
   const spoken =
@@ -109,7 +110,7 @@ export function TimelineWakeRow({
       // Main draws this line at foreground/80, the floor for its contrast.
       label={<span className="block truncate text-foreground/80">{text}</span>}
       trailing={
-        childThreadId !== undefined ? (
+        childThreadId !== undefined && canOpenThreads ? (
           <NotifiedSubagentOpenButton
             threadId={childThreadId}
             onOpenThread={ctx.onOpenThread}

@@ -40,7 +40,7 @@ import { Button } from "../ui/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { UsageAccessDialog } from "../usage/UsageAccessDialog";
-import { readUsagePagePreferences, saveUsagePagePreferences } from "../usage/usagePagePreferences";
+import { saveUsagePagePreferences } from "../usage/usagePagePreferences";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
@@ -664,7 +664,7 @@ function StatusRow({
                 <Link
                   to="/usage"
                   onClick={() =>
-                    saveUsagePagePreferences({ ...readUsagePagePreferences(), metric: "limits" })
+                    saveUsagePagePreferences({ metric: "limits" })
                   }
                   aria-label={ariaLabel}
                 />

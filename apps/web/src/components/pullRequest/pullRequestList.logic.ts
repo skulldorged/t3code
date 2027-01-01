@@ -838,22 +838,30 @@ function sortPullRequestGroups<Entry extends PullRequestListEntry>(
   );
 }
 
-function withDiffStat<Entry extends PullRequestListEntry & { readonly environmentId: string }>(
+const diffStatRows = new WeakMap<EnvironmentPullRequestEntry, EnvironmentPullRequestEntry>();
+
+/** The same row while its counts match, so list updates do not re-render every measured row. */
+export function withDiffStat<Entry extends EnvironmentPullRequestEntry>(
   entry: Entry,
-  statsByRow: ReadonlyMap<string, { readonly additions: number; readonly deletions: number }>,
+  statsByRow: PullRequestDiffStats,
 ): Entry {
   if (entry.additions !== 0 || entry.deletions !== 0) return entry;
   const stat = readPullRequestDiffStat(statsByRow, entry);
-  return stat === undefined ? entry : { ...entry, ...stat };
+  if (stat === undefined) return entry;
+  const held = diffStatRows.get(entry) as Entry | undefined;
+  if (held?.additions === stat.additions && held.deletions === stat.deletions) return held;
+  const row: Entry = { ...entry, ...stat };
+  diffStatRows.set(entry, row);
+  return row;
 }
 
 // A shown row keeps its merged entry while its counts hold, so a memoized row skips the page's
 // re-renders.
 const shownEntriesWithDiffStat = new WeakMap<PullRequestListEntry, PullRequestListEntry>();
 
-function shownWithDiffStat<Entry extends PullRequestListEntry & { readonly environmentId: string }>(
+function shownWithDiffStat<Entry extends EnvironmentPullRequestEntry>(
   entry: Entry,
-  statsByRow: ReadonlyMap<string, { readonly additions: number; readonly deletions: number }>,
+  statsByRow: PullRequestDiffStats,
 ): Entry {
   const merged = withDiffStat(entry, statsByRow);
   if (merged === entry) return entry;

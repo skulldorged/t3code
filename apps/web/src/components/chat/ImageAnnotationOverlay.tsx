@@ -695,7 +695,7 @@ export function ImageAnnotationOverlay({
                     aria-label={gt`Stroke color`}
                     className="flex items-center forced-colors:[&_[aria-checked=true]]:outline-2 forced-colors:[&_[aria-checked=true]]:outline-solid forced-colors:[&_[aria-checked=true]]:-outline-offset-2"
                   >
-                    {STROKE_COLORS.map((swatch) => (
+                    {STROKE_COLORS.map((swatch, index) => (
                       <Button
                         key={swatch}
                         type="button"
@@ -705,6 +705,22 @@ export function ImageAnnotationOverlay({
                         aria-checked={color === swatch}
                         data-pressed={color === swatch ? "" : undefined}
                         aria-label={colorLabels[swatch]}
+                        tabIndex={color === swatch ? 0 : -1}
+                        onKeyDown={(event) => {
+                          if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+                          const previous = event.key === "ArrowLeft" || event.key === "ArrowUp";
+                          if (!previous && event.key !== "ArrowRight" && event.key !== "ArrowDown")
+                            return;
+                          event.preventDefault();
+                          const count = STROKE_COLORS.length;
+                          const next = (index + (previous ? -1 : 1) + count) % count;
+                          const button =
+                            event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
+                              '[role="radio"]',
+                            )[next];
+                          button?.focus();
+                          button?.click();
+                        }}
                         onClick={() => {
                           setColor(swatch);
                           if (tool === "erase") setTool("draw");
