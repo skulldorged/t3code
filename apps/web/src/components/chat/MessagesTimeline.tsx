@@ -337,6 +337,8 @@ interface MessagesTimelineProps {
   isWorking: boolean;
   /** The thread is catching up from a cached copy, whose working state may be stale. */
   syncing?: boolean;
+  /** The last read failed, so activity the projection still shows may be over. */
+  stale?: boolean;
   runlessWorkActive?: boolean;
   activeTurnStartedAt?: string | null;
   /** Replaces "Thinking" while the active run's provider has not started a turn. */
@@ -534,6 +536,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   onReplyToResponse,
   isWorking,
   syncing = false,
+  stale = false,
   catchingUp = false,
   runlessWorkActive = false,
   activeTurnStartedAt = null,
@@ -863,6 +866,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     expandedAttemptIds: visibleExpandedAttemptIds,
     expandedWorkGroupIds: paintedExpandedWorkGroupIds,
     isWorking,
+    stale,
     runlessWorkActive,
     activeTurnStartedAt,
     turnDiffSummaries,
@@ -2001,6 +2005,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     onCollapse: collapseWakeUpsFromRail,
   };
   const sharedState: TimelineRowSharedState = {
+    stale,
     onCiteAssistantText,
     onAskAssistantTextInSideChat,
     citationRequest: readyCitationRequest,
@@ -3151,7 +3156,9 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
           <span>
             {wake !== null ? <span className="sr-only">{`${wake}. `}</span> : null}
             {row.label}
-            {!row.expanded ? <ActiveAgentsCount count={row.agents?.running ?? 0} /> : null}
+            {!row.expanded ? (
+              <ActiveAgentsCount count={ctx.stale ? 0 : (row.agents?.running ?? 0)} />
+            ) : null}
             {error ? <span className="block text-error-foreground">{error}</span> : null}
           </span>
         </WorkFoldToggle>

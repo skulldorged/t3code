@@ -2,6 +2,7 @@ export {
   VoiceInputController,
   MOBILE_VOICE_INPUT_BEHAVIOR,
   resolveVoiceInputState,
+  retriesKeptDictation,
   MICROPHONE_PERMISSION_ERROR,
   resolveTranscriptCommit,
   voiceInputBlocksSubmission,

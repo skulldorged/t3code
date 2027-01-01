@@ -17,7 +17,7 @@ export function dismissKeyboard(): void {
 /** See T3UIKit.presentSheet. */
 export function presentSheet(content: ViewController, title: string, onDismiss: () => void): void {
   native ??= new T3UIKit();
-  native.presentSheet(content, title, "", () => {}, onDismiss);
+  native.presentSheet(content, title, "", false, () => {}, onDismiss);
 }
 
 export function dismissSheet(): void {

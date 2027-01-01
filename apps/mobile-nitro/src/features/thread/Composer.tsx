@@ -1946,7 +1946,9 @@ export const Composer = memo(function Composer(props: {
                 ? m(msg("Preparing voice input"))
                 : recording
                   ? m(msg("Stop voice input"))
-                  : m(msg("Start dictation"))
+                  : dictation.state.hasRetainedRetry
+                    ? m(msg("Retry dictation"))
+                    : m(msg("Start dictation"))
             }
             enabled={!dictation.sendQueued && (recording || editable)}
             busy={dictationBusy}

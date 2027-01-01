@@ -56,6 +56,8 @@ export interface TurnItemSource {
 }
 
 export interface TimelineRowSharedState {
+  /** The last read failed, so activity the projection still shows may be over. */
+  stale: boolean;
   onCiteAssistantText:
     | ((citation: AssistantCitation, sourceAnchor?: AssistantCitationSourceAnchor) => boolean)
     | undefined;

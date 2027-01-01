@@ -158,9 +158,8 @@ export function ComposerSpeechButton(props: {
   const openSettings = isError && state.errorAction === "settings";
   const errorMessage = heardNothing ? gt`No speech heard` : (state.error ?? gt`Voice input failed`);
 
-  // A failed transcription keeps its audio, so the next press retries it instead of recording.
-  const retriesTranscription =
-    !props.rawAudio && isError && state.errorCode === "transcription-failed";
+  // A kept recording or transcript is retried by the next press instead of recording.
+  const retriesTranscription = !props.rawAudio && isError && state.hasRetainedRetry === true;
   const label = isRecording
     ? gt`Finish voice input`
     : phase === "preparing"

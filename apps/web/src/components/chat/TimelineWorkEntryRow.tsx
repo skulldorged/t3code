@@ -474,12 +474,13 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     syncLayout();
   };
   const isReasoning = workEntry.itemType === "reasoning";
+  const thinking = workEntry.toolLifecycleStatus === "inProgress" && !ctx.stale;
   const questionHeading = workEntry.questionAnswer
     ? getQuestionTextPreview(workEntry.questionAnswer)
     : "";
   const previewText =
     isReasoning && expanded
-      ? workEntry.toolLifecycleStatus === "inProgress"
+      ? thinking
         ? gt`Thinking`
         : gt`Thought`
       : questionHeading || (displayLabel ?? workEntryDisplayLabel(workEntry, workspaceRoot, m));
@@ -859,7 +860,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
                   cwd={ctx.markdownCwd}
                   parseRawHtml={false}
                   extensions={
-                    workEntry.toolLifecycleStatus === "inProgress"
+                    thinking
                       ? thoughtPreviewMarkdown(gt`Thinking`)
                       : thoughtPreviewMarkdown(gt`Thought`)
                   }
