@@ -99,7 +99,9 @@ export function useDictation(
         );
       };
       if (!canStart(captured)) return;
-      if (!captured.recordingHandler && disconnectedDestination !== null) {
+      // A kept recording is retried; choosing another place, as the alert suggests, would discard it.
+      const retries = retriesKeptDictation(globalVoiceSession.getSnapshot(), captured.ownerKey);
+      if (!captured.recordingHandler && disconnectedDestination !== null && !retries) {
         // Never another machine or this device: the person chose where their audio goes.
         void showAlert(
           m(msg`${{ environment: disconnectedDestination }} is not connected.`),

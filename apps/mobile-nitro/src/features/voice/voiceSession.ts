@@ -32,6 +32,7 @@ import {
   dictationEnabledAtom,
   disconnectedVoiceDestinationAtom,
   getNativeVoice,
+  voiceGrantAtom,
   voiceRouteAtom,
 } from "../../state/voice.ts";
 import {
@@ -295,9 +296,17 @@ class GlobalVoiceSession {
 
   private ensureController(): VoiceInputController {
     if (this.controller !== null) return this.controller;
-    this.unsubscribeRoute = appAtomRegistry.subscribe(voiceRouteAtom, () => {
+    // A reconnect changes the route; only a new choice ends the recording.
+    const unsubscribeRoute = appAtomRegistry.subscribe(voiceRouteAtom, () =>
+      this.controller?.connectionChanged(),
+    );
+    const unsubscribeGrant = appAtomRegistry.subscribe(voiceGrantAtom, () => {
       if (!this.snapshot.rawAudio) this.controller?.cancel();
     });
+    this.unsubscribeRoute = () => {
+      unsubscribeRoute();
+      unsubscribeGrant();
+    };
     this.unsubscribeRawAudio = appAtomRegistry.subscribe(rawAudioEnabledAtom, (enabled) => {
       const { rawAudio, state } = this.snapshot;
       if (!enabled && rawAudio && (state.phase === "preparing" || state.phase === "error")) {
@@ -433,7 +442,8 @@ class GlobalVoiceSession {
       return;
     }
     if (sample === undefined) {
-      void controller.interruptRecording();
+      // iOS only pauses its recorder for a call. Stop closes the file before it is read.
+      void controller.stop();
       return;
     }
     const nextLevel = normalizeDecibels(sample.metering);

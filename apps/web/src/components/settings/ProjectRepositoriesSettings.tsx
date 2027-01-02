@@ -4,6 +4,7 @@ import {
 } from "@t3tools/client-runtime/state/filesystem";
 import { projectPathWhitespaceMessage } from "@t3tools/client-runtime/operations/projects";
 import {
+  addedTrackedFolders,
   appendBrowsePathSegment,
   ensureBrowseDirectoryPath,
   getBrowseParentPath,
@@ -117,7 +118,7 @@ function SingleCheckoutAddButton({
     !isConnected ||
     isSaving ||
     listQuery.isPending ||
-    folders.length >= PROJECT_TRACKED_FOLDERS_MAX;
+    addedTrackedFolders(folders).length >= PROJECT_TRACKED_FOLDERS_MAX;
 
   return (
     <Button size="xs" variant="secondary" disabled={disabled} onClick={onOpen}>
@@ -159,7 +160,7 @@ function MultiCheckoutAddMenuItem({
     !isConnected ||
     isSaving ||
     listQuery.isPending ||
-    folders.length >= PROJECT_TRACKED_FOLDERS_MAX;
+    addedTrackedFolders(folders).length >= PROJECT_TRACKED_FOLDERS_MAX;
   const folderName = fileDisplayName(member.workspaceRoot);
 
   return (

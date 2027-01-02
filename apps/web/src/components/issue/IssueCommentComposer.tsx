@@ -95,6 +95,7 @@ export function IssueCommentComposer({
     active: open,
     textareaRef,
     locked: blocked !== null,
+    disconnected: blocked !== null,
     draft: {
       body,
       posting,

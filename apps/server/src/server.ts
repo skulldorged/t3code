@@ -120,6 +120,7 @@ import * as TerminalManager from "./terminal/Manager.ts";
 import * as LaunchNotices from "./mcp/LaunchNotices.ts";
 import * as McpHttpServer from "./mcp/McpHttpServer.ts";
 import * as PeerForwarding from "./peer/PeerForwarding.ts";
+import * as CaptainClaims from "./peer/CaptainClaims.ts";
 import * as RemoteDelegation from "./peer/RemoteDelegation.ts";
 import * as CommandFollows from "./commands/CommandFollows.ts";
 import * as CommandJobs from "./commands/CommandJobs.ts";
@@ -1131,6 +1132,10 @@ const layerMakeRoutes = Layer.mergeAll(
     // Fork: wakes threads whose t3_run jobs end, including after a restart.
     Layer.effectDiscard(
       CommandFollows.CommandFollows.pipe(Effect.flatMap((follows) => follows.start())),
+    ),
+    // Settles takeovers between captains here and threads in linked environments.
+    Layer.effectDiscard(
+      CaptainClaims.CaptainClaims.pipe(Effect.flatMap((claims) => claims.start())),
     ),
     // Runs moves that waited for a turn to end, and settles any a restart cut short.
     Layer.effectDiscard(

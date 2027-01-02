@@ -2515,7 +2515,12 @@ function ThreadDetailBody(
                                 ? () =>
                                     void moveThreadToCaptain(
                                       props.selectedThread,
-                                      { from: runningCaptain.id },
+                                      {
+                                        from: {
+                                          environmentId: runningCaptain.environmentId,
+                                          threadId: runningCaptain.id,
+                                        },
+                                      },
                                       messages,
                                     )
                                 : undefined

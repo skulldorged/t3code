@@ -25,6 +25,7 @@ export function useWorkItemCommentForm<Action extends string = never>({
   active,
   textareaRef,
   locked: lockedFromOutside = false,
+  disconnected,
   draft,
   onSubmit,
 }: {
@@ -37,6 +38,8 @@ export function useWorkItemCommentForm<Action extends string = never>({
   textareaRef: RefObject<HTMLTextAreaElement | null>;
   /** Held from outside, as while another action on the subject is under way. */
   locked?: boolean;
+  /** A reconnect that fails to read permissions blocks commenting until the next read. */
+  disconnected?: boolean;
   /** A draft kept outside the form, as an issue's that survives leaving the issue. */
   draft?: { body: string; posting: boolean; setBody: (body: string) => void };
   onSubmit: (action: Action | "comment", text: string) => Promise<boolean>;
@@ -54,6 +57,7 @@ export function useWorkItemCommentForm<Action extends string = never>({
     textareaRef,
     onTextChange: setBody,
     disabled: !active || locked,
+    disconnected,
   });
   const { cancel } = speech;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- discards a recording when the hidden form can no longer be submitted

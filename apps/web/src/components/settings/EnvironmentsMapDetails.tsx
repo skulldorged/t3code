@@ -1,10 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
-import { connectionStatusTitle } from "@t3tools/client-runtime/connection";
 import type { PeerLinkHealth } from "@t3tools/client-runtime/state/peerLinks";
 import { peerLinkStatusText } from "@t3tools/client-runtime/link-form";
 import { AuthMcpClientAccess } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import * as DateTime from "effect/DateTime";
 import { T, useGT, useMessages, plural, part, n } from "gt-react";
 import { ArrowRightIcon, ClockAlertIcon, PlusIcon, TriangleAlertIcon, XIcon } from "lucide-react";
@@ -26,7 +24,6 @@ import { CardSection } from "../ui/card-section";
 import { Input } from "../ui/input";
 import { StatusDot } from "../ui/status-dot";
 import { formatAccessTimestamp } from "./ConnectionsSettings.logic";
-import { EnvironmentRow, EnvironmentTransportLabel } from "./EnvironmentRow";
 import {
   type FleetEnvironmentNode,
   type FleetFocus,
@@ -42,7 +39,7 @@ import {
   linkTroubleRank,
 } from "@t3tools/client-runtime/environments-map";
 import { useForgetPeerLink } from "./LinkedEnvironmentsSettings";
-import { savedBackendStatus } from "./SavedEnvironmentRows";
+import { LocalEnvironmentRow, savedBackendStatus } from "./SavedEnvironmentRows";
 
 type GT = ReturnType<typeof useGT>;
 
@@ -644,7 +641,6 @@ function NodeDetails({
   readonly onSelect: (focus: FleetFocus) => void;
 }) {
   const gt = useGT();
-  const m = useMessages();
   const labelOf = (id: string) => graph.nodes.find((entry) => entry.id === id)?.label ?? "";
   if (node.kind === "client") {
     const hosts = graph.nodes.filter((entry) => entry.kind === "environment");
@@ -739,26 +735,7 @@ function NodeDetails({
   const loaded = node.outgoing === "loaded";
   return (
     <>
-      {saved ??
-        (environment ? (
-          <EnvironmentRow
-            kind={resolveEnvironmentMachineKind(environment.serverConfig)}
-            label={environment.label}
-            subtitle={
-              <span className="flex flex-wrap gap-x-2">
-                <EnvironmentTransportLabel environment={environment} />
-                <span>{connectionStatusTitle(environment.connection, m)}</span>
-                {environment.serverConfig ? (
-                  <span>
-                    {environment.connection.phase === "connected"
-                      ? environment.serverConfig.environment.serverVersion
-                      : gt`Last known host version ${{ version: environment.serverConfig.environment.serverVersion }}`}
-                  </span>
-                ) : null}
-              </span>
-            }
-          />
-        ) : null)}
+      {saved ?? (environment ? <LocalEnvironmentRow environment={environment} /> : null)}
       <CardSection divided="top">
         <div className="space-y-3">
           {environment && saved !== null ? <Reconnect environment={environment} /> : null}

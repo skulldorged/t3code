@@ -908,6 +908,7 @@ export function IssueDetailPanel({
         <PullRequestSection
           openKey={`${scrollKey}:description`}
           title={gt`Description`}
+          revealCount={editingBody ? 1 : 0}
           keepMounted
           // With none yet, the description's reaction control waits in its heading instead of
           // taking a row of its own; the first reaction moves it under the text with its chips.

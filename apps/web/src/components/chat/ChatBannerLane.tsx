@@ -4,12 +4,13 @@ import type { OrchestrationV2ProviderFailureClass } from "@t3tools/contracts/orc
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { UsageLimitSourceSnapshots } from "@t3tools/contracts/providerUsageLimits";
 import type { ServerProvider } from "@t3tools/contracts/server";
+import { useAtomValue } from "@effect/atom-react";
 import { useMessages } from "gt-react";
 import { type Dispatch, type SetStateAction, useState } from "react";
 import { getDefaultServerModel } from "../../providerModels";
 import { useQuietThreadShellsSelect } from "../../state/entities";
 import { useEnvironments } from "../../state/environments";
-import { useEnvironmentScope } from "../../state/session";
+import { environmentSession, useEnvironmentScope } from "../../state/session";
 import {
   dismissProviderStatusBannerForSession,
   providerStatusBannerItem,
@@ -75,6 +76,10 @@ export function useChatBannerLane(input: {
   const [lowLimitDismissals, setLowLimitDismissals] = useState(readLowLimitDismissals);
   const { environments } = useEnvironments();
   const canManageProviders = useEnvironmentScope(environmentId, AuthProvidersManageScope);
+  const sessionUnknown = useAtomValue(
+    environmentSession.sessionStateAtom(environmentId),
+    (session) => session._tag === "Initial",
+  );
   const environmentLabel =
     environments.find((environment) => environment.environmentId === environmentId)?.label ?? null;
   const lowLimitSignal = resolveLowLimitSignal(
@@ -110,6 +115,7 @@ export function useChatBannerLane(input: {
     environmentId,
     environmentLabel,
     canManageProviders,
+    sessionUnknown,
     status: providerStatus,
     onDismiss: () => dismissProviderStatusBannerForSession(providerStatusDismissalKey),
     onOpenProviderSetup,

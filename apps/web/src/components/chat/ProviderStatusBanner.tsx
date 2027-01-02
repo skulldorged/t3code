@@ -168,6 +168,7 @@ export function providerStatusBannerItem({
   onOpenProviderSetup,
   onOpenTerminal,
   status,
+  sessionUnknown = false,
   resolve = mSource,
 }: {
   environmentId: EnvironmentId;
@@ -178,10 +179,12 @@ export function providerStatusBannerItem({
   /** Offered for a signed-out provider whose sign-in runs in its CLI. */
   onOpenTerminal?: () => void;
   status: ServerProvider | null;
+  /** Before the first connection the status is a saved one, and the setup offer needs the session. */
+  sessionUnknown?: boolean;
   resolve?: MessageResolver;
 }): ComposerBannerStackItem | null {
   const bannerKey = getProviderStatusBannerKey(status);
-  if (!status || bannerKey === null) {
+  if (!status || sessionUnknown || bannerKey === null) {
     return null;
   }
 

@@ -1079,7 +1079,7 @@ function QuestionAnswerHistory({
                 {entry.text}
               </p>
             ) : null}
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2" data-thread-find-ignore>
               {entry.attachments.map((attachment) => {
                 const url = urls[attachments.indexOf(attachment)];
                 return (
