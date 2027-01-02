@@ -863,6 +863,7 @@ describe("deriveMessagesTimelineRows", () => {
       second: number,
       role: "user" | "assistant",
       inputIntent?: "turn_start" | "steer",
+      text = id,
     ): TimelineEntry => ({
       kind: "message",
       id,
@@ -870,7 +871,7 @@ describe("deriveMessagesTimelineRows", () => {
       message: {
         id: MessageId.make(id),
         role,
-        text: id,
+        text,
         runId,
         ...(inputIntent ? { inputIntent } : {}),
         createdAt: time(second),
@@ -989,6 +990,70 @@ describe("deriveMessagesTimelineRows", () => {
       "final",
       "late-subagent",
     ]);
+
+    // Main's rows: a steer folds the work after it even when nothing before it folds.
+    const work = (id: string, second: number): TimelineEntry => ({
+      kind: "work",
+      id,
+      createdAt: time(second),
+      entry: { id, createdAt: time(second), runId, label: "Ran command", tone: "tool" },
+    });
+    const mainRows = (beforeSteer: TimelineEntry, agents: TimelineEntry[] = []) =>
+      deriveMessagesTimelineRows({
+        timelineEntries: [
+          message("prompt", 0, "user", "turn_start"),
+          beforeSteer,
+          message("steer", 10, "user", "steer"),
+          work("work-after-steer", 15),
+          ...agents,
+          message("final", 30, "assistant"),
+          {
+            kind: "event",
+            id: "late-subagent",
+            createdAt: time(50),
+            projectedItem: { item: { type: "subagent", status: "completed", runId } } as never,
+          },
+        ],
+        // A later wake run is the latest, so this turn's times come from its entries.
+        latestRun: {
+          runId: RunId.make("wake-run"),
+          status: "completed",
+          startedAt: time(55),
+          completedAt: time(58),
+        },
+        isWorking: false,
+        turnDiffSummaries: [],
+        supportsConversationRollback: false,
+        turnWorkFold: false,
+      });
+    const segmentKey = RunId.make(`${runId}:steer:steer`);
+    const reply = message(
+      "reply",
+      4,
+      "assistant",
+      undefined,
+      "The command writes a single line of JSON to standard output. Each line contains the command result, its exit status and any errors.",
+    );
+    expect(mainRows(reply).map((row) => row.id)).toEqual([
+      "prompt",
+      "reply",
+      "steer",
+      `turn-fold:${segmentKey}`,
+      "final",
+      "late-subagent",
+    ]);
+
+    const agents = ["a", "b"].map((id): TimelineEntry => ({
+      kind: "event",
+      id,
+      createdAt: time(16),
+      projectedItem: {
+        item: { id, type: "subagent", status: "running", runId, subagentId: id },
+      } as OrchestrationV2ProjectedTurnItem,
+    }));
+    const bothFolded = mainRows(work("work-before-steer", 4), agents);
+    expect(bothFolded[1]).toMatchObject({ id: `turn-fold:${runId}`, agents: undefined });
+    expect(bothFolded[3]).toMatchObject({ id: `turn-fold:${segmentKey}`, agents: { running: 2 } });
   });
 
   it("keeps the previous turn folded while a newly sent message awaits its turn", () => {
@@ -1861,6 +1926,20 @@ describe("v2 run and attempt history", () => {
       "thread-created-entry",
       "assistant-final-entry",
     ]);
+
+    // A jump can leave an older prompt above a gap that ends mid-turn.
+    const afterGap = deriveMessagesTimelineRows({
+      timelineEntries: timelineEntries.map((entry) =>
+        entry.kind === "message" && entry.message.role === "user"
+          ? { ...entry, message: { ...entry.message, runId: RunId.make("earlier") } }
+          : entry,
+      ),
+      historyGaps: [{ seamItemId: "assistant-thought-entry", ordinal: 90 }],
+      isWorking: false,
+      turnDiffSummaries: [],
+      supportsConversationRollback: false,
+    });
+    expect(afterGap.find((row) => row.kind === "turn-fold")?.label).toBe("Worked for 17s");
 
     const expandedRows = deriveMessagesTimelineRows({
       timelineEntries,

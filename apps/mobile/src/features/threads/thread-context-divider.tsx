@@ -82,6 +82,10 @@ export interface ThreadStatusLineModel {
   readonly icon: AppSymbolName;
   readonly label: string;
   readonly detail?: string;
+  /** The state is live, so its label shimmers like running work. */
+  readonly active?: boolean;
+  /** The state waits for the user, so its icon stands out. */
+  readonly attention?: boolean;
   readonly accessibilityLabel?: string;
   /** Tapping the label opens the state's detail. */
   readonly onOpen?: () => void;
@@ -105,18 +109,37 @@ export function ThreadStatusLine(props: {
   const { surfaceTokens } = useAppearancePreferences();
   const body = (
     <>
-      <SymbolView name={line.icon} size={13} tintColor={props.iconColor} type="monochrome" />
+      <SymbolView
+        name={line.icon}
+        size={13}
+        type="monochrome"
+        {...(line.attention
+          ? { tintColorClassName: "accent-warning-foreground" }
+          : { tintColor: props.iconColor })}
+      />
       <View className="min-w-0 flex-1 flex-row items-center gap-1.5">
-        <Text
-          className={
-            line.detail
-              ? "shrink-0 font-t3-medium text-xs text-foreground-secondary"
-              : "min-w-0 shrink font-t3-medium text-xs text-foreground-muted"
-          }
-          numberOfLines={1}
-        >
-          {line.label}
-        </Text>
+        {line.active ? (
+          <ShimmeringWorkContent
+            className="flex-none"
+            textClassName="font-t3-medium"
+            compact
+            icon="brain"
+            iconSubtleColor={props.iconColor}
+            label={line.label}
+            showIcon={false}
+          />
+        ) : (
+          <Text
+            className={
+              line.detail
+                ? "shrink-0 font-t3-medium text-xs text-foreground-secondary"
+                : "min-w-0 shrink font-t3-medium text-xs text-foreground-muted"
+            }
+            numberOfLines={1}
+          >
+            {line.label}
+          </Text>
+        )}
         {line.detail ? (
           <Text
             className="min-w-0 flex-1 text-xs text-foreground-muted"

@@ -22,6 +22,7 @@ import {
   TerminalIcon,
   type LucideIcon,
   GiftIcon,
+  ShipWheelIcon,
 } from "lucide-react";
 import { LegendList } from "@legendapp/list/react";
 import { mSource, msg, useGT, useMessages } from "gt-react";
@@ -227,6 +228,7 @@ const SLASH_COMMAND_ICONS: Record<ComposerSlashCommand, LucideIcon> = {
   side: MessageCircleQuestionIcon,
   btw: MessageCircleQuestionIcon,
   wrapped: GiftIcon,
+  captain: ShipWheelIcon,
 };
 
 // Mounting every row only gets slow well past this; below it, plain rows cost less than a list.

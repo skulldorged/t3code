@@ -12,6 +12,7 @@ import { readLocalApi } from "../../localApi";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import { useEnvironments, type EnvironmentPresentation } from "../../state/environments";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
+import { ProjectOfflineLabel } from "../ProjectEnvironmentBadge";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { Button, ContentButton } from "../ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
@@ -309,6 +310,7 @@ function ScopePopover({
                           .join(", ")
                       : secondary
                   }
+                  offline={group.offline}
                   meta={overrides.countByProjectKey.get(group.projectKey)}
                   metaLabel={gt({
                     context: "screen reader text after a count of settings",
@@ -372,6 +374,7 @@ function ScopePopover({
                         icon={<FolderIcon aria-hidden className="size-3.5" />}
                         label={fileDisplayName(member.workspaceRoot)}
                         secondary={member.workspaceRoot}
+                        offline={member.offline}
                         selected={value.checkout === member.physicalProjectKey}
                         onSelect={() => choose(selectCheckoutAxis(value, member))}
                       />
@@ -427,6 +430,7 @@ function ScopeRow({
   icon,
   label,
   secondary,
+  offline,
   meta,
   metaLabel,
   selected,
@@ -435,6 +439,7 @@ function ScopeRow({
   icon: ReactNode;
   label: string;
   secondary?: string;
+  offline?: boolean | undefined;
   meta?: number | string | undefined;
   metaLabel?: string;
   selected: boolean;
@@ -456,6 +461,7 @@ function ScopeRow({
             <span className="block truncate text-meta text-dim-foreground">{secondary}</span>
           ) : null}
         </span>
+        {offline ? <ProjectOfflineLabel /> : null}
         {meta === undefined ? null : (
           <span className="shrink-0 text-meta text-dim-foreground">
             {meta}

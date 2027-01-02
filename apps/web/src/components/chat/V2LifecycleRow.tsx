@@ -65,6 +65,7 @@ import {
   brandProviderInstanceEntries,
   deriveProviderInstanceEntries,
   hasInstanceBadge,
+  resolveProviderInstanceInitials,
   shouldShowInstanceBadge,
 } from "../../providerInstances";
 import { formatShortTimestamp } from "../../timestampFormat";
@@ -277,7 +278,7 @@ function SubagentAvatar({
   displayName,
   iconUrl,
   accentColor,
-  showBadge,
+  badgeText,
   anyInstanceBadge,
   status,
   className,
@@ -287,13 +288,14 @@ function SubagentAvatar({
   displayName?: string | undefined;
   iconUrl?: string | undefined;
   accentColor?: string | undefined;
-  showBadge: boolean;
+  badgeText: string | undefined;
   anyInstanceBadge: boolean;
   status?: OrchestrationV2TurnItem["status"] | undefined;
   className?: string;
   /** The bare provider logo, for rows that show the status elsewhere. */
   plain?: boolean | undefined;
 }) {
+  const showBadge = badgeText !== undefined;
   if (plain) {
     return (
       <span
@@ -312,6 +314,7 @@ function SubagentAvatar({
             accentColor={accentColor}
             acpRegistryIconUrl={iconUrl}
             showBadge={showBadge}
+            badgeText={badgeText}
             badgePlacement="inline"
             size="compact"
             className="z-auto"
@@ -341,6 +344,7 @@ function SubagentAvatar({
           accentColor={accentColor}
           acpRegistryIconUrl={iconUrl}
           showBadge={showBadge}
+          badgeText={badgeText}
           badgePlacement="corner"
           size="compact"
           className="z-auto"
@@ -401,10 +405,12 @@ export function EnvironmentSubagentAvatar({
     (providers) =>
       entries(providers).find((entry) => entry.instanceId === providerInstanceId)?.accentColor,
   );
-  const showBadge = useAtomValue(providersAtom, (providers) => {
+  const badgeText = useAtomValue(providersAtom, (providers) => {
     const all = entries(providers);
     const entry = all.find((candidate) => candidate.instanceId === providerInstanceId);
-    return entry !== undefined && shouldShowInstanceBadge(entry, all);
+    return entry && shouldShowInstanceBadge(entry, all)
+      ? resolveProviderInstanceInitials(entry, all)
+      : undefined;
   });
   const anyInstanceBadge = useAtomValue(providersAtom, (providers) =>
     hasInstanceBadge(entries(providers)),
@@ -421,7 +427,7 @@ export function EnvironmentSubagentAvatar({
       displayName={displayName}
       iconUrl={iconUrl}
       accentColor={accentColor}
-      showBadge={showBadge}
+      badgeText={badgeText}
       anyInstanceBadge={anyInstanceBadge}
     />
   );
@@ -467,13 +473,17 @@ export function SubagentNotificationLink(props: {
     environmentThreadDetails.threadOutlineAtom(props.parentRef),
     (thread) =>
       // A resumed provider subagent has one record per run; the latest one started before this notice is meant.
+      // The next run can start before a finish is announced, so a run that ended after the notice is not meant.
       (props.taskIds === undefined
         ? selectLatestSubagentsByChildThread(
             thread?.projection.subagents.filter(
               (agent) =>
                 agent.origin === "provider_native" &&
                 agent.childThreadId === props.childThreadId &&
-                !subagentResumedSince(agent, props.createdAt),
+                !subagentResumedSince(agent, props.createdAt) &&
+                (NOTIFICATION_OUTCOME_STATUS[props.outcome] === null ||
+                  agent.completedAt === null ||
+                  DateTime.toEpochMillis(agent.completedAt) <= Date.parse(props.createdAt)),
             ) ?? [],
           ).get(props.childThreadId)
         : undefined) ??
@@ -1004,6 +1014,7 @@ export function SwitchNote({
                 note.showAccountNames ||
                 (entry !== undefined && shouldShowInstanceBadge(entry, entries))
               }
+              badgeText={entry?.initials}
               size="compact"
               iconClassName="opacity-75"
               indicatorBackground="var(--background)"

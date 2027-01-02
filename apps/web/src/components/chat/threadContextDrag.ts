@@ -42,6 +42,8 @@ export interface ThreadContextDragGhost {
   /** The sidebar row's width, so the lifted row keeps its size. */
   readonly width?: number;
   readonly title?: string;
+  /** What a drop here does, when that is not adding the threads to a message. */
+  readonly action?: string;
 }
 
 let ghost: ThreadContextDragGhost | null = null;
@@ -106,7 +108,7 @@ export function hoverThreadContextDrop(
  */
 export function moveThreadContextDrag(
   point: { x: number; y: number },
-  label: { count: number; width?: number; title?: string },
+  label: Omit<ThreadContextDragGhost, "x" | "y">,
 ): HTMLElement | null {
   setGhost({ x: point.x, y: point.y, ...label });
   return hoverThreadContextDrop(point);

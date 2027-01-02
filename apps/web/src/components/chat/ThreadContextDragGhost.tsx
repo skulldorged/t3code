@@ -36,6 +36,14 @@ export function ThreadContextDragGhost({ children }: { children?: ReactNode }) {
             </span>
           </li>
         )}
+        {ghost.action === undefined ? null : (
+          <li
+            className="max-w-72 truncate px-3 pb-2 text-meta text-muted-foreground"
+            dir={textDirection(ghost.action)}
+          >
+            {ghost.action}
+          </li>
+        )}
       </ul>
       {ghost.count > 1 ? (
         <span className="absolute -top-2 -right-2 rounded-badge bg-strong-foreground px-1.5 text-meta text-background tabular-nums shadow-drag-label">

@@ -6,6 +6,10 @@ import { useThreadPopoutStore } from "./threadPopoutStore";
 type ConfirmDialogRequestOptions = ConfirmDialogOptions & {
   /** Scrolls between the question and the buttons. */
   readonly details?: ReactNode;
+  /** Replaces "Confirm". */
+  readonly confirmLabel?: string;
+  /** A second answer beside Confirm. Choosing it runs `onSelect`, then resolves to false. */
+  readonly alternative?: { readonly label: string; readonly onSelect: () => void };
 };
 
 /** What the host shows: the message, plus the caller's explicit title and action label. */
@@ -17,6 +21,7 @@ type ConfirmDialogRequest = {
   readonly initialFocus: ConfirmDialogOptions["initialFocus"];
   readonly deleteIcon?: true | undefined;
   readonly details: ReactNode;
+  readonly alternative: ConfirmDialogRequestOptions["alternative"];
 };
 
 export type ConfirmDialogState =
@@ -37,6 +42,7 @@ function requestOf(confirmation: ConfirmDialogRequest): ConfirmDialogRequest {
     initialFocus: confirmation.initialFocus,
     deleteIcon: confirmation.deleteIcon,
     details: confirmation.details,
+    alternative: confirmation.alternative,
   };
 }
 
@@ -92,6 +98,7 @@ function createConfirmDialogQueue() {
           confirmLabel: options?.confirmLabel,
           deleteIcon: options && deleteConfirmOptions.has(options) ? true : undefined,
           details: options?.details,
+          alternative: options?.alternative,
           resolve,
         });
         if (state.status === "idle") showNext();

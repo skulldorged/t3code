@@ -11,6 +11,7 @@ import { type TimelineRow, TimelineRowActivityCtx, TimelineRowCtx } from "./time
 import { SlashCommandTimelineRow } from "./TimelineWorkGroupRows";
 import type { TimelineSlashCommand } from "./MessagesTimeline.logic";
 import {
+  CaptainTimelineContext,
   MESSAGE_HEADING_LEVEL,
   MessageAuthorHeading,
   OwnerMessageAuthorContext,
@@ -875,7 +876,9 @@ function UserTimelineRow({
     userVideos.length === 0 &&
     regularImages.length > 1 &&
     regularImages.every((image) => image.source?.kind !== "snap-shot");
-  const userMessageMeta = resolveUserMessageMeta(row.message.inputIntent);
+  // A captain takes every message at once, so how one reached it is not worth a label.
+  const isCaptain = use(CaptainTimelineContext);
+  const userMessageMeta = isCaptain ? null : resolveUserMessageMeta(row.message.inputIntent);
   // A steer right under your previous message reads as its continuation, so only its tooltip says so.
   const steerLabelAbove = userMessageMeta !== null && !row.groupedWithPrevious;
   // Corners that touch the bubble, a neighbouring message or the steer label tighten.
@@ -1037,6 +1040,7 @@ function UserTimelineRow({
     return (
       <span data-thread-find-ignore>
         <UserMessageContextReferenceChip
+          threadRef={ctx.threadRef}
           reference={reference}
           record={record}
           annotationImage={annotationImage}

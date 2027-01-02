@@ -56,6 +56,7 @@ import { useOwnerWindow } from "~/lib/ownerWindow";
 import { preserveReadingPosition } from "~/lib/preserveReadingPosition";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { resolveChatListAnchoredEndSpace } from "@t3tools/shared/chatList";
+import { CAPTAIN_ROLE_ITEM_PREFIX } from "@t3tools/shared/toolOutput";
 import {
   memo,
   use,
@@ -2824,6 +2825,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
     row.kind === "work-live" ||
     row.kind === "work-toggle" ||
     row.kind === "thinking";
+  const isCaptainMarker = row.id.startsWith(CAPTAIN_ROLE_ITEM_PREFIX);
   const isExpandedToolGroupHeader =
     row.kind === "work-toggle" ||
     ((row.kind === "work-live" || row.kind === "thinking") && row.expanded === true);
@@ -2832,7 +2834,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
     <div
       className={cn(
         row.superseded && "ms-6",
-        isWorkLogRow || isWorkLogEvent
+        (isWorkLogRow || isWorkLogEvent) && !isCaptainMarker
           ? undefined
           : row.endsTurn || (row.kind === "background-activity" && row.precedesPrompt)
             ? // A turn ends here: the room a reply's footer and its pb-4 leave.

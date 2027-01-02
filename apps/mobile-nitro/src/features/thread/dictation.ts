@@ -30,6 +30,8 @@ export type Dictation = {
   readonly rawAudio: boolean;
   readonly levels: ReadonlyArray<number>;
   readonly start: () => void;
+  /** `start` sends the kept recording again instead of recording a new one. */
+  readonly canRetry: boolean;
   readonly stop: () => void;
   readonly cancel: () => void;
   /** A send tapped while dictating waits for the transcript. */
@@ -154,6 +156,7 @@ export function useDictation(
         );
       }
     },
+    canRetry: state.hasRetainedRetry === true && isAvailable && !draft.disabled,
     stop: () => globalVoiceSession.stop(draft.ownerKey),
     cancel: () => globalVoiceSession.cancel(draft.ownerKey),
     sendQueued: pendingSend !== null,

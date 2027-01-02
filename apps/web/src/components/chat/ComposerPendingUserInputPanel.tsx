@@ -66,6 +66,8 @@ interface PendingUserInputPanelProps {
   onPrevious?: () => void;
   /** "Let me write an answer": the composer is the answer field, so this focuses it. */
   onWriteAnswer?: () => void;
+  /** False where a card around the question has a header of its own. */
+  showHeader?: boolean;
 }
 
 export const ComposerPendingUserInputPanel = memo(function ComposerPendingUserInputPanel({
@@ -86,6 +88,7 @@ export const ComposerPendingUserInputPanel = memo(function ComposerPendingUserIn
   onSubmit,
   onPrevious,
   onWriteAnswer,
+  showHeader = true,
 }: PendingUserInputPanelProps) {
   if (pendingUserInputs.length === 0) return null;
   const activePrompt = pendingUserInputs[0];
@@ -112,6 +115,7 @@ export const ComposerPendingUserInputPanel = memo(function ComposerPendingUserIn
       onSubmit={onSubmit}
       onPrevious={onPrevious}
       onWriteAnswer={onWriteAnswer}
+      showHeader={showHeader}
     />
   );
 });
@@ -135,6 +139,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
   onSubmit,
   onPrevious,
   onWriteAnswer,
+  showHeader,
 }: {
   actionsInComposer: boolean;
   embedded: boolean;
@@ -154,6 +159,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
   onSubmit: (() => void) | undefined;
   onPrevious: (() => void) | undefined;
   onWriteAnswer: (() => void) | undefined;
+  showHeader: boolean;
 }) {
   const gt = useGT();
   // Message-mode requests remain answerable after their provider turn ends.
@@ -364,65 +370,67 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
       }}
       render={<ComposerRequestCard.Root data-chat-composer-request-card="question" />}
     >
-      <ComposerRequestCard.Header
-        render={
-          <CollapsibleTrigger
-            render={<button type="button" />}
-            title={
-              isCollapsed
-                ? gt`Show the question and its options`
-                : gt`Hide the question and its options`
-            }
-            data-pending-user-input-toggle={isCollapsed ? "collapsed" : "expanded"}
-          />
-        }
-        icon={<MessageCircleQuestionMarkIcon className="text-ring" />}
-        title={gt({ context: "heading of a question the agent asks" })`Question`}
-        sub={
-          isCollapsed ? (
-            <span
-              className={questionTextAlign}
-              dir={markdownProseDirection(activeQuestion.question)}
-            >
-              {activeQuestion.question}
-            </span>
-          ) : topic ? (
-            <span dir={textDirection(topic)}>{topic}</span>
-          ) : providerLabel ? (
-            gt`${{ provider: providerLabel }} needs an answer`
-          ) : (
-            gt`The agent needs an answer`
-          )
-        }
-        trailing={
-          <>
-            {questionCount > 1 ? (
-              <ComposerRequestCard.Counter index={questionIndex + 1} total={questionCount} />
-            ) : null}
-            <ComposerBanner.ToggleIcon expanded={!isCollapsed} />
-            {prompt.dismissible ? (
-              <ComposerBanner.Dismiss
-                render={<span role="button" tabIndex={0} />}
-                aria-label={gt`Dismiss question without answering`}
-                title={gt`Dismiss question without answering`}
-                disabled={isResponding}
-                data-pending-user-input-dismiss
-                onClick={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  onDismiss(prompt.requestId);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key !== "Enter" && event.key !== " ") return;
-                  event.preventDefault();
-                  event.stopPropagation();
-                  onDismiss(prompt.requestId);
-                }}
-              />
-            ) : null}
-          </>
-        }
-      />
+      {showHeader ? (
+        <ComposerRequestCard.Header
+          render={
+            <CollapsibleTrigger
+              render={<button type="button" />}
+              title={
+                isCollapsed
+                  ? gt`Show the question and its options`
+                  : gt`Hide the question and its options`
+              }
+              data-pending-user-input-toggle={isCollapsed ? "collapsed" : "expanded"}
+            />
+          }
+          icon={<MessageCircleQuestionMarkIcon className="text-ring" />}
+          title={gt({ context: "heading of a question the agent asks" })`Question`}
+          sub={
+            isCollapsed ? (
+              <span
+                className={questionTextAlign}
+                dir={markdownProseDirection(activeQuestion.question)}
+              >
+                {activeQuestion.question}
+              </span>
+            ) : topic ? (
+              <span dir={textDirection(topic)}>{topic}</span>
+            ) : providerLabel ? (
+              gt`${{ provider: providerLabel }} needs an answer`
+            ) : (
+              gt`The agent needs an answer`
+            )
+          }
+          trailing={
+            <>
+              {questionCount > 1 ? (
+                <ComposerRequestCard.Counter index={questionIndex + 1} total={questionCount} />
+              ) : null}
+              <ComposerBanner.ToggleIcon expanded={!isCollapsed} />
+              {prompt.dismissible ? (
+                <ComposerBanner.Dismiss
+                  render={<span role="button" tabIndex={0} />}
+                  aria-label={gt`Dismiss question without answering`}
+                  title={gt`Dismiss question without answering`}
+                  disabled={isResponding}
+                  data-pending-user-input-dismiss
+                  onClick={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    onDismiss(prompt.requestId);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter" && event.key !== " ") return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    onDismiss(prompt.requestId);
+                  }}
+                />
+              ) : null}
+            </>
+          }
+        />
+      ) : null}
       <CollapsiblePanel>
         {/* A new question starts at the top, not at the previous question's scroll offset. */}
         <ComposerBanner.ScrollGroup key={activeQuestion.id} className="gap-1">

@@ -1511,10 +1511,15 @@ function groupTimelineEntriesByTurn(
     const runId = foldTargets?.get(resolvedRunId) ?? previousKey;
     let group = groupsByRunId.get(runId);
     if (!group) {
+      // After a history gap, the last loaded prompt can belong to an earlier run.
+      // A prompt without a run ID can't be told apart, so it still counts.
       group = {
         entries: [],
         runless: runId === runlessKey,
-        startBoundary: pendingBoundary?.createdAt ?? null,
+        startBoundary:
+          runlessKey !== null || responseKey === runId
+            ? (pendingBoundary?.createdAt ?? null)
+            : null,
         anchorEntryId: pendingBoundary?.anchorEntryId ?? entry.id,
         steerSegments: [],
         wakeSegments: [],
@@ -1796,9 +1801,16 @@ function deriveMainTurnFolds(input: {
     }
     const hidesNonCompactionWork = (entries: ReadonlyArray<TimelineEntry>) =>
       entries.some((entry) => hiddenEntryIds.has(entry.id) && !timelineEntryIsCompaction(entry));
-    if (!hidesNonCompactionWork(turn.entries)) {
-      continue;
+    // Back-to-back steers split once, after the last of them.
+    const steerSegments: Array<{ startIndex: number; steer: TimelineEntry }> = [];
+    for (const { entry: steer, startIndex } of turn.continuations) {
+      if (steerSegments.at(-1)?.startIndex === startIndex) steerSegments.pop();
+      steerSegments.push({ startIndex, steer });
     }
+    const firstSteer = steerSegments[0];
+    const firstSegment = firstSteer ? turn.entries.slice(0, firstSteer.startIndex) : turn.entries;
+    const foldFirstSegment = hidesNonCompactionWork(firstSegment);
+    if (!foldFirstSegment && !firstSteer) continue;
 
     const firstEntry = turn.entries[0];
     const lastEntry = turn.entries.at(-1);
@@ -1852,22 +1864,17 @@ function deriveMainTurnFolds(input: {
     // so each segment opens on its own.
     const segmentHiddenIds = (entries: ReadonlyArray<TimelineEntry>) =>
       new Set(entries.flatMap((entry) => (hiddenEntryIds.has(entry.id) ? [entry.id] : [])));
-    // Back-to-back steers split once, after the last of them.
-    const steerSegments: Array<{ startIndex: number; steer: TimelineEntry }> = [];
-    for (const { entry: steer, startIndex } of turn.continuations) {
-      if (steerSegments.at(-1)?.startIndex === startIndex) steerSegments.pop();
-      steerSegments.push({ startIndex, steer });
+    if (foldFirstSegment) {
+      foldsByAnchorEntryId.set(turn.anchorEntryId, {
+        runId,
+        anchorEntryId: turn.anchorEntryId,
+        createdAt: turn.startedAt,
+        hiddenEntryIds: firstSteer ? segmentHiddenIds(firstSegment) : hiddenEntryIds,
+        entryIds: new Set(firstSegment.map((entry) => entry.id)),
+        label,
+        ...MAIN_FOLD_ENDING,
+      });
     }
-    const firstSegment = turn.entries.slice(0, steerSegments[0]?.startIndex);
-    foldsByAnchorEntryId.set(turn.anchorEntryId, {
-      runId,
-      anchorEntryId: turn.anchorEntryId,
-      createdAt: turn.startedAt,
-      hiddenEntryIds: segmentHiddenIds(firstSegment),
-      entryIds: new Set(firstSegment.map((entry) => entry.id)),
-      label,
-      ...MAIN_FOLD_ENDING,
-    });
     for (const [index, { startIndex, steer }] of steerSegments.entries()) {
       const entries = turn.entries.slice(startIndex, steerSegments[index + 1]?.startIndex);
       const anchorEntry = entries[0];
@@ -3047,21 +3054,15 @@ export function deriveMessagesTimelineRows(
     : timelineEntries.length;
 
   const agentDisclosures = new Map<string, AgentDisclosure>();
-  const agentsByRun = new Map<RunId, TurnAgents>();
   for (const group of input.toolCallVisibility === "zen" ? [] : timeline.turns) {
     const runId = group.id;
-    const active =
-      input.isWorking &&
-      (runId === unsettledRunId || (runlessWorkActive && timeline.liveRunlessTurnId === runId));
     const agentIds: string[] = [];
     const running: string[] = [];
     const settled: string[] = [];
-    const items: Array<OrchestrationV2ProjectedTurnItem["item"]> = [];
     for (const entry of group.entries) {
       if (entry.kind !== "event" || entry.projectedItem.item.type !== "subagent") continue;
       const item = entry.projectedItem.item;
       agentIds.push(entry.id);
-      items.push(item);
       const isLive = isLiveSubagentTurnItem(item);
       if (
         item.status === "failed" ||
@@ -3078,9 +3079,6 @@ export function deriveMessagesTimelineRows(
       }
     }
     if (agentIds.length === 0) continue;
-    if (!active) {
-      agentsByRun.set(runId, { running: countLiveSubagentTurnItems(items, input.workflowAgents) });
-    }
     const count = running.length + settled.length - INLINE_AGENT_LIMIT;
     const listId = `agents:${runId}`;
     const expanded = input.expandedWorkGroupIds?.has(listId) ?? false;
@@ -3392,14 +3390,21 @@ export function deriveMessagesTimelineRows(
     const turnFold = foldsByAnchorEntryId.get(timelineEntry.id);
     if (turnFold) {
       const expanded = turnFoldExpanded(turnFold);
-      const deferredWorkItemIds = [...turnFold.entryIds].flatMap((entryId) => {
+      const agentItems: Array<OrchestrationV2ProjectedTurnItem["item"]> = [];
+      const deferredWorkItemIds: string[] = [];
+      for (const entryId of turnFold.entryIds) {
         const entry = timelineEntryById.get(entryId);
-        return entry?.kind === "work" &&
+        if (entry?.kind === "event" && entry.projectedItem.item.type === "subagent") {
+          agentItems.push(entry.projectedItem.item);
+        }
+        if (
+          entry?.kind === "work" &&
           entry.entry.projectedItem?.item.deferredWork &&
           !supersededWorkItemIds.has(String(entry.entry.projectedItem.sourceItemId))
-          ? [String(entry.entry.projectedItem.sourceItemId)]
-          : [];
-      });
+        ) {
+          deferredWorkItemIds.push(String(entry.entry.projectedItem.sourceItemId));
+        }
+      }
       nextRows.push({
         kind: "turn-fold",
         id: `turn-fold:${turnFold.runId}`,
@@ -3414,7 +3419,10 @@ export function deriveMessagesTimelineRows(
         label: turnFold.label,
         ending: turnFold.ending,
         diff: turnFold.diff,
-        agents: agentsByRun.get(turnFold.runId),
+        agents:
+          agentItems.length && input.toolCallVisibility !== "zen"
+            ? { running: countLiveSubagentTurnItems(agentItems, input.workflowAgents) }
+            : undefined,
         expanded,
         foldable: [...turnFold.hiddenEntryIds].some(
           (entryId) => !turnFold.endingEntryIds.has(entryId),

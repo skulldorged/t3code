@@ -39,7 +39,7 @@ import {
 } from "~/sidebarProjectGrouping";
 import { useProjects } from "~/state/entities";
 import { useEnvironments, usePrimaryEnvironmentId } from "~/state/environments";
-import { ProjectEnvironmentBadge } from "../ProjectEnvironmentBadge";
+import { ProjectEnvironmentBadge, ProjectOfflineLabel } from "../ProjectEnvironmentBadge";
 import { isProjectPinShortcut } from "../ProjectPinButton";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { useSortedProjectGroups } from "../CommandPaletteLookups";
@@ -205,12 +205,17 @@ export function ProjectPickerRows({
         }
         label={targetProject.title}
         badge={
-          model.showProjectEnvironments ? (
-            <ProjectEnvironmentBadge
-              group={group}
-              primaryEnvironmentId={model.primaryEnvironmentId}
-              machineByEnvironmentId={model.environmentMachineById}
-            />
+          group.offline || model.showProjectEnvironments ? (
+            <>
+              {group.offline ? <ProjectOfflineLabel /> : null}
+              {model.showProjectEnvironments ? (
+                <ProjectEnvironmentBadge
+                  group={group}
+                  primaryEnvironmentId={model.primaryEnvironmentId}
+                  machineByEnvironmentId={model.environmentMachineById}
+                />
+              ) : null}
+            </>
           ) : null
         }
         detail={formatProjectRootForDisplay(targetProject.workspaceRoot)}

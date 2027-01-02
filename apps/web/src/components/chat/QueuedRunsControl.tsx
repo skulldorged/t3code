@@ -19,6 +19,7 @@ import {
 } from "@t3tools/shared/composerContextReferences";
 import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineTokens";
 import type { EnvironmentId, MessageId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ChatAttachment as ContractChatAttachment } from "@t3tools/contracts/chatAttachment";
 import type { KeybindingShortcut } from "@t3tools/contracts/keybindings";
 import { parseGoalCommand } from "@t3tools/contracts/orchestrationV2";
@@ -455,6 +456,7 @@ export function QueuedRunsControl({
               </span>
               <QueuedMessage
                 environmentId={props.environmentId}
+                threadRef={scopeThreadRef(props.environmentId, props.threadId)}
                 message={item.message}
                 previewText={previewText}
                 thumbnails={item.thumbnails}
@@ -662,7 +664,7 @@ function QueuedMessageText(props: {
   readonly text: string;
   readonly expanded: boolean;
   readonly className: string;
-  readonly environmentId: EnvironmentId;
+  readonly threadRef: ScopedThreadRef;
 }) {
   const { text, expanded, className } = props;
   // Folded, a chip past the clip would still take focus; its link opens once the row is.
@@ -676,7 +678,11 @@ function QueuedMessageText(props: {
   }
   const chips: Array<{ start: number; end: number; node: ReactNode }> = [];
   for (const { citation, start, end } of collectAssistantCitations(text)) {
-    chips.push({ start, end, node: <AssistantCitationChip key={start} citation={citation} /> });
+    chips.push({
+      start,
+      end,
+      node: <AssistantCitationChip key={start} citation={citation} threadRef={props.threadRef} />,
+    });
   }
   for (const mention of collectModelMentionsOutsideCodeBlocks(text)) {
     chips.push({
@@ -685,7 +691,7 @@ function QueuedMessageText(props: {
       node: (
         <ModelMentionChip
           key={mention.start}
-          environmentId={props.environmentId}
+          environmentId={props.threadRef.environmentId}
           instanceId={mention.instanceId}
           model={mention.model}
           source={mention.source}
@@ -712,6 +718,7 @@ function QueuedMessageText(props: {
 /** A queued turn wears its sent form's attribution, on one line in the stack's text size. */
 function QueuedMessage(props: {
   readonly environmentId: EnvironmentId;
+  readonly threadRef: ScopedThreadRef;
   readonly message: QueuedRunMessage | undefined;
   readonly previewText: string;
   readonly thumbnails: ReadonlyArray<ChatImageAttachment>;
@@ -879,7 +886,7 @@ function QueuedMessage(props: {
             {thumbnailPreview}
             {props.previewText ? (
               <QueuedMessageText
-                environmentId={props.environmentId}
+                threadRef={props.threadRef}
                 text={props.previewText}
                 expanded={expanded}
                 className={expanded ? "min-w-0 whitespace-pre-wrap wrap-anywhere" : previewClass}
@@ -991,7 +998,7 @@ function QueuedMessage(props: {
           {thumbnailPreview}
           {/* In full, like a sent turn: a queued message is read before it is sent. */}
           <QueuedMessageText
-            environmentId={props.environmentId}
+            threadRef={props.threadRef}
             text={props.previewText}
             expanded
             className="min-w-0 whitespace-pre-wrap wrap-anywhere"

@@ -21,6 +21,8 @@ export interface ThreadChatBridge {
     image: ComposerImageAttachment | null,
   ) => void;
   readonly addTerminalContext: (selection: TerminalContextSelection) => void;
+  /** Puts the caret in the chat's composer. */
+  readonly focusComposer: () => void;
   /** Where the thread's terminal starts a session the chat asked for (a project script). */
   readonly terminalLaunchContext: PersistentTerminalLaunchContext | null;
   /** Adds a previewed file to the draft; absent where the chat cannot take attachments. */

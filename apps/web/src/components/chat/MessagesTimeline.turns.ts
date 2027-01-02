@@ -271,7 +271,11 @@ export function deriveTurns(
         entries: [],
         reply: null,
         streaming: false,
-        startedAt: pendingBoundary?.createdAt ?? entry.createdAt,
+        // After a history gap, the last loaded prompt can belong to an earlier run.
+        startedAt:
+          runlessKey !== null || responseKey === turnId
+            ? (pendingBoundary?.createdAt ?? entry.createdAt)
+            : entry.createdAt,
         anchorEntryId: pendingBoundary?.anchorEntryId ?? entry.id,
       };
       pendingBoundary = null;

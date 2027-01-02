@@ -829,6 +829,7 @@ function ThreadSurfaceContent({
       useRightPanelStore.getState().open(threadRef, "diff");
     },
     runShellCommand: openers.runShellCommand,
+    focusComposer: () => bridge?.focusComposer(),
   };
 
   switch (surface.kind) {

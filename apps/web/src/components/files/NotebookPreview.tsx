@@ -56,7 +56,9 @@ function NotebookSource(props: { readonly name: string; readonly text: string })
 
 function NotebookText(props: { readonly text: string }) {
   return (
-    <pre className="overflow-x-auto p-4 text-meta whitespace-pre-wrap break-words">{props.text}</pre>
+    <pre className="overflow-x-auto p-4 text-meta whitespace-pre-wrap break-words">
+      {props.text}
+    </pre>
   );
 }
 
@@ -221,7 +223,9 @@ export default function NotebookPreview(props: {
                       {gt`Cell ${{ number: String(index + 1) }}`}
                     </TooltipTrigger>
                     <TooltipPopup>
-                      {cell.kind === "code" ? props.notebook.language : cell.kind}
+                      {cell.kind === "code"
+                        ? (cell.language ?? props.notebook.language)
+                        : cell.kind}
                     </TooltipPopup>
                   </Tooltip>
                 </div>
@@ -237,7 +241,7 @@ export default function NotebookPreview(props: {
                   </AttachedImagesContext>
                 ) : cell.source.trim() ? (
                   <NotebookSource
-                    name={notebookCellFileName(cell.kind, props.notebook.language)}
+                    name={notebookCellFileName(cell.kind, cell.language ?? props.notebook.language)}
                     text={cell.source}
                   />
                 ) : null}

@@ -612,16 +612,21 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
   const childQuestionInputs = childThreadInputs
     .filter((child) => !child.hasPendingApprovals || child.hasPendingUserInput)
     .map((child) => (child.hasPendingApprovals ? { ...child, hasPendingApprovals: false } : child));
-  const childInputNow = childInputNowItem(
-    {
-      childThreadInputs: childQuestionInputs,
-      parentAwaitingUser: Boolean(
-        activePendingApproval || activePendingUserInput || activeThreadShell?.hasPendingUserInput,
-      ),
-      onOpenThread: onOpenRelatedThreadStable,
-    },
-    messages,
-  );
+  // A captain's chat shows the requests themselves, above its composer.
+  const childInputNow = activeThreadShell?.captain
+    ? null
+    : childInputNowItem(
+        {
+          childThreadInputs: childQuestionInputs,
+          parentAwaitingUser: Boolean(
+            activePendingApproval ||
+            activePendingUserInput ||
+            activeThreadShell?.hasPendingUserInput,
+          ),
+          onOpenThread: onOpenRelatedThreadStable,
+        },
+        messages,
+      );
 
   const sendStandaloneCommand = async (text: string, failureMessage: string) => {
     if (!activeThread || !clientSettingsHydrated || sendInFlightRef.current) return;

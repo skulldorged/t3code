@@ -124,6 +124,18 @@ const CONTEXT_MENU_ICON_PATHS: ContextMenuIconRegistry = {
       },
     },
   ],
+  "ship-wheel": [
+    { tag: "circle", attrs: { cx: "12", cy: "12", r: "8" } },
+    { tag: "path", attrs: { d: "M12 2v7.5" } },
+    { tag: "path", attrs: { d: "m19 5-5.23 5.23" } },
+    { tag: "path", attrs: { d: "M22 12h-7.5" } },
+    { tag: "path", attrs: { d: "m19 19-5.23-5.23" } },
+    { tag: "path", attrs: { d: "M12 14.5V22" } },
+    { tag: "path", attrs: { d: "M10.23 13.77 5 19" } },
+    { tag: "path", attrs: { d: "M9.5 12H2" } },
+    { tag: "path", attrs: { d: "M10.23 10.23 5 5" } },
+    { tag: "circle", attrs: { cx: "12", cy: "12", r: "2.5" } },
+  ],
   "folder-plus": [
     { tag: "path", attrs: { d: "M12 10v6" } },
     { tag: "path", attrs: { d: "M9 13h6" } },

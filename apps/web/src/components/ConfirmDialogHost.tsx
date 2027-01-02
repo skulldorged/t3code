@@ -94,8 +94,14 @@ function ConfirmDialogContent({
   const showDeleteIcon =
     state.status !== "idle" && confirmVariant === "destructive" && state.deleteIcon === true;
   const details = state.status === "idle" ? null : state.details;
+  const alternative = state.status === "idle" ? undefined : state.alternative;
   const onCancel = () => queue.respond(state, false);
   const onConfirm = () => queue.respond(state, true);
+  const onAlternative = () => {
+    if (state !== queue.read() || state.status !== "confirming") return;
+    alternative?.onSelect();
+    queue.respond(state, false);
+  };
 
   return (
     <AlertDialog
@@ -144,6 +150,11 @@ function ConfirmDialogContent({
           <AlertDialogClose render={<Button size="standard" variant="secondary" />}>
             <T>Cancel</T>
           </AlertDialogClose>
+          {alternative ? (
+            <Button size="standard" variant="secondary" onClick={onAlternative}>
+              {alternative.label}
+            </Button>
+          ) : null}
           {focusConfirm && confirmVariant === "default" ? (
             <AlertDialogAction size="standard" onClick={onConfirm}>
               {confirmLabel}
